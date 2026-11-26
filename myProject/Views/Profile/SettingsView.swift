@@ -102,6 +102,11 @@ struct SettingsView: View {
         Binding(
             get: { readerOnly ? .reader : (learningOnly ? .learning : .both) },
             set: { value in
+                // «Обучение» ↔ читалка — приложение перестраивается целиком; после этого снова открыть Настройки.
+                // Без перестройки («Учу» ↔ «Читаю и учу») отметку не ставим — иначе Настройки откроются сами позже
+                let before = AppMode.current
+                let after: AppMode = value == .reader ? .reading : (value == .learning ? .learning : mode)
+                if before != after { SettingsReturn.isPending = true }
                 readerOnly = value == .reader
                 learningOnly = value == .learning
                 if value == .reader { mode = .reading }

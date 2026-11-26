@@ -56,7 +56,8 @@ struct ReaderTabsView: View {
         }
         .environment(\.sketchTabBar, SketchTabBarConfig(items: Self.sketchItems, selected: Self.order.firstIndex(of: tab) ?? 0,
                                                          select: { tab = Self.order[$0] }))
-        .onAppear { if onProfile { tab = .profile } }
+        // Перестройка из Настроек (открытых и из «Библиотеки») — вернуться на «Профиль», там Настройки откроются снова
+        .onAppear { if onProfile || SettingsReturn.isPending { tab = .profile } }
         .onChange(of: tab) { _, new in
             Haptics.tap()
             onProfile = new == .profile

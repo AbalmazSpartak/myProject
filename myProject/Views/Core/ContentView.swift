@@ -186,7 +186,8 @@ struct ContentView: View {
                     SketchTabItem(title: "Профиль", icon: "person", selectedIcon: "person.fill")],
             selected: selectedTab, select: { selectedTab = $0 }))
         .onAppear {
-            if onProfile { selectedTab = 3 } else if selectedTab == 3 { selectedTab = 0 }
+            // Перестройка из Настроек (открытых и не из «Профиля») — вернуться на «Профиль», там Настройки откроются снова
+            if onProfile || SettingsReturn.isPending { selectedTab = 3 } else if selectedTab == 3 { selectedTab = 0 }
         }
         .onChange(of: selectedTab) { _, new in
             Haptics.tap()
