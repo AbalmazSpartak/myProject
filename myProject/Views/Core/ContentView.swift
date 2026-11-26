@@ -53,8 +53,9 @@ struct ContentView: View {
     @AppStorage(AppMode.chosenKey) private var modeChosen = false
     @AppStorage(AppMode.readerOnlyKey) private var readerOnly = false
     @AppStorage(AppMode.learningOnlyKey) private var learningOnly = false
-    /// «Спрашивать при запуске» — читается один раз: включили в Настройках — спросит со следующего запуска
-    @State private var asksOnLaunch = UserDefaults.standard.bool(forKey: AppMode.askKey)
+    /// «Спрашивать при запуске» — читается один раз: включили в Настройках — спросит со следующего запуска.
+    /// Запуск в «Читаю» или «Учу» не спрашивает, и смена режима в Настройках потом не открывает выбор поверх всего
+    @State private var asksOnLaunch = UserDefaults.standard.bool(forKey: AppMode.askKey) && !AppMode.isReaderOnly && !AppMode.isLearningOnly
 
     var body: some View {
         Group {
