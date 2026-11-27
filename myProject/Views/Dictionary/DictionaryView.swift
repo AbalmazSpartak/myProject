@@ -72,6 +72,8 @@ struct DictionaryView: View {
     /// Колонка букв: видна при прокрутке и ещё 2 с после остановки. Своё состояние — чтобы показ и скрытие
     /// колонки не перерисовывали весь список
     @State private var rail = AlphabetRailState()
+    /// Подгрузка слов выше окна при прокрутке вверх: после вставки строк сверху список сдвигается, чтобы остаться на месте
+    @State private var earlier = EarlierLoad()
     /// Буквы раздела по запросам к базе — запоминаем, пока слова не менялись
     private static var lettersCache: [Int: Set<String>] = [:]
 
@@ -214,7 +216,7 @@ struct DictionaryView: View {
         hasMoreWords = next.count == Self.pageSize
     }
 
-    /// Кнопка «Показать слова раньше»: предыдущая сотня слов перед загруженными
+    /// Предыдущая сотня слов перед загруженными — при прокрутке вверх или кнопкой «Показать слова раньше»
     private func loadEarlierWords() {
         guard hasMoreBefore, let pagePredicate, let letter = windowLetter else { return }
         let earlier = Array(words(matching: StudyWords.all(pagePredicate, Self.beforeLetter(letter)),
@@ -224,10 +226,28 @@ struct DictionaryView: View {
         setWords(earlier + filteredWords)
     }
 
+    /// Листают вверх и подошли к началу загруженных слов — подгрузить сотню раньше. Строки встают над видимыми,
+    /// поэтому после вставки список сдвигается на прибавку высоты: на экране остаются те же слова
+    private func earlierScroll(old: ListScroll, new: ListScroll) {
+        if let base = earlier.heightBeforeLoad {
+            guard new.height != base else { return }
+            earlier.heightBeforeLoad = nil
+            earlier.scrollView?.contentOffset.y += new.height - base
+            return
+        }
+        guard hasMoreBefore, windowLetter != nil, pagePredicate != nil, !rail.isJumping, new.offset < old.offset, new.offset < Self.earlierTrigger else { return }
+        earlier.heightBeforeLoad = new.height
+        loadEarlierWords()
+    }
+
+    /// За сколько точек до верха списка начинать подгрузку (шапка с фильтрами ~300 pt)
+    private static let earlierTrigger: CGFloat = 700
+
     /// Открыть список с буквы: только слова от неё и дальше, первая сотня
     private func openWindow(at letter: String) {
         guard let pagePredicate else { return }
         windowLetter = letter
+        earlier.heightBeforeLoad = nil
         let forward = words(matching: forwardPredicate(pagePredicate), limit: Self.pageSize)
         forwardCount = forward.count
         beforeCount = 0
@@ -426,7 +446,9 @@ struct DictionaryView: View {
                 // прыжков по колонке букв оставлял пустой экран. List строит только видимые строки и надёжно прыгает
                 ScrollViewReader { proxy in
                     List {
-                        controls.lxListRow()
+                        controls
+                            .background(EnclosingScrollView { earlier.scrollView = $0 })
+                            .lxListRow()
                         wordsList
                         Color.clear.frame(height: 24).lxListRow()
                     }
@@ -436,8 +458,11 @@ struct DictionaryView: View {
                     .environment(\.defaultMinListHeaderHeight, 0)
                     // Колонка букв — по движению списка: фазы прокрутки (onScrollPhaseChange) List не сообщает,
                     // а смещение — да (проверено на симуляторе)
-                    .onScrollGeometryChange(for: CGFloat.self, of: { $0.contentOffset.y }) { old, new in
-                        if showsRail, abs(new - old) >= 1 { rail.scrolled() }
+                    .onScrollGeometryChange(for: ListScroll.self, of: {
+                        ListScroll(offset: $0.contentOffset.y, height: $0.contentSize.height)
+                    }) { old, new in
+                        if showsRail, abs(new.offset - old.offset) >= 1 { rail.scrolled() }
+                        earlierScroll(old: old, new: new)
                     }
                     .overlay(alignment: .trailing) {
                         if showsRail {
@@ -869,5 +894,44 @@ private extension View {
         listRowInsets(EdgeInsets())
             .listRowSeparator(.hidden)
             .listRowBackground(Color.clear)
+    }
+}
+
+/// Смещение и высота содержимого списка — для подгрузки слов выше
+private struct ListScroll: Equatable {
+    var offset: CGFloat
+    var height: CGFloat
+}
+
+/// Высота списка перед подгрузкой слов выше (nil — подгрузки нет). Класс, а не @State-значение: прокрутка меняет его
+/// каждый кадр, и экран от этого не должен перерисовываться
+private final class EarlierLoad {
+    var heightBeforeLoad: CGFloat?
+    weak var scrollView: UIScrollView?
+}
+
+/// Прокрутка UIKit под стандартным List: только через неё можно сдвинуть список на точное число точек
+/// (ScrollPosition.scrollTo(y:) на List не действует — проверено на симуляторе)
+private struct EnclosingScrollView: UIViewRepresentable {
+    let found: (UIScrollView) -> Void
+
+    func makeUIView(context: Context) -> Finder {
+        let view = Finder()
+        view.found = found
+        view.isUserInteractionEnabled = false
+        return view
+    }
+
+    func updateUIView(_ view: Finder, context: Context) { view.found = found }
+
+    final class Finder: UIView {
+        var found: ((UIScrollView) -> Void)?
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            var view = superview
+            while let current = view, !(current is UIScrollView) { view = current.superview }
+            if let scrollView = view as? UIScrollView { found?(scrollView) }
+        }
     }
 }
