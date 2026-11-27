@@ -30,6 +30,9 @@ struct DictionaryView: View {
     /// на iPhone 12 это ~2 с подвисания при первом открытии «Словаря». И не через @Query — тот перечитывает
     /// при каждой перерисовке
     @State private var filteredWords: [Word] = []
+    /// Разделы с буквами и буквы загруженной части — считаем один раз при смене списка, а не на каждую перерисовку при прокрутке
+    @State private var wordSections: [AlphabetIndex.Section] = []
+    @State private var loadedLetters: Set<String> = []
     /// Список подгружается частями: «Общий» со словами из книг — тысячи слов (~0,8 с на iPhone 12 целиком)
     private static let pageSize = 100
     @State private var pagePredicate: Predicate<Word>?
@@ -129,7 +132,7 @@ struct DictionaryView: View {
             let started = StudyWords.all(base, #Predicate<Word> { $0.reps > 0 })
             let target = statusFilter
             pagePredicate = nil
-            filteredWords = words(matching: started).filter { $0.studyStatus == target }
+            setWords(words(matching: started).filter { $0.studyStatus == target })
             hasMoreWords = false
         } else {
             var predicate = base
@@ -138,7 +141,7 @@ struct DictionaryView: View {
             }
             let limit = keepingLoaded ? max(Self.pageSize, filteredWords.count) : Self.pageSize
             pagePredicate = predicate
-            filteredWords = words(matching: predicate, limit: limit)
+            setWords(words(matching: predicate, limit: limit))
             hasMoreWords = filteredWords.count == limit
         }
         needsReload = false
@@ -157,8 +160,14 @@ struct DictionaryView: View {
     private func loadMoreWords() {
         guard hasMoreWords, let pagePredicate else { return }
         let next = words(matching: pagePredicate, limit: Self.pageSize, offset: filteredWords.count)
-        filteredWords += next
+        setWords(filteredWords + next)
         hasMoreWords = next.count == Self.pageSize
+    }
+
+    private func setWords(_ words: [Word]) {
+        filteredWords = words
+        wordSections = AlphabetIndex.sections(for: words)
+        loadedLetters = Set(wordSections.map(\.letter))
     }
 
     // MARK: - Колонка букв
@@ -168,8 +177,7 @@ struct DictionaryView: View {
 
     /// Буквы с словами во всём разделе: из загруженной части, а пока список подгружается — из базы (только слова, без остального)
     private var railLetters: Set<String> {
-        if !hasMoreWords { return Set(filteredWords.map { AlphabetIndex.letter(for: $0.english) }) }
-        return sectionLetters ?? Set(filteredWords.map { AlphabetIndex.letter(for: $0.english) })
+        hasMoreWords ? (sectionLetters ?? loadedLetters) : loadedLetters
     }
 
     private func loadSectionLettersIfNeeded() {
@@ -204,9 +212,9 @@ struct DictionaryView: View {
 
     /// Прыжок к букве: если слов на неё ещё нет в загруженной части — дочитываем список целиком (один раз)
     private func jump(to letter: String, proxy: ScrollViewProxy) {
-        if hasMoreWords, !filteredWords.contains(where: { AlphabetIndex.letter(for: $0.english) == letter }),
+        if hasMoreWords, !loadedLetters.contains(letter),
            let pagePredicate {
-            filteredWords = words(matching: pagePredicate)
+            setWords(words(matching: pagePredicate))
             hasMoreWords = false
         }
         Task {
@@ -288,11 +296,11 @@ struct DictionaryView: View {
                     }
                     .onScrollPhaseChange { _, newPhase in scrollPhaseChanged(to: newPhase) }
                     .overlay(alignment: .trailing) {
-                        if showsRail {
+                        // В покое колонку не строим совсем: полупрозрачная подложка на 26 буквах заметно нагружает прокрутку
+                        if showsRail, isRailVisible || isRailDragging {
                             AlphabetRail(available: railLetters, onSelect: { jump(to: $0, proxy: proxy) }, isDragging: $isRailDragging)
                                 .padding(.vertical, 56)
-                                .opacity(isRailVisible || isRailDragging ? 1 : 0)
-                                .allowsHitTesting(isRailVisible || isRailDragging)
+                                .transition(.opacity)
                                 .onChange(of: isRailDragging) { _, dragging in
                                     if dragging { railHideTask?.cancel() } else { scheduleRailHide() }
                                 }
@@ -561,7 +569,7 @@ struct DictionaryView: View {
             } else {
                 // Разделы с буквами; заголовок буквы прилипает к верху. Справа 30 pt, чтобы колонка букв не закрывала уровень и состояние
                 LazyVStack(spacing: 0, pinnedViews: [.sectionHeaders]) {
-                    ForEach(AlphabetIndex.sections(for: filteredWords)) { section in
+                    ForEach(wordSections) { section in
                         Section {
                             ForEach(section.words) { word in wordRow(word) }
                         } header: {

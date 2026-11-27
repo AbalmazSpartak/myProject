@@ -7,9 +7,15 @@ enum AlphabetIndex {
     static let other = "#"
 
     static func letter(for english: String) -> String {
-        guard let first = english.first else { return other }
-        let plain = String(first).folding(options: .diacriticInsensitive, locale: nil).uppercased()
-        return letters.contains(plain) ? plain : other
+        guard let first = english.unicodeScalars.first else { return other }
+        // Быстрый путь: обычная латинская буква, без обработки строк
+        switch first.value {
+        case 65...90: return String(Character(first))
+        case 97...122: return String(Character(UnicodeScalar(first.value - 32)!))
+        default:
+            let plain = String(Character(first)).folding(options: .diacriticInsensitive, locale: nil).uppercased()
+            return letters.contains(plain) ? plain : other
+        }
     }
 
     /// Раздел с заголовком-буквой; слова идут в порядке списка
