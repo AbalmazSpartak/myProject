@@ -58,88 +58,77 @@ struct AlphabetSectionHeader: View {
     }
 }
 
-/// Колонка букв у правого края: нажал на букву или провёл пальцем — список прыгает к этому разделу.
-/// Буквы, на которые нет слов, приглушены. Пока палец на колонке, рядом с ним — пузырь с буквой
+/// Колонка букв у правого края: нажал на букву — список прыгает к этому разделу, буква подсвечивается и рядом на
+/// полсекунды появляется пузырь с ней. Буквы, на которые нет слов, приглушены и не нажимаются.
+/// Ведение пальцем по колонке убрано (2026-11-27, решение пользователя): на больших словарях список не успевал за пальцем
 struct AlphabetRail: View {
     let available: Set<String>
-    /// Вызывается при выборе буквы (и при смене буквы под пальцем)
     let onSelect: (String) -> Void
-    /// Палец лёг на колонку / отпустил — пока палец на колонке, она не прячется
-    let onDragging: (Bool) -> Void
 
-    @State private var isDragging = false
-    @State private var activeLetter: String?
-    @State private var fingerY: CGFloat = 0
+    /// Нажатая буква: подсветка и пузырь
+    @State private var shownLetter: String?
+    @State private var hideBubble: Task<Void, Never>?
 
     private let letters = AlphabetIndex.letters
     private let railWidth: CGFloat = 22
+    /// Зона нажатия шире видимой колонки: заходит на 22 pt влево
     private let touchWidth: CGFloat = 44
 
     var body: some View {
         GeometryReader { geo in
             let cell = min(24, geo.size.height / CGFloat(letters.count))
-            let total = cell * CGFloat(letters.count)
-            let top = (geo.size.height - total) / 2
-
-            ZStack(alignment: .topTrailing) {
-                column(cell: cell)
-                    .frame(width: railWidth, height: total)
-                    .background(Color.brandFill.opacity(0.94), in: Capsule())
-                    .padding(.trailing, 4)
-                    .offset(y: top)
-
-                if let activeLetter {
-                    bubble(activeLetter)
-                        .offset(x: -(touchWidth + 8), y: min(max(fingerY - 30, 0), geo.size.height - 60))
-                        .transition(.opacity)
+            let top = (geo.size.height - cell * CGFloat(letters.count)) / 2
+            VStack(spacing: 0) {
+                ForEach(letters, id: \.self) { letter in
+                    letterButton(letter, height: cell)
                 }
-
-                // Зона нажатия шире видимой колонки: заходит на 22 pt влево
-                Color.clear
-                    .frame(width: touchWidth, height: total)
-                    .contentShape(Rectangle())
-                    .offset(y: top)
-                    .gesture(
-                        DragGesture(minimumDistance: 0)
-                            .onChanged { value in
-                                if !isDragging {
-                                    isDragging = true
-                                    onDragging(true)
-                                }
-                                fingerY = value.location.y + top
-                                let index = min(max(Int(value.location.y / cell), 0), letters.count - 1)
-                                select(letters[index])
-                            }
-                            .onEnded { _ in
-                                isDragging = false
-                                onDragging(false)
-                                withAnimation(.easeOut(duration: 0.15)) { activeLetter = nil }
-                            }
-                    )
-                    .accessibilityHidden(true)
             }
-            // Пузырь шире колонки: без жёсткого размера блок растягивался и уезжал за правый край экрана
-            .frame(width: geo.size.width, height: geo.size.height, alignment: .topTrailing)
+            .background(alignment: .trailing) {
+                Capsule().fill(Color.brandFill.opacity(0.94)).frame(width: railWidth)
+            }
+            .padding(.trailing, 4)
+            .frame(width: geo.size.width, height: geo.size.height, alignment: .trailing)
+            // Пузырь — поверх, без влияния на размер колонки (иначе она уезжала за правый край)
+            .overlay(alignment: .topTrailing) {
+                if let shownLetter, let index = letters.firstIndex(of: shownLetter) {
+                    bubble(shownLetter)
+                        .offset(x: -(touchWidth + 12), y: top + CGFloat(index) * cell + cell / 2 - 30)
+                        .transition(.opacity)
+                        .allowsHitTesting(false)
+                }
+            }
         }
-        .frame(width: touchWidth)
+        .frame(width: touchWidth + 4)
     }
 
-    private func column(cell: CGFloat) -> some View {
-        VStack(spacing: 0) {
-            ForEach(letters, id: \.self) { letter in
-                let isOn = available.contains(letter)
-                Text(letter)
-                    .font(.system(size: 10.5, weight: .semibold))
-                    .foregroundStyle(
-                        letter == activeLetter ? Color.white : (isOn ? Color.brandTint : Color.brandMuted.opacity(0.4))
-                    )
-                    .frame(width: railWidth, height: cell)
-                    .background {
-                        if letter == activeLetter {
-                            Capsule().fill(Color.brandTint)
-                        }
-                    }
-            }
+    private func letterButton(_ letter: String, height: CGFloat) -> some View {
+        let isOn = available.contains(letter)
+        let isShown = letter == shownLetter
+        return Button {
+            UISelectionFeedbackGenerator().selectionChanged()
+            show(letter)
+            onSelect(letter)
+        } label: {
+            Text(letter)
+                .font(.system(size: 10.5, weight: .semibold))
+                .foregroundStyle(isShown ? Color.white : (isOn ? Color.brandTint : Color.brandMuted.opacity(0.4)))
+                .frame(width: railWidth, height: height)
+                .background { if isShown { Capsule().fill(Color.brandTint) } }
+                .frame(width: touchWidth, alignment: .trailing)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(!isOn)
+        .accessibilityLabel("Буква \(letter)")
+    }
+
+    private func show(_ letter: String) {
+        shownLetter = letter
+        hideBubble?.cancel()
+        hideBubble = Task {
+            try? await Task.sleep(for: .milliseconds(700))
+            guard !Task.isCancelled else { return }
+            withAnimation(.easeOut(duration: 0.2)) { shownLetter = nil }
         }
     }
 
@@ -153,20 +142,12 @@ struct AlphabetRail: View {
             .shadow(color: .black.opacity(0.12), radius: 8, y: 2)
             .accessibilityHidden(true)
     }
-
-    private func select(_ letter: String) {
-        guard available.contains(letter), letter != activeLetter else { return }
-        activeLetter = letter
-        UISelectionFeedbackGenerator().selectionChanged()
-        onSelect(letter)
-    }
 }
 
 /// Видимость колонки и буквы раздела — отдельно от экрана «Словаря»: их смена перерисовывает только колонку, а не весь список
 @Observable
 final class AlphabetRailState {
     var isVisible = false
-    var isDragging = false
     /// Буквы всего раздела (считаются в фоне); nil — ещё не посчитаны или список уже загружен целиком
     var allLetters: Set<String>?
     @ObservationIgnored var lettersTask: Task<Void, Never>?
@@ -174,20 +155,13 @@ final class AlphabetRailState {
     @ObservationIgnored var pendingLetter: String?
     @ObservationIgnored var isJumping = false
     @ObservationIgnored private var hideTask: Task<Void, Never>?
+    @ObservationIgnored private var lastActivity = ContinuousClock.now
 
-    @ObservationIgnored private var lastScroll = ContinuousClock.now
-
-    /// Список сдвинулся: показать колонку; спрячется через 2 с после последнего движения
+    /// Список сдвинулся или нажали букву: колонка видна и спрячется через 2 с после последнего действия
     func scrolled() {
-        lastScroll = .now
+        lastActivity = .now
         if !isVisible { withAnimation(.easeOut(duration: 0.15)) { isVisible = true } }
         if hideTask == nil { watchForHide() }
-    }
-
-    func setDragging(_ dragging: Bool) {
-        isDragging = dragging
-        lastScroll = .now
-        if !dragging, hideTask == nil { watchForHide() }
     }
 
     /// Одна проверка раз в 0,3 с вместо новой задачи на каждый кадр прокрутки
@@ -196,7 +170,7 @@ final class AlphabetRailState {
             while !Task.isCancelled {
                 try? await Task.sleep(for: .milliseconds(300))
                 guard let self else { return }
-                if !self.isDragging, ContinuousClock.now - self.lastScroll > .seconds(2) {
+                if ContinuousClock.now - self.lastActivity > .seconds(2) {
                     withAnimation(.easeOut(duration: 0.25)) { self.isVisible = false }
                     self.hideTask = nil
                     return
@@ -216,9 +190,12 @@ struct AlphabetRailOverlay: View {
     let onSelect: (String) -> Void
 
     var body: some View {
-        if state.isVisible || state.isDragging {
-            AlphabetRail(available: available, onSelect: onSelect, onDragging: { state.setDragging($0) })
-                .transition(.opacity)
+        if state.isVisible {
+            AlphabetRail(available: available) { letter in
+                state.scrolled()
+                onSelect(letter)
+            }
+            .transition(.opacity)
         }
     }
 
