@@ -40,7 +40,6 @@ enum AlphabetIndex {
         return result
     }
 
-    static func scrollID(_ letter: String) -> String { "letter-\(letter)" }
 }
 
 /// Заголовок раздела списка: буква на плашке, прилипает к верху при прокрутке
@@ -176,26 +175,33 @@ final class AlphabetRailState {
     @ObservationIgnored var isJumping = false
     @ObservationIgnored private var hideTask: Task<Void, Never>?
 
-    func scrollPhaseChanged(_ phase: ScrollPhase) {
-        if phase == .idle {
-            scheduleHide()
-        } else {
-            hideTask?.cancel()
-            if !isVisible { withAnimation(.easeOut(duration: 0.15)) { isVisible = true } }
-        }
+    @ObservationIgnored private var lastScroll = ContinuousClock.now
+
+    /// Список сдвинулся: показать колонку; спрячется через 2 с после последнего движения
+    func scrolled() {
+        lastScroll = .now
+        if !isVisible { withAnimation(.easeOut(duration: 0.15)) { isVisible = true } }
+        if hideTask == nil { watchForHide() }
     }
 
     func setDragging(_ dragging: Bool) {
         isDragging = dragging
-        if dragging { hideTask?.cancel() } else { scheduleHide() }
+        lastScroll = .now
+        if !dragging, hideTask == nil { watchForHide() }
     }
 
-    private func scheduleHide() {
-        hideTask?.cancel()
+    /// Одна проверка раз в 0,3 с вместо новой задачи на каждый кадр прокрутки
+    private func watchForHide() {
         hideTask = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(2))
-            guard let self, !Task.isCancelled, !self.isDragging else { return }
-            withAnimation(.easeOut(duration: 0.25)) { self.isVisible = false }
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(300))
+                guard let self else { return }
+                if !self.isDragging, ContinuousClock.now - self.lastScroll > .seconds(2) {
+                    withAnimation(.easeOut(duration: 0.25)) { self.isVisible = false }
+                    self.hideTask = nil
+                    return
+                }
+            }
         }
     }
 }

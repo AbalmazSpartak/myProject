@@ -228,24 +228,36 @@ struct DictionaryView: View {
         rail.isJumping = true
         Task {
             var last = letter
-            while let next = rail.pendingLetter {
+            while var next = rail.pendingLetter {
                 rail.pendingLetter = nil
-                last = next
-                // Слов на эту букву ещё нет в загруженной части — дочитываем список целиком (один раз)
+                // Слов на эту букву ещё нет в загруженной части — дочитываем список целиком (один раз).
+                // Список принимает тысячи новых строк не сразу: прыжок раньше этого оставлял пустые строки-заглушки.
+                // Ждём, пока он обновится, и прыгаем к букве, которая под пальцем к этому моменту
                 if hasMoreWords, !loadedLetters.contains(next), let pagePredicate {
                     setWords(words(matching: pagePredicate))
                     hasMoreWords = false
-                    await Task.yield()
+                    try? await Task.sleep(for: .milliseconds(300))
+                    if let newer = rail.pendingLetter {
+                        next = newer
+                        rail.pendingLetter = nil
+                    }
                 }
-                proxy.scrollTo(AlphabetIndex.scrollID(next), anchor: .top)
-                try? await Task.sleep(for: .milliseconds(60))
+                last = next
+                scrollToSection(next, proxy: proxy)
+                try? await Task.sleep(for: .milliseconds(150))
             }
             rail.isJumping = false
             try? await Task.sleep(for: .milliseconds(90))
             if !rail.isJumping, rail.pendingLetter == nil {
-                proxy.scrollTo(AlphabetIndex.scrollID(last), anchor: .top)
+                scrollToSection(last, proxy: proxy)
             }
         }
+    }
+
+    /// К первому слову раздела: строки списка прыгают надёжно, а заголовок раздела прилипает над ним
+    private func scrollToSection(_ letter: String, proxy: ScrollViewProxy) {
+        guard let first = wordSections.first(where: { $0.letter == letter })?.words.first else { return }
+        proxy.scrollTo(first.id, anchor: .top)
     }
 
     /// Слова по запросу, по алфавиту без учёта регистра
@@ -311,16 +323,22 @@ struct DictionaryView: View {
             if showsEmptyState {
                 emptyState
             } else {
+                // Стандартный список iOS, а не ScrollView с ленивым стеком: тот на 10 000+ словах тормозил и от быстрых
+                // прыжков по колонке букв оставлял пустой экран. List строит только видимые строки и надёжно прыгает
                 ScrollViewReader { proxy in
-                    ScrollView {
-                        VStack(spacing: 0) {
-                            controls
-                            wordsList
-                        }
-                        .padding(.bottom, 24)
+                    List {
+                        controls.lxListRow()
+                        wordsList
+                        Color.clear.frame(height: 24).lxListRow()
                     }
-                    .onScrollPhaseChange { _, newPhase in
-                        if showsRail { rail.scrollPhaseChanged(newPhase) }
+                    .listStyle(.plain)
+                    .scrollContentBackground(.hidden)
+                    .environment(\.defaultMinListRowHeight, 0)
+                    .environment(\.defaultMinListHeaderHeight, 0)
+                    // Колонка букв — по движению списка: фазы прокрутки (onScrollPhaseChange) List не сообщает,
+                    // а смещение — да (проверено на симуляторе)
+                    .onScrollGeometryChange(for: CGFloat.self, of: { $0.contentOffset.y }) { old, new in
+                        if showsRail, abs(new - old) >= 1 { rail.scrolled() }
                     }
                     .overlay(alignment: .trailing) {
                         if showsRail {
@@ -585,26 +603,21 @@ struct DictionaryView: View {
             }
             .frame(maxWidth: .infinity)
             .padding(.top, 48)
+            .lxListRow()
+        } else if tableMode {
+            LXTableHeader().lxListRow()
+            ForEach(filteredWords) { word in wordRow(word) }
         } else {
-            if tableMode {
-                LXTableHeader()
-                LazyVStack(spacing: 0) {
-                    ForEach(filteredWords) { word in wordRow(word) }
+            // Разделы с буквами; заголовок буквы прилипает к верху, как в «Контактах».
+            // Справа у строк 30 pt, чтобы колонка букв не закрывала уровень и состояние
+            ForEach(wordSections) { section in
+                Section {
+                    ForEach(section.words) { word in wordRow(word) }
+                } header: {
+                    AlphabetSectionHeader(letter: section.letter)
+                        .listRowInsets(EdgeInsets())
                 }
-            } else {
-                // Разделы с буквами. Справа 30 pt, чтобы колонка букв не закрывала уровень и состояние.
-                // Заголовки НЕ прилипают (pinnedViews): с ними быстрые прыжки по колонке оставляли пустой экран
-                // (ошибка ленивого списка SwiftUI, воспроизведена на симуляторе 2026-11-27)
-                LazyVStack(spacing: 0) {
-                    ForEach(wordSections) { section in
-                        Section {
-                            ForEach(section.words) { word in wordRow(word) }
-                        } header: {
-                            AlphabetSectionHeader(letter: section.letter)
-                                .id(AlphabetIndex.scrollID(section.letter))
-                        }
-                    }
-                }
+                .listSectionSeparator(.hidden)
             }
         }
     }
@@ -627,6 +640,7 @@ struct DictionaryView: View {
         .onAppear {
             if word.id == filteredWords.last?.id { loadMoreWords() }
         }
+        .lxListRow()
     }
 
     /// Пустой словарь: приглашение читать, выбрать слова по уровню или сфотографировать текст
@@ -718,5 +732,14 @@ struct OpenBookIllustration: View {
         p.addLine(to: CGPoint(x: 128, y: 36))
         p.addLine(to: CGPoint(x: 128, y: 16))
         return p
+    }
+}
+
+private extension View {
+    /// Строка списка без системных отступов, линий и фона — вид как у прежнего списка
+    func lxListRow() -> some View {
+        listRowInsets(EdgeInsets())
+            .listRowSeparator(.hidden)
+            .listRowBackground(Color.clear)
     }
 }
