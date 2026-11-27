@@ -65,9 +65,10 @@ struct AlphabetRail: View {
     let available: Set<String>
     /// Вызывается при выборе буквы (и при смене буквы под пальцем)
     let onSelect: (String) -> Void
-    /// Палец на колонке — снаружи не прячем её
-    @Binding var isDragging: Bool
+    /// Палец лёг на колонку / отпустил — пока палец на колонке, она не прячется
+    let onDragging: (Bool) -> Void
 
+    @State private var isDragging = false
     @State private var activeLetter: String?
     @State private var fingerY: CGFloat = 0
 
@@ -84,7 +85,7 @@ struct AlphabetRail: View {
             ZStack(alignment: .topTrailing) {
                 column(cell: cell)
                     .frame(width: railWidth, height: total)
-                    .background(.ultraThinMaterial, in: Capsule())
+                    .background(Color.brandFill.opacity(0.94), in: Capsule())
                     .padding(.trailing, 4)
                     .offset(y: top)
 
@@ -102,13 +103,17 @@ struct AlphabetRail: View {
                     .gesture(
                         DragGesture(minimumDistance: 0)
                             .onChanged { value in
-                                isDragging = true
+                                if !isDragging {
+                                    isDragging = true
+                                    onDragging(true)
+                                }
                                 fingerY = value.location.y + top
                                 let index = min(max(Int(value.location.y / cell), 0), letters.count - 1)
                                 select(letters[index])
                             }
                             .onEnded { _ in
                                 isDragging = false
+                                onDragging(false)
                                 withAnimation(.easeOut(duration: 0.15)) { activeLetter = nil }
                             }
                     )
@@ -155,5 +160,62 @@ struct AlphabetRail: View {
         activeLetter = letter
         UISelectionFeedbackGenerator().selectionChanged()
         onSelect(letter)
+    }
+}
+
+/// Видимость колонки и буквы раздела — отдельно от экрана «Словаря»: их смена перерисовывает только колонку, а не весь список
+@Observable
+final class AlphabetRailState {
+    var isVisible = false
+    var isDragging = false
+    /// Буквы всего раздела (считаются в фоне); nil — ещё не посчитаны или список уже загружен целиком
+    var allLetters: Set<String>?
+    @ObservationIgnored var lettersTask: Task<Void, Never>?
+    @ObservationIgnored private var hideTask: Task<Void, Never>?
+
+    func scrollPhaseChanged(_ phase: ScrollPhase) {
+        if phase == .idle {
+            scheduleHide()
+        } else {
+            hideTask?.cancel()
+            if !isVisible { withAnimation(.easeOut(duration: 0.15)) { isVisible = true } }
+        }
+    }
+
+    func setDragging(_ dragging: Bool) {
+        isDragging = dragging
+        if dragging { hideTask?.cancel() } else { scheduleHide() }
+    }
+
+    private func scheduleHide() {
+        hideTask?.cancel()
+        hideTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(2))
+            guard let self, !Task.isCancelled, !self.isDragging else { return }
+            withAnimation(.easeOut(duration: 0.25)) { self.isVisible = false }
+        }
+    }
+}
+
+/// Колонка поверх списка: в покое её нет совсем, появляется при прокрутке
+struct AlphabetRailOverlay: View {
+    let state: AlphabetRailState
+    /// Буквы загруженной части списка
+    let loadedLetters: Set<String>
+    /// Список загружен целиком — других букв нет
+    let isComplete: Bool
+    let onSelect: (String) -> Void
+
+    var body: some View {
+        if state.isVisible || state.isDragging {
+            AlphabetRail(available: available, onSelect: onSelect, onDragging: { state.setDragging($0) })
+                .transition(.opacity)
+        }
+    }
+
+    /// Пока буквы раздела не посчитаны — все буквы нажимаются (лишний прыжок просто никуда не ведёт)
+    private var available: Set<String> {
+        if isComplete { return loadedLetters }
+        return (state.allLetters ?? Set(AlphabetIndex.letters)).union(loadedLetters)
     }
 }

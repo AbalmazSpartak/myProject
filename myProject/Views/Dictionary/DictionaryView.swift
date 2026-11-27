@@ -48,12 +48,11 @@ struct DictionaryView: View {
     /// Сколько слов в выбранном разделе (с учётом уровня) — число на чипе списка
     @State private var totalCount = 0
 
-    /// Колонка букв: видна при прокрутке и ещё 2 с после остановки; в покое скрыта
-    @State private var isRailVisible = false
-    @State private var isRailDragging = false
-    @State private var railHideTask: Task<Void, Never>?
-    /// Буквы, на которые есть слова во всём разделе (список подгружается частями). nil — ещё не считали
-    @State private var sectionLetters: Set<String>?
+    /// Колонка букв: видна при прокрутке и ещё 2 с после остановки. Своё состояние — чтобы показ и скрытие
+    /// колонки не перерисовывали весь список
+    @State private var rail = AlphabetRailState()
+    /// Буквы раздела по запросам к базе — запоминаем, пока слова не менялись
+    private static var lettersCache: [Int: Set<String>] = [:]
 
     @State private var filter: DictionaryFilter
     /// Где были до нынешнего раздела: свайп от левого края и повторное нажатие «С ошибками» возвращают назад
@@ -124,7 +123,6 @@ struct DictionaryView: View {
             base = StudyWords.all(base, #Predicate<Word> { $0.cefrLevel == level })
         }
         totalCount = StudyWords.count(base, in: modelContext)
-        sectionLetters = nil
 
         if statusFilter == .learning || statusFilter == .known {
             // Состояние FSRS в запросе к базе не сравнить — берём начатые слова раздела (их сотни, а не тысячи)
@@ -144,8 +142,17 @@ struct DictionaryView: View {
             setWords(words(matching: predicate, limit: limit))
             hasMoreWords = filteredWords.count == limit
         }
+        loadSectionLetters()
         needsReload = false
         hasLoaded = true
+    }
+
+    /// Сохранение затронуло слова (в том числе правку написания) — буквы разделов могли поменяться
+    private static func touchesWords(_ notification: Notification) -> Bool {
+        [ModelContext.NotificationKey.insertedIdentifiers, .deletedIdentifiers, .updatedIdentifiers].contains { key in
+            let ids = notification.userInfo?[key.rawValue] as? [PersistentIdentifier] ?? []
+            return ids.contains { $0.entityName == "Word" }
+        }
     }
 
     /// Сохранение добавило или удалило слова — список раздела под другой вкладкой устарел
@@ -175,38 +182,40 @@ struct DictionaryView: View {
     /// Колонка нужна только списку «По алфавиту» (в таблице разделов нет)
     private var showsRail: Bool { !tableMode && !filteredWords.isEmpty }
 
-    /// Буквы с словами во всём разделе: из загруженной части, а пока список подгружается — из базы (только слова, без остального)
-    private var railLetters: Set<String> {
-        hasMoreWords ? (sectionLetters ?? loadedLetters) : loadedLetters
-    }
-
-    private func loadSectionLettersIfNeeded() {
-        guard hasMoreWords, sectionLetters == nil, let pagePredicate else { return }
-        var descriptor = FetchDescriptor(predicate: pagePredicate)
-        descriptor.propertiesToFetch = [\Word.english]
-        let all = (try? modelContext.fetch(descriptor)) ?? []
-        sectionLetters = Set(all.map { AlphabetIndex.letter(for: $0.english) })
-    }
-
-    private func scheduleRailHide() {
-        railHideTask?.cancel()
-        railHideTask = Task {
-            try? await Task.sleep(for: .seconds(2))
-            guard !Task.isCancelled, !isRailDragging else { return }
-            withAnimation(.easeOut(duration: 0.25)) { isRailVisible = false }
+    /// Буквы, на которые есть слова во всём разделе. Пока список подгружается частями — считаем в базе, в фоне:
+    /// 26 подсчётов «слова на букву», без чтения самих слов. Раньше читали тысячи слов на главном потоке при первой прокрутке
+    private func loadSectionLetters() {
+        rail.allLetters = nil
+        guard hasMoreWords, let pagePredicate else { return }
+        var hasher = Hasher()
+        hasher.combine(filter)
+        hasher.combine(statusFilter)
+        hasher.combine(levelFilter)
+        let key = hasher.finalize()
+        if let cached = Self.lettersCache[key] {
+            rail.allLetters = cached
+            return
         }
-    }
-
-    private func scrollPhaseChanged(to phase: ScrollPhase) {
-        guard showsRail else { return }
-        if phase == .idle {
-            scheduleRailHide()
-        } else {
-            railHideTask?.cancel()
-            if !isRailVisible {
-                loadSectionLettersIfNeeded()
-                withAnimation(.easeOut(duration: 0.15)) { isRailVisible = true }
-            }
+        let checks = AlphabetIndex.letters.map { letter in
+            let lower = letter.lowercased()
+            return (letter, StudyWords.all(pagePredicate, #Predicate<Word> { $0.english.starts(with: lower) || $0.english.starts(with: letter) }))
+        }
+        let container = modelContext.container
+        let state = rail
+        state.lettersTask?.cancel()
+        state.lettersTask = Task {
+            let found = await Task.detached(priority: .userInitiated) { () -> Set<String>? in
+                let context = ModelContext(container)
+                var result: Set<String> = []
+                for (letter, predicate) in checks {
+                    guard let count = try? context.fetchCount(FetchDescriptor(predicate: predicate)) else { return nil }
+                    if count > 0 { result.insert(letter) }
+                }
+                return result
+            }.value
+            guard !Task.isCancelled, let found else { return }
+            Self.lettersCache[key] = found
+            state.allLetters = found
         }
     }
 
@@ -294,16 +303,15 @@ struct DictionaryView: View {
                         }
                         .padding(.bottom, 24)
                     }
-                    .onScrollPhaseChange { _, newPhase in scrollPhaseChanged(to: newPhase) }
+                    .onScrollPhaseChange { _, newPhase in
+                        if showsRail { rail.scrollPhaseChanged(newPhase) }
+                    }
                     .overlay(alignment: .trailing) {
-                        // В покое колонку не строим совсем: полупрозрачная подложка на 26 буквах заметно нагружает прокрутку
-                        if showsRail, isRailVisible || isRailDragging {
-                            AlphabetRail(available: railLetters, onSelect: { jump(to: $0, proxy: proxy) }, isDragging: $isRailDragging)
-                                .padding(.vertical, 56)
-                                .transition(.opacity)
-                                .onChange(of: isRailDragging) { _, dragging in
-                                    if dragging { railHideTask?.cancel() } else { scheduleRailHide() }
-                                }
+                        if showsRail {
+                            AlphabetRailOverlay(state: rail, loadedLetters: loadedLetters, isComplete: !hasMoreWords) {
+                                jump(to: $0, proxy: proxy)
+                            }
+                            .padding(.vertical, 56)
                         }
                     }
                 }
@@ -339,6 +347,7 @@ struct DictionaryView: View {
         // Любое сохранение (правка, скан, удаление темы со словами) — перечитываем, чтобы не показать удалённые слова.
         // Не на экране — не перечитываем: тренировки сохраняют каждый ответ. Вернутся на «Словарь» — onAppear перечитает
         .onReceive(NotificationCenter.default.publisher(for: ModelContext.didSave)) { notification in
+            if Self.touchesWords(notification) { Self.lettersCache.removeAll() }
             if isOnScreen {
                 reloadWords()
             } else if Self.addsOrRemovesWords(notification) {
