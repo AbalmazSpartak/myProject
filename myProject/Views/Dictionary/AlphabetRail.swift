@@ -108,6 +108,8 @@ struct AlphabetRail: View {
                     )
                     .accessibilityHidden(true)
             }
+            // Пузырь шире колонки: без жёсткого размера блок растягивался и уезжал за правый край экрана
+            .frame(width: geo.size.width, height: geo.size.height, alignment: .topTrailing)
         }
         .frame(width: touchWidth)
     }
