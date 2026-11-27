@@ -12,6 +12,20 @@ enum DictionaryFilter: Hashable {
     case extra
 }
 
+extension DictionaryFilter {
+    /// Строка для запоминания набора между запусками
+    var storageKey: String {
+        switch self {
+        case .general: "general"
+        case .mistakes: "mistakes"
+        case .extra: "extra"
+        case .oxford(let level): "oxford:\(level ?? "")"
+        case .category(let category): "category:\(category.id.uuidString)"
+        case .list(let list): "list:\(list.id.uuidString)"
+        }
+    }
+}
+
 /// С какого места открыть «Папки»
 enum FoldersStart: Identifiable {
     case root, topics
@@ -71,13 +85,22 @@ struct DictionaryView: View {
     @AppStorage("dictionary_table_mode") private var tableMode = false
     @AppStorage(AppMode.storageKey) private var mode = AppMode.learning
 
-    /// `initialFilter` — открыть сразу нужную подборку (например, из «Подборок сообщества»)
+    /// Последний открытый набор слов: «Словарь» открывается с него (просьба пользователя 2026-11-27 —
+    /// раньше всегда открывался «Общий», где у многих почти нет слов)
+    @AppStorage("dictionary_last_filter") private var lastFilterKey = ""
+    private let restoresLastFilter: Bool
+    @State private var didRestoreFilter = false
+    /// Набор восстановлен при открытии — это не переход, в историю «назад» его не пишем
+    @State private var skipFilterChange = false
+
+    /// `initialFilter` — открыть сразу нужную подборку (например, из «Подборок сообщества»); не задан — последний набор
     /// Во вкладке «Словарь» возвращаться некуда; из подборки на «Обзоре» — кнопка «Обзор»
     private let showsBackButton: Bool
     private let backTitle: String
 
-    init(initialFilter: DictionaryFilter = .general, showsBackButton: Bool = true, backTitle: String = "Обзор") {
-        _filter = State(initialValue: initialFilter)
+    init(initialFilter: DictionaryFilter? = nil, showsBackButton: Bool = true, backTitle: String = "Обзор") {
+        _filter = State(initialValue: initialFilter ?? .general)
+        restoresLastFilter = initialFilter == nil
         self.showsBackButton = showsBackButton
         self.backTitle = backTitle
     }
@@ -324,6 +347,26 @@ struct DictionaryView: View {
         return (try? modelContext.fetch(descriptor)) ?? []
     }
 
+    // MARK: - Последний набор
+
+    /// Запомненный набор; папку или словарь, которых больше нет, не восстанавливаем — откроется «Общий»
+    private func rememberedFilter() -> DictionaryFilter? {
+        let parts = lastFilterKey.split(separator: ":", maxSplits: 1).map(String.init)
+        let value = parts.count > 1 ? parts[1] : ""
+        switch parts.first {
+        case "mistakes": return .mistakes
+        case "extra": return .extra
+        case "oxford": return .oxford(level: value.isEmpty ? nil : value)
+        case "category":
+            guard let id = UUID(uuidString: value) else { return nil }
+            return categories.first { $0.id == id }.map(DictionaryFilter.category)
+        case "list":
+            guard let id = UUID(uuidString: value) else { return nil }
+            return lists.first { $0.id == id }.map(DictionaryFilter.list)
+        default: return nil
+        }
+    }
+
     // MARK: - Названия
 
     /// Длинное название словаря (книги) — первые 20 символов и «...»: «Adventures of Huckle...»
@@ -410,6 +453,14 @@ struct DictionaryView: View {
         .background(Color.brandBackground.ignoresSafeArea())
         .onAppear {
             isOnScreen = true
+            if restoresLastFilter, !didRestoreFilter {
+                didRestoreFilter = true
+                if let remembered = rememberedFilter(), remembered != filter {
+                    skipFilterChange = true
+                    filter = remembered
+                    needsReload = true
+                }
+            }
             // Ответы в тренировках меняют ошибки — их число и раздел «Ошибки» обновляем всегда, остальное — если менялся состав
             if needsReload || filter == .mistakes {
                 reloadWords()
@@ -418,7 +469,12 @@ struct DictionaryView: View {
             }
         }
         .onDisappear { isOnScreen = false }
-        .onChange(of: filter) { old, _ in
+        .onChange(of: filter) { old, new in
+            lastFilterKey = new.storageKey
+            if skipFilterChange {
+                skipFilterChange = false
+                return
+            }
             if isGoingBack {
                 isGoingBack = false
             } else {
