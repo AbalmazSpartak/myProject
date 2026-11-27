@@ -37,6 +37,13 @@ struct DictionaryView: View {
     private static let pageSize = 100
     @State private var pagePredicate: Predicate<Word>?
     @State private var hasMoreWords = false
+    /// Список открыт с буквы из колонки (nil — с начала): грузим не весь раздел, а слова от этой буквы частями.
+    /// Загрузка всего Oxford ради прыжка занимала на iPhone 12 1,2 с, и список от тысяч новых строк недорисовывал ячейки
+    @State private var windowLetter: String?
+    /// Сколько слов загружено от начала окна вперёд и сколько — до его буквы (кнопкой «Показать слова раньше»)
+    @State private var forwardCount = 0
+    @State private var beforeCount = 0
+    @State private var hasMoreBefore = false
     /// Слова добавили или удалили, пока «Словарь» был под другой вкладкой, — перечитать при возвращении.
     /// Без этого список перечитывался при каждом переключении на вкладку
     @State private var needsReload = true
@@ -130,6 +137,8 @@ struct DictionaryView: View {
             let started = StudyWords.all(base, #Predicate<Word> { $0.reps > 0 })
             let target = statusFilter
             pagePredicate = nil
+            windowLetter = nil
+            hasMoreBefore = false
             setWords(words(matching: started).filter { $0.studyStatus == target })
             hasMoreWords = false
         } else {
@@ -137,10 +146,20 @@ struct DictionaryView: View {
             if statusFilter == .new {
                 predicate = StudyWords.all(base, #Predicate<Word> { $0.reps == 0 })
             }
-            let limit = keepingLoaded ? max(Self.pageSize, filteredWords.count) : Self.pageSize
+            // Новый раздел или фильтр — с начала; перечитывание после сохранения — то же окно и столько же слов
+            if !keepingLoaded { windowLetter = nil }
+            let limit = keepingLoaded ? max(Self.pageSize, forwardCount) : Self.pageSize
             pagePredicate = predicate
-            setWords(words(matching: predicate, limit: limit))
-            hasMoreWords = filteredWords.count == limit
+            let forward = words(matching: forwardPredicate(predicate), limit: limit)
+            var before: [Word] = []
+            if keepingLoaded, let letter = windowLetter, beforeCount > 0 {
+                before = words(matching: StudyWords.all(predicate, Self.beforeLetter(letter)), limit: beforeCount, reverse: true).reversed()
+            }
+            forwardCount = forward.count
+            beforeCount = before.count
+            hasMoreWords = forward.count == limit
+            hasMoreBefore = windowLetter.map { StudyWords.count(StudyWords.all(predicate, Self.beforeLetter($0)), in: modelContext) > before.count } ?? false
+            setWords(before + forward)
         }
         loadSectionLetters()
         needsReload = false
@@ -166,10 +185,54 @@ struct DictionaryView: View {
     /// Следующая часть — когда долистали до конца загруженного
     private func loadMoreWords() {
         guard hasMoreWords, let pagePredicate else { return }
-        let next = words(matching: pagePredicate, limit: Self.pageSize, offset: filteredWords.count)
+        let next = words(matching: forwardPredicate(pagePredicate), limit: Self.pageSize, offset: forwardCount)
+        forwardCount += next.count
         setWords(filteredWords + next)
         hasMoreWords = next.count == Self.pageSize
     }
+
+    /// Кнопка «Показать слова раньше»: предыдущая сотня слов перед загруженными
+    private func loadEarlierWords() {
+        guard hasMoreBefore, let pagePredicate, let letter = windowLetter else { return }
+        let earlier = Array(words(matching: StudyWords.all(pagePredicate, Self.beforeLetter(letter)),
+                                  limit: Self.pageSize, offset: beforeCount, reverse: true).reversed())
+        beforeCount += earlier.count
+        hasMoreBefore = earlier.count == Self.pageSize
+        setWords(earlier + filteredWords)
+    }
+
+    /// Открыть список с буквы: только слова от неё и дальше, первая сотня
+    private func openWindow(at letter: String) {
+        guard let pagePredicate else { return }
+        windowLetter = letter
+        let forward = words(matching: forwardPredicate(pagePredicate), limit: Self.pageSize)
+        forwardCount = forward.count
+        beforeCount = 0
+        hasMoreWords = forward.count == Self.pageSize
+        hasMoreBefore = StudyWords.count(StudyWords.all(pagePredicate, Self.beforeLetter(letter)), in: modelContext) > 0
+        setWords(forward)
+    }
+
+    private func forwardPredicate(_ base: Predicate<Word>) -> Predicate<Word> {
+        guard let windowLetter else { return base }
+        return StudyWords.all(base, Self.fromLetter(windowLetter))
+    }
+
+    /// Слова от буквы и дальше. Сравнение строк в базе побайтовое: заглавные (A–Z) идут раньше строчных (a–z),
+    /// поэтому два диапазона. Слова не с латинской буквы (é…) в окно не попадают — они видны при просмотре с начала
+    private static func fromLetter(_ letter: String) -> Predicate<Word> {
+        let lower = letter.lowercased()
+        return #Predicate<Word> { ($0.english >= lower && $0.english < "{") || ($0.english >= letter && $0.english < "a") }
+    }
+
+    /// Слова раньше буквы (цифры, знаки, буквы до неё в обоих регистрах)
+    private static func beforeLetter(_ letter: String) -> Predicate<Word> {
+        let lower = letter.lowercased()
+        return #Predicate<Word> { $0.english < letter || ($0.english >= "a" && $0.english < lower) }
+    }
+
+    /// Весь раздел уже в списке — других букв в базе нет
+    private var listIsComplete: Bool { windowLetter == nil && !hasMoreWords }
 
     private func setWords(_ words: [Word]) {
         filteredWords = words
@@ -186,7 +249,7 @@ struct DictionaryView: View {
     /// 26 подсчётов «слова на букву», без чтения самих слов. Раньше читали тысячи слов на главном потоке при первой прокрутке
     private func loadSectionLetters() {
         rail.allLetters = nil
-        guard hasMoreWords, let pagePredicate else { return }
+        guard !listIsComplete, let pagePredicate else { return }
         var hasher = Hasher()
         hasher.combine(filter)
         hasher.combine(statusFilter)
@@ -219,38 +282,31 @@ struct DictionaryView: View {
         }
     }
 
-    /// Прыжок к букве по нажатию в колонке. Нажатия подряд склеиваются: список прыгает не чаще раза в 150 мс
-    /// (от частых прыжков ленивый список оставлял пустые строки), последняя нажатая буква показывается всегда
+    /// Прыжок к букве по нажатию в колонке. Буква уже загружена с начала — просто прокрутка; иначе список
+    /// открывается с этой буквы (сотня слов, а не весь раздел). Нажатия подряд склеиваются: не чаще раза в 150 мс
     private func jump(to letter: String, proxy: ScrollViewProxy) {
         rail.pendingLetter = letter
         guard !rail.isJumping else { return }
         rail.isJumping = true
         Task {
-            var last = letter
-            while var next = rail.pendingLetter {
+            while let next = rail.pendingLetter {
                 rail.pendingLetter = nil
-                // Слов на эту букву ещё нет в загруженной части — дочитываем список целиком (один раз).
-                // Список принимает тысячи новых строк не сразу: прыжок раньше этого оставлял пустые строки-заглушки.
-                // Ждём, пока он обновится, и прыгаем к последней нажатой букве
-                if hasMoreWords, !loadedLetters.contains(next), let pagePredicate {
-                    setWords(words(matching: pagePredicate))
-                    hasMoreWords = false
-                    try? await Task.sleep(for: .milliseconds(300))
-                    if let newer = rail.pendingLetter {
-                        next = newer
-                        rail.pendingLetter = nil
-                    }
+                if !isLoadedFromStart(next) {
+                    openWindow(at: next)
+                    // Список принимает новые строки (их сотня) — дать ему кадр-другой до прокрутки
+                    try? await Task.sleep(for: .milliseconds(80))
                 }
-                last = next
                 scrollToSection(next, proxy: proxy)
                 try? await Task.sleep(for: .milliseconds(150))
             }
             rail.isJumping = false
-            try? await Task.sleep(for: .milliseconds(90))
-            if !rail.isJumping, rail.pendingLetter == nil {
-                scrollToSection(last, proxy: proxy)
-            }
         }
+    }
+
+    /// Раздел буквы загружен с самого начала: перед ним есть другой раздел или раньше слов нет совсем
+    private func isLoadedFromStart(_ letter: String) -> Bool {
+        guard let index = wordSections.firstIndex(where: { $0.letter == letter }) else { return pagePredicate == nil }
+        return index > 0 || !hasMoreBefore
     }
 
     /// К первому слову раздела: строки списка прыгают надёжно, а заголовок раздела прилипает над ним
@@ -260,8 +316,9 @@ struct DictionaryView: View {
     }
 
     /// Слова по запросу, по алфавиту без учёта регистра
-    private func words(matching predicate: Predicate<Word>, limit: Int? = nil, offset: Int = 0) -> [Word] {
-        var descriptor = FetchDescriptor(predicate: predicate, sortBy: [SortDescriptor(\Word.english, comparator: .localizedStandard)])
+    private func words(matching predicate: Predicate<Word>, limit: Int? = nil, offset: Int = 0, reverse: Bool = false) -> [Word] {
+        var descriptor = FetchDescriptor(predicate: predicate,
+                                         sortBy: [SortDescriptor(\Word.english, comparator: .localizedStandard, order: reverse ? .reverse : .forward)])
         descriptor.fetchLimit = limit
         descriptor.fetchOffset = offset
         return (try? modelContext.fetch(descriptor)) ?? []
@@ -341,7 +398,7 @@ struct DictionaryView: View {
                     }
                     .overlay(alignment: .trailing) {
                         if showsRail {
-                            AlphabetRailOverlay(state: rail, loadedLetters: loadedLetters, isComplete: !hasMoreWords) {
+                            AlphabetRailOverlay(state: rail, loadedLetters: loadedLetters, isComplete: listIsComplete) {
                                 jump(to: $0, proxy: proxy)
                             }
                             .padding(.vertical, 56)
@@ -605,8 +662,10 @@ struct DictionaryView: View {
             .lxListRow()
         } else if tableMode {
             LXTableHeader().lxListRow()
+            if hasMoreBefore { earlierButton }
             ForEach(filteredWords) { word in wordRow(word) }
         } else {
+            if hasMoreBefore { earlierButton }
             // Разделы с буквами; заголовок буквы прилипает к верху, как в «Контактах».
             // Справа у строк 30 pt, чтобы колонка букв не закрывала уровень и состояние
             ForEach(wordSections) { section in
@@ -619,6 +678,19 @@ struct DictionaryView: View {
                 .listSectionSeparator(.hidden)
             }
         }
+    }
+
+    /// Список открыт с буквы из колонки — слова до неё подгружаются по кнопке
+    private var earlierButton: some View {
+        Button(action: loadEarlierWords) {
+            Label("Показать слова раньше", systemImage: "arrow.up")
+                .scaledFont(size: 15, weight: .medium)
+                .foregroundStyle(Color.brandTint)
+                .frame(maxWidth: .infinity, minHeight: 48)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .lxListRow()
     }
 
     private func wordRow(_ word: Word) -> some View {
@@ -637,7 +709,8 @@ struct DictionaryView: View {
             }
         }
         .onAppear {
-            if word.id == filteredWords.last?.id { loadMoreWords() }
+            // Не менять список прямо во время показа ячейки — со следующего шага
+            if word.id == filteredWords.last?.id { Task { loadMoreWords() } }
         }
         .lxListRow()
     }
