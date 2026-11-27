@@ -176,6 +176,8 @@ struct LXSquareIcon: View {
 /// Строка списка: слово, перевод, уровень и состояние
 struct LXWordRow: View {
     let word: Word
+    /// Справа больше места, когда поверх списка появляется колонка букв
+    var trailingInset: CGFloat = 16
 
     var body: some View {
         HStack(spacing: 12) {
@@ -193,7 +195,8 @@ struct LXWordRow: View {
             LevelBadge(level: word.cefrLevel)
             StatusIcon(status: word.studyStatus)
         }
-        .padding(.horizontal, 16)
+        .padding(.leading, 16)
+        .padding(.trailing, trailingInset)
         .padding(.vertical, 10)
         .frame(minHeight: 68)
         .overlay(alignment: .bottom) { LXDivider() }

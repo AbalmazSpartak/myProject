@@ -45,6 +45,13 @@ struct DictionaryView: View {
     /// Сколько слов в выбранном разделе (с учётом уровня) — число на чипе списка
     @State private var totalCount = 0
 
+    /// Колонка букв: видна при прокрутке и ещё 2 с после остановки; в покое скрыта
+    @State private var isRailVisible = false
+    @State private var isRailDragging = false
+    @State private var railHideTask: Task<Void, Never>?
+    /// Буквы, на которые есть слова во всём разделе (список подгружается частями). nil — ещё не считали
+    @State private var sectionLetters: Set<String>?
+
     @State private var filter: DictionaryFilter
     /// Где были до нынешнего раздела: свайп от левого края и повторное нажатие «С ошибками» возвращают назад
     @State private var history: [DictionaryFilter] = []
@@ -114,6 +121,7 @@ struct DictionaryView: View {
             base = StudyWords.all(base, #Predicate<Word> { $0.cefrLevel == level })
         }
         totalCount = StudyWords.count(base, in: modelContext)
+        sectionLetters = nil
 
         if statusFilter == .learning || statusFilter == .known {
             // Состояние FSRS в запросе к базе не сравнить — берём начатые слова раздела (их сотни, а не тысячи)
@@ -151,6 +159,60 @@ struct DictionaryView: View {
         let next = words(matching: pagePredicate, limit: Self.pageSize, offset: filteredWords.count)
         filteredWords += next
         hasMoreWords = next.count == Self.pageSize
+    }
+
+    // MARK: - Колонка букв
+
+    /// Колонка нужна только списку «По алфавиту» (в таблице разделов нет)
+    private var showsRail: Bool { !tableMode && !filteredWords.isEmpty }
+
+    /// Буквы с словами во всём разделе: из загруженной части, а пока список подгружается — из базы (только слова, без остального)
+    private var railLetters: Set<String> {
+        if !hasMoreWords { return Set(filteredWords.map { AlphabetIndex.letter(for: $0.english) }) }
+        return sectionLetters ?? Set(filteredWords.map { AlphabetIndex.letter(for: $0.english) })
+    }
+
+    private func loadSectionLettersIfNeeded() {
+        guard hasMoreWords, sectionLetters == nil, let pagePredicate else { return }
+        var descriptor = FetchDescriptor(predicate: pagePredicate)
+        descriptor.propertiesToFetch = [\Word.english]
+        let all = (try? modelContext.fetch(descriptor)) ?? []
+        sectionLetters = Set(all.map { AlphabetIndex.letter(for: $0.english) })
+    }
+
+    private func scheduleRailHide() {
+        railHideTask?.cancel()
+        railHideTask = Task {
+            try? await Task.sleep(for: .seconds(2))
+            guard !Task.isCancelled, !isRailDragging else { return }
+            withAnimation(.easeOut(duration: 0.25)) { isRailVisible = false }
+        }
+    }
+
+    private func scrollPhaseChanged(to phase: ScrollPhase) {
+        guard showsRail else { return }
+        if phase == .idle {
+            scheduleRailHide()
+        } else {
+            railHideTask?.cancel()
+            if !isRailVisible {
+                loadSectionLettersIfNeeded()
+                withAnimation(.easeOut(duration: 0.15)) { isRailVisible = true }
+            }
+        }
+    }
+
+    /// Прыжок к букве: если слов на неё ещё нет в загруженной части — дочитываем список целиком (один раз)
+    private func jump(to letter: String, proxy: ScrollViewProxy) {
+        if hasMoreWords, !filteredWords.contains(where: { AlphabetIndex.letter(for: $0.english) == letter }),
+           let pagePredicate {
+            filteredWords = words(matching: pagePredicate)
+            hasMoreWords = false
+        }
+        Task {
+            await Task.yield()
+            proxy.scrollTo(AlphabetIndex.scrollID(letter), anchor: .top)
+        }
     }
 
     /// Слова по запросу, по алфавиту без учёта регистра
@@ -216,12 +278,26 @@ struct DictionaryView: View {
             if showsEmptyState {
                 emptyState
             } else {
-                ScrollView {
-                    VStack(spacing: 0) {
-                        controls
-                        wordsList
+                ScrollViewReader { proxy in
+                    ScrollView {
+                        VStack(spacing: 0) {
+                            controls
+                            wordsList
+                        }
+                        .padding(.bottom, 24)
                     }
-                    .padding(.bottom, 24)
+                    .onScrollPhaseChange { _, newPhase in scrollPhaseChanged(to: newPhase) }
+                    .overlay(alignment: .trailing) {
+                        if showsRail {
+                            AlphabetRail(available: railLetters, onSelect: { jump(to: $0, proxy: proxy) }, isDragging: $isRailDragging)
+                                .padding(.vertical, 56)
+                                .opacity(isRailVisible || isRailDragging ? 1 : 0)
+                                .allowsHitTesting(isRailVisible || isRailDragging)
+                                .onChange(of: isRailDragging) { _, dragging in
+                                    if dragging { railHideTask?.cancel() } else { scheduleRailHide() }
+                                }
+                        }
+                    }
                 }
             }
         }
@@ -477,28 +553,44 @@ struct DictionaryView: View {
             .frame(maxWidth: .infinity)
             .padding(.top, 48)
         } else {
-            if tableMode { LXTableHeader() }
-            LazyVStack(spacing: 0) {
-                ForEach(filteredWords) { word in
-                    Group {
-                        if tableMode { LXTableRow(word: word) } else { LXWordRow(word: word) }
-                    }
-                    .onTapGesture { wordToShow = word }
-                    .lxContextMenu {
-                        Button { wordToEdit = word } label: { Label("Изменить", systemImage: "pencil") }
-                        // Открыт свой словарь — слово можно убрать из него, не удаляя совсем
-                        if case .list(let list) = filter {
-                            Button(role: .destructive) {
-                                word.lists.removeAll { $0.id == list.id }
-                                modelContext.saveReporting()
-                            } label: { Label("Удалить из словаря", systemImage: "minus.circle") }
+            if tableMode {
+                LXTableHeader()
+                LazyVStack(spacing: 0) {
+                    ForEach(filteredWords) { word in wordRow(word) }
+                }
+            } else {
+                // Разделы с буквами; заголовок буквы прилипает к верху. Справа 30 pt, чтобы колонка букв не закрывала уровень и состояние
+                LazyVStack(spacing: 0, pinnedViews: [.sectionHeaders]) {
+                    ForEach(AlphabetIndex.sections(for: filteredWords)) { section in
+                        Section {
+                            ForEach(section.words) { word in wordRow(word) }
+                        } header: {
+                            AlphabetSectionHeader(letter: section.letter)
+                                .id(AlphabetIndex.scrollID(section.letter))
                         }
-                    }
-                    .onAppear {
-                        if word.id == filteredWords.last?.id { loadMoreWords() }
                     }
                 }
             }
+        }
+    }
+
+    private func wordRow(_ word: Word) -> some View {
+        Group {
+            if tableMode { LXTableRow(word: word) } else { LXWordRow(word: word, trailingInset: 30) }
+        }
+        .onTapGesture { wordToShow = word }
+        .lxContextMenu {
+            Button { wordToEdit = word } label: { Label("Изменить", systemImage: "pencil") }
+            // Открыт свой словарь — слово можно убрать из него, не удаляя совсем
+            if case .list(let list) = filter {
+                Button(role: .destructive) {
+                    word.lists.removeAll { $0.id == list.id }
+                    modelContext.saveReporting()
+                } label: { Label("Удалить из словаря", systemImage: "minus.circle") }
+            }
+        }
+        .onAppear {
+            if word.id == filteredWords.last?.id { loadMoreWords() }
         }
     }
 
