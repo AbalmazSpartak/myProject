@@ -171,6 +171,9 @@ final class AlphabetRailState {
     /// Буквы всего раздела (считаются в фоне); nil — ещё не посчитаны или список уже загружен целиком
     var allLetters: Set<String>?
     @ObservationIgnored var lettersTask: Task<Void, Never>?
+    /// Прыжки по колонке: буква, которую ещё надо показать, и идёт ли прыжок (см. DictionaryView.jump)
+    @ObservationIgnored var pendingLetter: String?
+    @ObservationIgnored var isJumping = false
     @ObservationIgnored private var hideTask: Task<Void, Never>?
 
     func scrollPhaseChanged(_ phase: ScrollPhase) {

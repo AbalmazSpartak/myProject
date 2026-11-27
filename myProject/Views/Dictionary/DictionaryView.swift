@@ -219,16 +219,32 @@ struct DictionaryView: View {
         }
     }
 
-    /// Прыжок к букве: если слов на неё ещё нет в загруженной части — дочитываем список целиком (один раз)
+    /// Прыжок к букве. Палец по колонке выдаёт буквы чаще, чем ленивый список успевает строиться, — от частых прыжков
+    /// он оставлял пустой экран (воспроизведено на симуляторе). Поэтому прыгаем не чаще раза в 60 мс: промежуточные
+    /// буквы пропускаем, последнюю выполняем всегда, а после остановки ещё раз ставим её точно в верх
     private func jump(to letter: String, proxy: ScrollViewProxy) {
-        if hasMoreWords, !loadedLetters.contains(letter),
-           let pagePredicate {
-            setWords(words(matching: pagePredicate))
-            hasMoreWords = false
-        }
+        rail.pendingLetter = letter
+        guard !rail.isJumping else { return }
+        rail.isJumping = true
         Task {
-            await Task.yield()
-            proxy.scrollTo(AlphabetIndex.scrollID(letter), anchor: .top)
+            var last = letter
+            while let next = rail.pendingLetter {
+                rail.pendingLetter = nil
+                last = next
+                // Слов на эту букву ещё нет в загруженной части — дочитываем список целиком (один раз)
+                if hasMoreWords, !loadedLetters.contains(next), let pagePredicate {
+                    setWords(words(matching: pagePredicate))
+                    hasMoreWords = false
+                    await Task.yield()
+                }
+                proxy.scrollTo(AlphabetIndex.scrollID(next), anchor: .top)
+                try? await Task.sleep(for: .milliseconds(60))
+            }
+            rail.isJumping = false
+            try? await Task.sleep(for: .milliseconds(90))
+            if !rail.isJumping, rail.pendingLetter == nil {
+                proxy.scrollTo(AlphabetIndex.scrollID(last), anchor: .top)
+            }
         }
     }
 
@@ -576,8 +592,10 @@ struct DictionaryView: View {
                     ForEach(filteredWords) { word in wordRow(word) }
                 }
             } else {
-                // Разделы с буквами; заголовок буквы прилипает к верху. Справа 30 pt, чтобы колонка букв не закрывала уровень и состояние
-                LazyVStack(spacing: 0, pinnedViews: [.sectionHeaders]) {
+                // Разделы с буквами. Справа 30 pt, чтобы колонка букв не закрывала уровень и состояние.
+                // Заголовки НЕ прилипают (pinnedViews): с ними быстрые прыжки по колонке оставляли пустой экран
+                // (ошибка ленивого списка SwiftUI, воспроизведена на симуляторе 2026-11-27)
+                LazyVStack(spacing: 0) {
                     ForEach(wordSections) { section in
                         Section {
                             ForEach(section.words) { word in wordRow(word) }
