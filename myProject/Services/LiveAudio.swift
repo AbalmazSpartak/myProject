@@ -56,7 +56,35 @@ nonisolated enum LiveAudioStore {
     static func delete(book: UUID) {
         try? FileManager.default.removeItem(at: folder(book))
         UserDefaults.standard.removeObject(forKey: positionKey(book))
-        setPrefersLive(false, book: book)
+    }
+
+    // MARK: - Подсветка текста под запись
+
+    /// Разметка главы записи: когда чтец произносит каждое слово текста. Для какой записи и какого текста — чтобы
+    /// после смены чтеца или перестройки глав книги не подсвечивать чужое
+    struct Alignment: Codable, Sendable {
+        let audiobookID: Int
+        let paragraphCount: Int
+        let marks: [LiveAlignment.Mark]
+        /// Для проверки на устройстве: сколько шла обработка и сколько слов совпало
+        let processingSeconds: Double
+        let matched: Int
+        let words: Int
+    }
+
+    private static func alignmentURL(book: UUID, section: Int) -> URL {
+        folder(book).appending(path: String(format: "align%04d.json", section))
+    }
+
+    static func alignment(book: UUID, section: Int, audiobookID: Int, paragraphCount: Int) -> Alignment? {
+        guard let data = try? Data(contentsOf: alignmentURL(book: book, section: section)),
+              let saved = try? JSONDecoder().decode(Alignment.self, from: data),
+              saved.audiobookID == audiobookID, saved.paragraphCount == paragraphCount else { return nil }
+        return saved
+    }
+
+    static func saveAlignment(_ alignment: Alignment, book: UUID, section: Int) {
+        try? JSONEncoder().encode(alignment).write(to: alignmentURL(book: book, section: section), options: .atomic)
     }
 
     // MARK: - Голос книги

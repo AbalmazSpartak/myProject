@@ -191,7 +191,7 @@ final class LiveAudioPlayer {
 
     private func observe(_ item: AVPlayerItem) {
         if timeObserver == nil {
-            timeObserver = player.addPeriodicTimeObserver(forInterval: CMTime(seconds: 0.5, preferredTimescale: 600), queue: .main) { [weak self] current in
+            timeObserver = player.addPeriodicTimeObserver(forInterval: CMTime(seconds: 0.25, preferredTimescale: 600), queue: .main) { [weak self] current in
                 MainActor.assumeIsolated { self?.tick(current.seconds) }
             }
         }

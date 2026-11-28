@@ -26,6 +26,8 @@ final class ReaderSpeech: NSObject {
     private(set) var word: NSRange?
     /// Нейросетевой голос готовит фразу — на ▶️ крутится индикатор
     private(set) var isPreparing = false
+    /// Текст подсвечивается под запись диктора (живой голос): абзац и слово — его, сам голос молчит
+    private(set) var isFollowingRecording = false
     /// Короткое сообщение в читалке (например, голос сменился сам); читалка показывает и убирает
     var notice: String?
 
@@ -189,6 +191,7 @@ final class ReaderSpeech: NSObject {
         activateSession()
         setUpRemoteCommands()
         isPlaying = true
+        isFollowingRecording = false
         word = nil
         if let ready {
             speakNeural(index, from: 0, voice: ready.voice, prepared: ready)
@@ -378,8 +381,25 @@ final class ReaderSpeech: NSObject {
     }
 
     /// Выход из читалки: тишина, подсветка снимается, экран блокировки очищается
+    /// Подсветить слово, которое сейчас читает диктор (paragraph — номер абзаца в главе). Пока звучит нейроголос — не трогаем
+    func follow(paragraph: Int, word: NSRange) {
+        guard !isPlaying else { return }
+        isFollowingRecording = true
+        if self.paragraph != paragraph { self.paragraph = paragraph }
+        if self.word != word { self.word = word }
+    }
+
+    /// Диктор замолчал или сменили голос — подсветка под запись снимается
+    func stopFollowing() {
+        guard isFollowingRecording else { return }
+        isFollowingRecording = false
+        paragraph = nil
+        word = nil
+    }
+
     func stop() {
         isPlaying = false
+        isFollowingRecording = false
         paragraph = nil
         word = nil
         stopSynthesizer()

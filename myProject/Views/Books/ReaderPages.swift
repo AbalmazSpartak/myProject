@@ -618,7 +618,7 @@ struct ReaderPagedText: View, Equatable {
     }
 
     private func followSpeech() {
-        guard speech.isPlaying, let paragraph = speech.paragraph else { return }
+        guard speech.isPlaying || speech.isFollowingRecording, let paragraph = speech.paragraph else { return }
         let location = speech.word?.location ?? 0
         guard let target = pages.firstIndex(where: { segments in
             segments.contains { $0.paragraph == paragraph && location >= $0.range.location && location < NSMaxRange($0.range) }

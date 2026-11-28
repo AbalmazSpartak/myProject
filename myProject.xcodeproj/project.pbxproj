@@ -390,7 +390,7 @@
 				);
 				SWIFT_OBJC_BRIDGING_HEADER = "myProject/myProject-Bridging-Header.h";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Микрофон нужен, чтобы проверить произношение в тренировке «Произнеси».";
-				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Распознавание речи проверяет, как вы произносите английские слова в тренировке «Произнеси».";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Распознавание речи проверяет, как вы произносите английские слова в тренировке «Произнеси», и подсвечивает текст книги под живой голос. Работает на iPhone, без интернета.";
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents[sdk=iphoneos*]" = YES;
@@ -443,7 +443,7 @@
 				);
 				SWIFT_OBJC_BRIDGING_HEADER = "myProject/myProject-Bridging-Header.h";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Микрофон нужен, чтобы проверить произношение в тренировке «Произнеси».";
-				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Распознавание речи проверяет, как вы произносите английские слова в тренировке «Произнеси».";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Распознавание речи проверяет, как вы произносите английские слова в тренировке «Произнеси», и подсвечивает текст книги под живой голос. Работает на iPhone, без интернета.";
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents[sdk=iphoneos*]" = YES;

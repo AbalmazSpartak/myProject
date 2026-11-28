@@ -60,6 +60,7 @@ struct LiveAudioPlayerView: View {
                     if isMine {
                         timeline
                         controls
+                        highlightNote
                         if let error = player.errorText {
                             Text(error)
                                 .scaledFont(size: 13)
@@ -286,6 +287,28 @@ struct LiveAudioPlayerView: View {
                 .contentShape(Rectangle())
         }
         .accessibilityLabel(label)
+    }
+
+    /// Подсветка текста под запись: готовится (один раз на скачанную главу) или почему её нет
+    @ViewBuilder
+    private var highlightNote: some View {
+        let section = player.section
+        let note: String? = if LiveTranscriber.shared.isWorking(book: book.id, section: section) {
+            "Готовлю подсветку текста — один раз для этой главы…"
+        } else if let reason = LiveTranscriber.shared.unavailable {
+            reason
+        } else if let section, !LiveAudioStore.isDownloaded(book: book.id, section: section) {
+            "Подсветка текста — для скачанных глав"
+        } else {
+            nil
+        }
+        if let note {
+            Text(note)
+                .scaledFont(size: 13)
+                .foregroundStyle(Color.brandMuted)
+                .multilineTextAlignment(.center)
+                .padding(.top, -10)
+        }
     }
 
     // MARK: - Скорость, текст

@@ -33,6 +33,9 @@ struct BookReaderView: View {
     var opensLive = false
     @State private var didSetUpListening = false
     @State private var livePlayer = LiveAudioPlayer.shared
+    @State private var transcriber = LiveTranscriber.shared
+    /// Разметка главы записи, которую сейчас слушают: когда чтец произносит каждое слово текста
+    @State private var liveMarks: [LiveAlignment.Mark] = []
     @State private var didAutoListen = false
     /// Экран слушания поверх читалки; таймер сна
     @State private var isShowingPlayer = false
@@ -283,6 +286,13 @@ struct BookReaderView: View {
                 book.position = chapterStarts[chapterIndex]
                 book.furthest = max(book.furthest, book.position)
             }
+        }
+        // Диктор читает — подсветка слова в тексте, текст листается за ним (и переходит на следующую главу вместе с записью)
+        .onChange(of: livePlayer.time) { _, time in followRecording(at: time) }
+        .onChange(of: livePlayer.section) { _, _ in loadLiveMarks() }
+        .onChange(of: transcriber.finished) { _, _ in loadLiveMarks() }
+        .onChange(of: playerVoice) { _, voice in
+            if voice == .live { loadLiveMarks() } else { liveMarks = [] }
         }
         .onDisappear {
             sleepTask?.cancel()
@@ -906,6 +916,46 @@ struct BookReaderView: View {
         }
     }
 
+    // MARK: - Подсветка под живой голос
+
+    /// Разметка текущей главы записи; нет — запускаем её подготовку (только для скачанной главы)
+    private func loadLiveMarks() {
+        guard playerVoice == .live, livePlayer.isCurrent(book.id), let section = livePlayer.currentSection,
+              let audiobook = livePlayer.audiobook else {
+            liveMarks = []
+            return
+        }
+        if let saved = LiveAudioStore.alignment(book: book.id, section: section.number, audiobookID: audiobook.id,
+                                                paragraphCount: book.paragraphCount) {
+            liveMarks = saved.marks
+        } else {
+            liveMarks = []
+            speech.stopFollowing()
+            transcriber.prepare(book: book, section: section)
+        }
+        // Следующая глава записи — заранее, чтобы подсветка была готова к её началу
+        if let index = audiobook.sections.firstIndex(where: { $0.number == section.number }), index + 1 < audiobook.sections.count {
+            transcriber.prepare(book: book, section: audiobook.sections[index + 1])
+        }
+    }
+
+    /// Слово, которое сейчас читает диктор, — подсветить; другая глава книги — перейти на неё
+    private func followRecording(at time: Double) {
+        guard isLiveVoice, !liveMarks.isEmpty, !chapters.isEmpty, !speech.isPlaying else { return }
+        guard let mark = LiveAlignment.mark(at: time, in: liveMarks),
+              let index = chapterStarts.lastIndex(where: { $0 <= mark.paragraph }) else {
+            speech.stopFollowing()
+            return
+        }
+        if index != chapterIndex {
+            startParagraph = mark.paragraph - chapterStarts[index]
+            chapterIndex = index
+            book.position = mark.paragraph
+            return
+        }
+        speech.follow(paragraph: mark.paragraph - chapterStarts[index], word: NSRange(location: mark.location, length: mark.length))
+    }
+
     // MARK: - Какой голос сейчас: нейроголос или диктор
 
     /// Слушают диктора (запись LibriVox этой книги) — кнопка в шапке и мини-плеер управляют им, а не нейроголосом
@@ -1121,6 +1171,7 @@ struct BookReaderView: View {
     /// Вернулись из живого голоса нейроголосом: та же глава, примерно то же место (по доле прослушанного),
     /// на абзац раньше. Сам голос не включается — ▶️ в плеере
     private func resumeNeural(_ chapter: Int, fraction: Double) {
+        speech.stopFollowing()
         playerVoice = .neural
         isShowingPlayer = true
         guard chapters.indices.contains(chapter), chapterStarts.indices.contains(chapter) else { return }
@@ -1688,7 +1739,7 @@ private struct ReaderChapterText<Navigation: View>: View, Equatable {
             }
             // Чтение вслух ведёт за собой: читаемый абзац — у верха экрана
             .onChange(of: speech.paragraph) { _, paragraph in
-                guard let paragraph, speech.isPlaying else { return }
+                guard let paragraph, speech.isPlaying || speech.isFollowingRecording else { return }
                 withAnimation(.easeInOut(duration: 0.4)) { proxy.scrollTo(paragraph, anchor: UnitPoint(x: 0, y: 0.15)) }
             }
             // Найденное поиском в этой же главе — прокручиваем к нему

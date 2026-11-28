@@ -434,6 +434,26 @@ do {
     expectEqual(AudioPlaceMatch.paragraph(fraction: 0.01, paragraphs: ten), 0, "начало записи → первый абзац")
 }
 
+// MARK: - Подсветка под живой голос: слова записи ↔ текст
+
+do {
+    let paragraphs = ["STAVE ONE.", "Marley was dead: to begin with. There is no doubt whatever about that.",
+                      "Scrooge knew he was dead? Of course he did. How could it be otherwise?"]
+    // Как у распознавания: вступление чтеца, ошибка («save» вместо «stave»), слово «Scrooge's» разбито, одно слово пропущено
+    let said = "this is a librivox recording save one marley was dead to begin with there is no doubt whatever about that "
+        + "scrooge knew he was dead of course he did how could be otherwise"
+    let heard = said.split(separator: " ").enumerated().map { LiveAlignment.Heard(word: String($1), time: Double($0)) }
+    let result = LiveAlignment.alignDetailed(heard: heard, paragraphs: paragraphs, firstParagraph: 10)
+    expect(result.matched >= 25, "почти все слова текста нашлись в записи (\(result.matched) из \(result.words))")
+    let marley = result.marks.first { $0.paragraph == 11 && $0.location == 0 }
+    expectEqual(marley?.time, 7.0, "«Marley» — на своём времени, вступление чтеца не сдвигает")
+    let it = result.marks.first { $0.paragraph == 12 && (paragraphs[2] as NSString).substring(with: NSRange(location: $0.location, length: $0.length)) == "it" }
+    expect(it != nil && it!.time > 30 && it!.time < 31, "пропущенное распознаванием слово — время между соседями")
+    expect(zip(result.marks, result.marks.dropFirst()).allSatisfy { $0.time <= $1.time }, "время слов не идёт назад")
+    expectEqual(LiveAlignment.mark(at: 7.5, in: result.marks)?.paragraph, 11, "на 7,5 с — абзац с «Marley was dead»")
+    expect(LiveAlignment.mark(at: 1, in: result.marks) == nil, "во время вступления подсветки нет")
+}
+
 // MARK: - Итог
 
 if failures.isEmpty {
