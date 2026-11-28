@@ -28,7 +28,8 @@ nonisolated enum PDFBook {
 
         var pageTexts = (0..<document.pageCount).map { document.page(at: $0)?.string ?? "" }
         // Скан без текстового слоя: страницы — картинки, текст распознаёт Vision на устройстве
-        if !pageTexts.contains(where: { $0.contains(where: \.isLetter) }) { pageTexts = recognizedPages(document, progress: progress) }
+        let isScan = !pageTexts.contains(where: { $0.contains(where: \.isLetter) })
+        if isScan { pageTexts = recognizedPages(document, progress: progress) }
         guard pageTexts.contains(where: { $0.contains(where: \.isLetter) }) else { throw Failure.noText }
         // Колонтитул («Автор: «Название»» вверху каждой страницы) иначе вклеивается в середину фраз
         pageTexts = withoutRunningLines(pageTexts.map(lines)).map { $0.joined(separator: "\n") }
@@ -49,7 +50,7 @@ nonisolated enum PDFBook {
         #else
         let cover: Data? = nil
         #endif
-        return ParsedBook(title: title, author: author, cover: cover, chapters: chapters)
+        return ParsedBook(title: title, author: author, cover: cover, chapters: chapters, format: isScan ? "PDF (скан)" : "PDF")
     }
 
     /// Распознавание текста (OCR) у скана: каждая страница рисуется в картинку, Vision читает строки

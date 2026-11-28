@@ -120,6 +120,8 @@ nonisolated struct BackupFile: Codable, Sendable {
         var bookmarksData: Data?
         /// В копиях до заметок их нет
         var notesData: Data?
+        /// В копиях до 2026-11-28 его нет
+        var format: String?
     }
 
     /// Что в копии — для подтверждения перед восстановлением
@@ -207,7 +209,7 @@ enum Backup {
                                   lastOpenedAt: book.lastOpenedAt, gutenbergID: book.gutenbergID, cover: book.coverData,
                                   chaptersData: book.chaptersData, position: book.position, furthest: book.furthest,
                                   translationData: book.translationData, alignmentData: book.alignmentData,
-                                  bookmarksData: book.bookmarksData, notesData: book.notesData)
+                                  bookmarksData: book.bookmarksData, notesData: book.notesData, format: book.format)
         } : []
         return BackupFile(includesMedia: includeMedia, words: words, lists: lists, categories: categories, profile: profile,
                           topics: topics, topicRatings: topicRatings, topicComments: topicComments, books: books,
@@ -403,6 +405,7 @@ enum Backup {
             book.alignmentData = record.alignmentData
             book.bookmarksData = record.bookmarksData
             book.notesData = record.notesData
+            book.format = record.format ?? ""
             context.insert(book)
         }
 

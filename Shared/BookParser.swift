@@ -32,6 +32,8 @@ nonisolated struct ParsedBook: Sendable {
     var author: String
     var cover: Data?
     var chapters: [BookChapter]
+    /// Формат файла для страницы книги: «EPUB», «FB2», «PDF», «TXT»; пусто — неизвестен
+    var format = ""
 }
 
 /// EPUB: ZIP с главами в XHTML; порядок глав, название, автор и обложка — в файле .opf
@@ -340,7 +342,7 @@ nonisolated enum BookParser {
         }
         let cleaned = BookCleanup.clean(chapters, title: epub.title ?? fallbackTitle, author: epub.author ?? "")
         guard !cleaned.isEmpty else { throw ParseError.empty }
-        return ParsedBook(title: epub.title ?? fallbackTitle, author: epub.author ?? "", cover: epub.cover, chapters: cleaned)
+        return ParsedBook(title: epub.title ?? fallbackTitle, author: epub.author ?? "", cover: epub.cover, chapters: cleaned, format: "EPUB")
     }
 
     /// FB2 — XML: разделы <section> с заголовком и абзацами <p>, стихи — строками <v>; обложка — картинкой в <binary>.
@@ -355,7 +357,7 @@ nonisolated enum BookParser {
         }
         guard !chapters.isEmpty else { throw ParseError.empty }
         let cover = reader.coverID.flatMap { reader.binaries[$0] }.flatMap { Data(base64Encoded: $0, options: .ignoreUnknownCharacters) }
-        return ParsedBook(title: reader.title.isEmpty ? fallbackTitle : reader.title, author: reader.author, cover: cover, chapters: chapters)
+        return ParsedBook(title: reader.title.isEmpty ? fallbackTitle : reader.title, author: reader.author, cover: cover, chapters: chapters, format: "FB2")
     }
 
     /// Абзацы — через пустую строку; строки внутри абзаца (жёсткие переносы, как в книгах Gutenberg) склеиваем
@@ -388,7 +390,7 @@ nonisolated enum BookParser {
         for index in chapters.indices where chapters[index].title.isEmpty {
             chapters[index].title = "Часть \(index + 1)"
         }
-        return ParsedBook(title: title, author: "", cover: nil, chapters: chapters)
+        return ParsedBook(title: title, author: "", cover: nil, chapters: chapters, format: "TXT")
     }
 
     static func isHeading(_ paragraph: String) -> Bool {

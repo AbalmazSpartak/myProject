@@ -139,13 +139,16 @@ struct BookDetailView: View {
         }
     }
 
-    /// Язык, сколько прочитано, сколько читать осталось
+    /// Язык, сколько прочитано, формат файла, сколько читать осталось
     private var chips: some View {
         FlowLayout(spacing: 8) {
             if let details {
                 chip(Self.languageName(details.language), isSoft: true)
             }
             chip("Прочитано \(Int((book.progress * 100).rounded()))%", isSoft: false)
+            if !book.format.isEmpty {
+                chip(book.format, isSoft: false)
+            }
             if let details {
                 chip(remainingText(details), isSoft: false)
             }

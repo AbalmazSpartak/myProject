@@ -29,6 +29,8 @@ final class Book {
     var notesData: Data?
     /// Вместо текста — заглушка: книгу добавили ради живой озвучки, пока Project Gutenberg не отвечал
     var isTextPending: Bool = false
+    /// Формат файла, из которого добавлена книга («EPUB», «PDF»…); у книг, добавленных до 2026-11-28, пусто
+    var format: String = ""
 
     /// JSON глав — для большой книги тяжёлый, поэтому `make` делает его в фоне
     nonisolated static func encodeChapters(_ chapters: [BookChapter]) -> Data {
@@ -52,6 +54,7 @@ final class Book {
         self.chaptersData = chaptersData
         paragraphCount = parsed.chapters.reduce(0) { $0 + $1.paragraphs.count }
         self.gutenbergID = gutenbergID
+        format = parsed.format
     }
 
     var chapters: [BookChapter] {
