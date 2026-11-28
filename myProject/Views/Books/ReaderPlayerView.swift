@@ -125,7 +125,12 @@ struct ReaderPlayerView: View {
                     .contentShape(Rectangle())
             }
             .accessibilityLabel("Скрыть плеер")
-            Spacer()
+            // Название книги — в верхней строке, как у плеера живого голоса
+            Text(book.title)
+                .scaledFont(size: 17, weight: .semibold)
+                .foregroundColor(.brandDark)
+                .lineLimit(1)
+            Spacer(minLength: 0)
         }
         .padding(.top, 8)
     }
@@ -150,26 +155,49 @@ struct ReaderPlayerView: View {
             .shadow(color: .black.opacity(0.25), radius: 12, x: 0, y: 6)
     }
 
+    /// Крупно — глава («Marley’s ghost»), ниже — «автор · Глава 1 из 5»: так же, как у плеера живого голоса
     private var titleBlock: some View {
-        VStack(spacing: 6) {
-            Text(book.title)
-                .scaledFont(size: 22, weight: .bold, design: .serif)
+        VStack(spacing: 4) {
+            Text(headline)
+                .scaledFont(size: 22, weight: .semibold, design: .serif)
                 .foregroundColor(.brandDark)
                 .multilineTextAlignment(.center)
-            if !book.author.isEmpty {
-                Text(book.author)
-                    .scaledFont(size: AppDesign.isSketch ? 17 : 15, weight: .semibold, design: AppDesign.isSketch ? .rounded : .default)
-                    .foregroundColor(.brandDark)
+                .lineLimit(3)
+            if !subtitle.isEmpty {
+                Text(subtitle)
+                    .scaledFont(size: 14)
+                    .foregroundColor(Color.brandMuted)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2)
             }
-            Text(chapterLabel)
-                .scaledFont(size: 14)
-                .foregroundColor(Color.brandMuted)
-                .multilineTextAlignment(.center)
-                .lineLimit(2)
             BookVoiceMenu(book: book, language: language, current: .neural(NeuralVoice.shared.bookChoice(language)),
                           onNeural: onNeuralVoice, onLive: onLiveVoice)
                 .padding(.top, 4)
         }
+    }
+
+    /// «Глава 1 из 5» из подписи главы; у вступления и содержания — пусто
+    private var position: String {
+        let place = chapterLabel.components(separatedBy: " · ").first ?? ""
+        return place.hasPrefix("Глава ") && place.contains(" из ") ? place : ""
+    }
+
+    /// Своё название главы без «Глава 3»/«STAVE ONE.»; nil — у главы только номер
+    private var chapterName: String? {
+        let title = chapterTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !title.isEmpty else { return nil }
+        return ChapterNumbering.cleanTitle(title)
+    }
+
+    /// Крупно: название главы; только номер — «Глава 1 из 10»; ничего — название книги
+    private var headline: String {
+        chapterName ?? (position.isEmpty ? (chapterTitle.isEmpty ? book.title : chapterTitle) : position)
+    }
+
+    /// «Charles Dickens · Глава 1 из 5»; номер уже крупно или его нет — только автор
+    private var subtitle: String {
+        let author = book.author.trimmingCharacters(in: .whitespacesAndNewlines)
+        return [author, chapterName == nil ? "" : position].filter { !$0.isEmpty }.joined(separator: " · ")
     }
 
     // MARK: - Прогресс и кнопки

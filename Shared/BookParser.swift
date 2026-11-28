@@ -181,7 +181,97 @@ nonisolated enum BookCleanup {
         result = strippedPreview(result)
         result = strippedFrontTitle(result, title: title, author: author)
         result = numbered(result)
+        result = regroupedByHeadings(result)
         return result.filter { $0.paragraphs.contains(where: { $0.contains(where: \.isLetter) }) }
+    }
+
+    // MARK: Главы по строкам-заголовкам
+
+    private static let englishNumbers: [String: Int] = [
+        "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10,
+        "eleven": 11, "twelve": 12, "thirteen": 13, "fourteen": 14, "fifteen": 15, "sixteen": 16, "seventeen": 17,
+        "eighteen": 18, "nineteen": 19, "twenty": 20,
+        "first": 1, "second": 2, "third": 3, "fourth": 4, "fifth": 5, "sixth": 6, "seventh": 7, "eighth": 8, "ninth": 9,
+        "tenth": 10, "eleventh": 11, "twelfth": 12, "thirteenth": 13, "fourteenth": 14, "fifteenth": 15, "sixteenth": 16,
+        "seventeenth": 17, "eighteenth": 18, "nineteenth": 19, "twentieth": 20,
+    ]
+
+    /// Номер из строки-заголовка со словом: «STAVE ONE.», «Chapter the First», «CHAPTER IV», «Глава 3».
+    /// Голый номер («IV.») не считается: в тексте такие строки бывают и не заголовками
+    static func headingNumber(_ text: String) -> Int? {
+        let line = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard line.count < 60,
+              let regex = try? NSRegularExpression(pattern: "^(?:chapter|stave|глава)\\s+(?:the\\s+)?([\\p{L}\\d]+)\\b",
+                                                   options: .caseInsensitive),
+              let match = regex.firstMatch(in: line, range: NSRange(line.startIndex..., in: line)),
+              let range = Range(match.range(at: 1), in: line) else { return nil }
+        let token = line[range].lowercased()
+        if let number = Int(token) { return number }
+        if let number = englishNumbers[token] { return number }
+        let values: [Character: Int] = ["i": 1, "v": 5, "x": 10, "l": 50, "c": 100]
+        let digits = token.compactMap { values[$0] }
+        guard digits.count == token.count, !digits.isEmpty else { return nil }
+        var total = 0
+        for (index, value) in digits.enumerated() {
+            total += index + 1 < digits.count && value < digits[index + 1] ? -value : value
+        }
+        return total > 0 ? total : nil
+    }
+
+    /// EPUB Gutenberg бывает разрезан на файлы по размеру, а не по главам («A Christmas Carol»: в одном файле титул и Stave I,
+    /// в другом Stave II и III…). Если строки «STAVE ONE.» / «CHAPTER I.» стоят не в начале глав, границы глав переносятся на них.
+    /// Абзацы не добавляются и не убираются — сквозные номера абзацев (место чтения, закладки, заметки) остаются прежними
+    static func regroupedByHeadings(_ chapters: [BookChapter]) -> [BookChapter] {
+        let flat = chapters.flatMap(\.paragraphs)
+        // Ряды заголовков с номерами 1, 2, 3… подряд; оглавление («STAVE I … STAVE V» строка за строкой) — тоже ряд,
+        // но главы в нём по 1–2 строки: берём ряд, где между заголовками больше всего текста
+        var runs: [[Int]] = []
+        var numbers: [Int] = []
+        for (index, paragraph) in flat.enumerated() {
+            guard let number = headingNumber(paragraph) else { continue }
+            if number == 1 {
+                runs.append([index]); numbers.append(1)
+            } else if let last = numbers.last, number == last + 1 {
+                runs[runs.count - 1].append(index); numbers[numbers.count - 1] = number
+            }
+        }
+        func smallestGap(_ run: [Int]) -> Int {
+            zip(run, run.dropFirst()).map { $1 - $0 }.min() ?? 0
+        }
+        guard let run = runs.filter({ $0.count >= 2 && smallestGap($0) >= 5 }).max(by: { smallestGap($0) < smallestGap($1) }) else {
+            return chapters
+        }
+        // Главы уже начинаются с этих строк — менять нечего
+        var starts: [Int] = []
+        var offset = 0
+        for chapter in chapters { starts.append(offset); offset += chapter.paragraphs.count }
+        let misplaced = run.contains { heading in !starts.contains { heading >= $0 && heading - $0 <= 2 } }
+        guard misplaced else { return chapters }
+
+        var names: Set<String>?
+        var result: [BookChapter] = []
+        if let first = run.first, first > 0 {
+            let title = chapters.first?.title ?? ""
+            let front = title.isEmpty || title.localizedCaseInsensitiveContains("project gutenberg") ? "Вступление" : title
+            result.append(BookChapter(title: front, paragraphs: Array(flat[..<first])))
+        }
+        for (number, start) in run.enumerated() {
+            let end = number + 1 < run.count ? run[number + 1] : flat.count
+            let paragraphs = Array(flat[start..<end])
+            var title = flat[start].trimmingCharacters(in: .whitespacesAndNewlines.union(CharacterSet(charactersIn: ".")))
+            if paragraphs.count > 1 {
+                let next = paragraphs[1].trimmingCharacters(in: .whitespacesAndNewlines.union(CharacterSet(charactersIn: ".")))
+                if let subtitle = splitSubtitle(next, names: names ?? { names = BookParser.properNames(flat); return names! }()) {
+                    title += ". " + subtitle
+                }
+            }
+            result.append(BookChapter(title: title, paragraphs: paragraphs))
+        }
+        return result
+    }
+
+    private static func splitSubtitle(_ text: String, names: Set<String>) -> String? {
+        BookParser.subtitle(text, names: names)
     }
 
     // MARK: Ознакомительный фрагмент

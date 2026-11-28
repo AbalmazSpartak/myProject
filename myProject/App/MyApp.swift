@@ -72,6 +72,8 @@ struct MyApp: App {
             switch phase {
             case .active:
                 reloadWordsChangedByWidget()
+                // Один раз: главы уже добавленных книг по строкам-заголовкам («STAVE ONE.»)
+                if let context = container?.mainContext { Task { await ChapterRegroup.runOnce(in: context) } }
                 // Вернулись в приложение — Kokoro мог выгрузиться (10 минут без чтения, блокировка)
                 KokoroML.shared.preloadIfReading()
                 if mode == .learning { NeuralVoice.shared.warmUp() }

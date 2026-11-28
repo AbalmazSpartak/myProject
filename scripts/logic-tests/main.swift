@@ -390,6 +390,33 @@ do {
            "новая книга без пары — nil")
 }
 
+// MARK: - Главы по строкам-заголовкам (EPUB Gutenberg, разрезанный по размеру)
+
+do {
+    // Как «A Christmas Carol»: титул, оглавление «STAVE I…V» и Stave One в одном файле, Stave Two и Three — в другом
+    let body = (1...6).map { "Marley was dead: to begin with, paragraph \($0)." }
+    let carol = [
+        BookChapter(title: "The Project Gutenberg eBook of A Christmas Carol",
+                    paragraphs: ["A CHRISTMAS CAROL", "CONTENTS", "STAVE I", "MARLEY’S GHOST", "STAVE II", "THE FIRST OF THE THREE SPIRITS",
+                                 "STAVE III", "THE SECOND OF THE THREE SPIRITS", "STAVE ONE.", "MARLEY’S GHOST."] + body),
+        BookChapter(title: "STAVE TWO.", paragraphs: ["STAVE TWO.", "THE FIRST OF THE THREE SPIRITS."] + body
+                    + ["STAVE THREE.", "THE SECOND OF THE THREE SPIRITS."] + body),
+    ]
+    let regrouped = BookCleanup.regroupedByHeadings(carol)
+    expectEqual(regrouped.map(\.title), ["Вступление", "STAVE ONE. Marley’s ghost", "STAVE TWO. The first of the three spirits",
+                                         "STAVE THREE. The second of the three spirits"], "главы по строкам STAVE, оглавление не в счёт")
+    expectEqual(regrouped.flatMap(\.paragraphs), carol.flatMap(\.paragraphs), "абзацы те же — места чтения и заметки не сдвигаются")
+    let numbering = ChapterNumbering(titles: regrouped.map(\.title))
+    expectEqual(numbering.label(for: 1, title: regrouped[1].title), "Глава 1 из 3 · Marley’s ghost", "Stave считается главой")
+    // Главы уже начинаются со своих заголовков — ничего не меняется
+    let normal = [BookChapter(title: "CHAPTER I.", paragraphs: ["CHAPTER I.", "Down the Rabbit-Hole"] + body),
+                  BookChapter(title: "CHAPTER II.", paragraphs: ["CHAPTER II.", "The Pool of Tears"] + body)]
+    expectEqual(BookCleanup.regroupedByHeadings(normal).map(\.title), ["CHAPTER I.", "CHAPTER II."], "обычная книга не перестраивается")
+    expectEqual(BookCleanup.headingNumber("STAVE FIVE."), 5, "STAVE FIVE. → 5")
+    expectEqual(BookCleanup.headingNumber("Chapter the First"), 1, "Chapter the First → 1")
+    expect(BookCleanup.headingNumber("IV.") == nil, "голый номер — не заголовок со словом")
+}
+
 // MARK: - Итог
 
 if failures.isEmpty {

@@ -193,6 +193,8 @@ nonisolated enum ParallelText {
     /// «CHAPTER IV. …», «Chapter 4», «Глава 4», «ГЛАВА ЧЕТВЁРТАЯ», «IV. Билль…», «IV» — номер главы
     static func chapterNumber(_ text: String) -> Int? {
         let line = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        // «STAVE ONE.», «Chapter the First» — заголовок со словом и номером словами
+        if let number = BookCleanup.headingNumber(line) { return number }
         let patterns = [
             "^(?:chapter|глава)\\s+([ivxlc]+|\\d+)\\b",
             "^([ivxlc]+|\\d+)\\s*[.)]\\s+\\S",
