@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// Плеер живой озвучки LibriVox: обложка, глава и чтец, полоска времени, кнопки, скорость, список глав
+/// Плеер живой озвучки LibriVox — того же вида, что плеер озвучки текста (ReaderPlayerView): сверху «вниз» и название книги,
+/// обложка, крупно глава, «автор · читает …», голос, время, кнопки, панель «Скорость / Текст», главы
 struct LiveAudioPlayerView: View {
     let book: Book
     /// С какой главы записи начать (переключились с нейроголоса); nil — где остановились
@@ -11,6 +12,12 @@ struct LiveAudioPlayerView: View {
     var autoplay = true
     /// Открыт из читалки: «Нейроголос» возвращает туда — глава текста и доля главы, прослушанная в записи
     var onNeural: ((Int, Double) -> Void)? = nil
+    /// Без главы — сразу играть с места, где остановились («Слушать» книгу, которую слушают живым голосом)
+    var playsOnOpen = false
+    /// Поверх читалки: «вниз» — закрыть плеер (выйти к странице книги или к тексту — решает читалка); nil — отдельный экран, «назад»
+    var onClose: (() -> Void)? = nil
+    /// Поверх читалки: «Текст» — показать текст книги
+    var onText: (() -> Void)? = nil
 
     @Environment(\.dismiss) private var dismiss
     @State private var readerChapter: Int?
@@ -24,74 +31,62 @@ struct LiveAudioPlayerView: View {
 
     private var isMine: Bool { player.isCurrent(book.id) }
 
+    private var coverWidth: CGFloat { PadLayout.isPad ? 220 : 170 }
+
     @ViewBuilder
     private var cover: some View {
         if AppDesign.isSketch {
             NewCover(book: book, shadow: NewStyle.peach, offset: 6)
-                .frame(width: 180)
+                .frame(width: coverWidth)
                 .padding(.trailing, 6)
         } else {
             Color.clear
                 .aspectRatio(2.0 / 3.0, contentMode: .fit)
-                .frame(width: 180)
+                .frame(width: coverWidth)
                 .overlay { BookCover(data: book.coverData, title: book.title) }
-                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-                .shadow(color: .black.opacity(0.25), radius: 12, x: 0, y: 8)
+                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .shadow(color: .black.opacity(0.25), radius: 12, x: 0, y: 6)
         }
     }
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 18) {
-                cover
-                    .padding(.top, 8)
-
-                VStack(spacing: 4) {
-                    Text(player.currentSection?.title ?? book.title)
-                        .scaledFont(size: 22, weight: .semibold, design: .serif)
-                        .foregroundStyle(Color.brandDark)
-                        .multilineTextAlignment(.center)
-                    Text(subtitle)
-                        .scaledFont(size: 14)
+        ZStack(alignment: .top) {
+            background
+            ScrollView {
+                VStack(spacing: 22) {
+                    topBar
+                    cover
+                    titleBlock
+                    if isMine {
+                        timeline
+                        controls
+                        if let error = player.errorText {
+                            Text(error)
+                                .scaledFont(size: 13)
+                                .foregroundStyle(Color.statusLearning)
+                                .multilineTextAlignment(.center)
+                        }
+                        tools
+                    }
+                    chapters
+                    Text("Живой голос LibriVox: книгу читает человек-волонтёр. Запись — общественное достояние. Скачанные главы играют без интернета, остальные — онлайн.")
+                        .scaledFont(size: 12)
                         .foregroundStyle(Color.brandMuted)
                         .multilineTextAlignment(.center)
-                    if let audiobook = player.audiobook, isMine {
-                        BookVoiceMenu(book: book, language: BookLanguage.english, current: .live(audiobook.id),
-                                      onNeural: switchToNeural, onLive: switchRecording)
-                            .padding(.top, 8)
-                    }
                 }
-
-                if isMine {
-                    timeline
-                    controls
-                    if let error = player.errorText {
-                        Text(error)
-                            .scaledFont(size: 13)
-                            .foregroundStyle(Color.statusLearning)
-                            .multilineTextAlignment(.center)
-                    }
-                    speedPicker
-                }
-                chapters
-                Text("Живой голос LibriVox: книгу читает человек-волонтёр. Запись — общественное достояние. Скачанные главы играют без интернета, остальные — онлайн.")
-                    .scaledFont(size: 12)
-                    .foregroundStyle(Color.brandMuted)
-                    .multilineTextAlignment(.center)
+                .padding(.horizontal, 24)
+                .padding(.bottom, 24)
+                .frame(maxWidth: PadLayout.columnWidth)
+                .frame(maxWidth: .infinity)
             }
-            .padding(.horizontal, 24)
-            .padding(.bottom, 40)
-            .frame(maxWidth: PadLayout.columnWidth)
-            .frame(maxWidth: .infinity)
         }
         .background(Color.brandBackground.ignoresSafeArea())
-        .navigationTitle(book.title)
-        .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.hidden, for: .navigationBar)
         .onAppear {
             // «Недавние» в «Аудио» — по последнему открытию, живой голос тоже считается
             book.lastOpenedAt = Date()
             player.open(book: book.id, title: book.title, cover: book.coverData, section: startSection, fraction: startFraction,
-                        autoplay: autoplay)
+                        autoplay: autoplay, playsOnOpen: playsOnOpen)
         }
         .navigationDestination(item: $readerChapter) { chapter in
             BookReaderView(book: book, listensOnOpen: true, listenFromChapter: chapter, listenFromFraction: readerFraction,
@@ -107,6 +102,73 @@ struct LiveAudioPlayerView: View {
         }
     }
 
+    // MARK: - Верх
+
+    /// Размытая обложка сверху, как у плеера озвучки текста
+    private var background: some View {
+        Group {
+            if AppDesign.isSketch {
+                Color.clear
+            } else if let data = book.coverData, let image = CoverCache.image(data) {
+                Image(uiImage: image)
+                    .resizable()
+                    .scaledToFill()
+                    .blur(radius: 30)
+                    .opacity(0.5)
+            } else {
+                Color.brandTint.opacity(0.3)
+            }
+        }
+        .frame(height: 300)
+        .clipped()
+        .mask(LinearGradient(colors: [.black, .black, .clear], startPoint: .top, endPoint: .bottom))
+        .frame(maxHeight: .infinity, alignment: .top)
+        .ignoresSafeArea()
+    }
+
+    /// «Вниз» поверх читалки, «назад» отдельным экраном; рядом — название книги
+    private var topBar: some View {
+        HStack {
+            Button { if let onClose { onClose() } else { dismiss() } } label: {
+                Image(systemName: onClose == nil ? "chevron.left" : "chevron.down")
+                    .scaledFont(size: 20, weight: .semibold)
+                    .foregroundColor(.brandDark)
+                    .frame(width: 40, height: 40, alignment: .leading)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityLabel(onClose == nil ? "Назад" : "Скрыть плеер")
+            Text(book.title)
+                .scaledFont(size: 17, weight: .semibold)
+                .foregroundColor(.brandDark)
+                .lineLimit(1)
+            Spacer(minLength: 0)
+        }
+        .padding(.top, 8)
+    }
+
+    /// Крупно — глава записи, ниже — «автор · читает …», под ними выбор голоса
+    private var titleBlock: some View {
+        VStack(spacing: 4) {
+            Text(player.currentSection?.title ?? book.title)
+                .scaledFont(size: 22, weight: .semibold, design: .serif)
+                .foregroundStyle(Color.brandDark)
+                .multilineTextAlignment(.center)
+                .lineLimit(3)
+            if !subtitle.isEmpty {
+                Text(subtitle)
+                    .scaledFont(size: 14)
+                    .foregroundStyle(Color.brandMuted)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2)
+            }
+            if let audiobook = player.audiobook, isMine {
+                BookVoiceMenu(book: book, language: BookLanguage.english, current: .live(audiobook.id),
+                              onNeural: switchToNeural, onLive: switchRecording)
+                    .padding(.top, 4)
+            }
+        }
+    }
+
     // MARK: - Смена голоса
 
     /// Нейроголос: живой голос — на паузу, читалка открывается на той же главе, примерно на том же месте; ждёт ▶️
@@ -119,9 +181,10 @@ struct LiveAudioPlayerView: View {
         if let sections = player.audiobook?.sections, let index = sections.firstIndex(where: { $0.number == player.section }) {
             chapter = ChapterMatch.chapter(section: sections[index], sectionIndex: index, sectionCount: sections.count, titles: titles)
         }
+        LiveAudioStore.setPrefersLive(false, book: book.id)
         if let onNeural {
+            // Хозяин (читалка) сам меняет плеер на месте
             onNeural(chapter, fraction)
-            dismiss()
         } else {
             readerFraction = fraction
             readerChapter = chapter
@@ -147,13 +210,14 @@ struct LiveAudioPlayerView: View {
 
     private var subtitle: String {
         let reader = player.currentSection?.reader ?? ""
-        return [book.author, reader.isEmpty ? "" : "читает \(reader)"].filter { !$0.isEmpty }.joined(separator: " · ")
+        let author = book.author.trimmingCharacters(in: .whitespacesAndNewlines)
+        return [author, reader.isEmpty ? "" : "читает \(reader)"].filter { !$0.isEmpty }.joined(separator: " · ")
     }
 
     // MARK: - Время и кнопки
 
     private var timeline: some View {
-        VStack(spacing: 4) {
+        VStack(spacing: 2) {
             Slider(value: Binding(get: { scrubTime ?? player.time }, set: { scrubTime = $0 }),
                    in: 0...max(player.duration, 1)) { editing in
                 if !editing, let scrubTime {
@@ -167,65 +231,92 @@ struct LiveAudioPlayerView: View {
                 Spacer()
                 if player.isLoading { ProgressView().controlSize(.mini) }
                 Spacer()
-                Text("−" + Self.clock(max(player.duration - (scrubTime ?? player.time), 0)))
+                Text(Self.clock(player.duration))
             }
-            .scaledFont(size: 12)
+            .scaledFont(size: 13)
             .monospacedDigit()
             .foregroundStyle(Color.brandMuted)
         }
     }
 
+    /// Как у плеера озвучки текста; вместо «абзац назад/вперёд» — 15 и 30 секунд записи
     private var controls: some View {
-        HStack(spacing: 28) {
-            controlButton("backward.end.fill", size: 20, label: "Предыдущая глава") { player.previousSection() }
-            controlButton("gobackward.15", size: 24, label: "Назад на 15 секунд") { player.skip(-15) }
-            Button { player.togglePlay() } label: {
-                Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
-                    .font(.system(size: 28))
-                    .foregroundStyle(AppDesign.isSketch ? NewStyle.onYellow : Color.brandOnButton)
-                    .frame(width: 68, height: 68)
-                    .background(AppDesign.isSketch ? NewStyle.yellow : Color.brandButton, in: Circle())
-                    .overlay { if AppDesign.isSketch { Circle().stroke(NewStyle.outline, style: NewStyle.stroke) } }
-                    .background { if AppDesign.isSketch { Circle().fill(NewStyle.yellowShadow).offset(x: 3, y: 3) } }
+        HStack(spacing: 18) {
+            control("backward.end.fill", label: "Предыдущая глава") { player.previousSection() }
+            control("gobackward.15", label: "Назад на 15 секунд") { player.skip(-15) }
+            Button {
+                if !player.isPlaying { LiveAudioStore.setPrefersLive(true, book: book.id) }
+                player.togglePlay()
+            } label: {
+                ZStack {
+                    if AppDesign.isSketch {
+                        Circle().fill(NewStyle.yellow)
+                            .overlay(Circle().stroke(NewStyle.outline, style: NewStyle.stroke))
+                            .background(Circle().fill(NewStyle.yellowShadow).offset(x: 3, y: 3))
+                    } else {
+                        Circle().fill(Color.brandButton)
+                    }
+                    Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
+                        .scaledFont(size: 28)
+                        .foregroundColor(AppDesign.isSketch ? NewStyle.onYellow : .brandOnTint)
+                }
+                .frame(width: 68, height: 68)
             }
-            .buttonStyle(.plain)
             .accessibilityLabel(player.isPlaying ? "Пауза" : "Слушать")
-            controlButton("goforward.30", size: 24, label: "Вперёд на 30 секунд") { player.skip(30) }
-            controlButton("forward.end.fill", size: 20, label: "Следующая глава") { player.nextSection() }
-        }
-    }
-
-    private func controlButton(_ icon: String, size: CGFloat, label: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: icon)
-                .font(.system(size: size))
-                .foregroundStyle(AppDesign.isSketch ? Color.brandDark : Color.brandTint)
-                .frame(width: 40, height: 44)
+            control("goforward.30", label: "Вперёд на 30 секунд") { player.skip(30) }
+            control("forward.end.fill", label: "Следующая глава") { player.nextSection() }
         }
         .buttonStyle(.plain)
+    }
+
+    private func control(_ icon: String, label: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: icon)
+                .scaledFont(size: 20)
+                .foregroundColor(.brandDark)
+                .frame(width: 40, height: 40)
+                .contentShape(Rectangle())
+        }
         .accessibilityLabel(label)
     }
 
-    @ViewBuilder
-    private var speedPicker: some View {
-        if AppDesign.isSketch {
-            HStack(spacing: 8) {
-                ForEach(LiveAudioPlayer.speeds, id: \.self) { speed in
-                    LXChip(title: speed == 1 ? "1×" : "\(speed.formatted())×", isOn: player.speed == speed) { player.speed = speed }
+    // MARK: - Скорость, текст
+
+    /// Панель как у плеера озвучки текста: скорость, «Текст» (поверх читалки)
+    private var tools: some View {
+        HStack(spacing: 0) {
+            LXMenu {
+                LXMenuPicker(title: "Скорость", selection: $player.speed, options: LiveAudioPlayer.speeds) { Text(Self.speedTitle($0)) }
+            } label: {
+                tool("speedometer", Self.speedTitle(player.speed))
+            }
+            if let onText {
+                Button(action: onText) {
+                    tool("text.book.closed", "Текст")
                 }
             }
-        } else {
-            classicSpeedPicker
         }
+        .buttonStyle(.plain)
+        .padding(.vertical, 12)
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.cardBackground))
+        .sketchFrame(AppDesign.isSketch, radius: 14, shadow: NewStyle.blue, offset: 3)
     }
 
-    private var classicSpeedPicker: some View {
-        Picker("Скорость", selection: $player.speed) {
-            ForEach(LiveAudioPlayer.speeds, id: \.self) { speed in
-                Text(speed == 1 ? "1×" : "\(speed.formatted())×").tag(speed)
-            }
+    private func tool(_ icon: String, _ title: String) -> some View {
+        VStack(spacing: 6) {
+            Image(systemName: icon)
+                .scaledFont(size: 20)
+            Text(title)
+                .scaledFont(size: 13)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
         }
-        .pickerStyle(.segmented)
+        .foregroundColor(.brandDark)
+        .frame(maxWidth: .infinity)
+    }
+
+    private static func speedTitle(_ value: Float) -> String {
+        value == 1 ? "1×" : "\(Double(value).formatted(.number.locale(Locale(identifier: "ru_RU"))))×"
     }
 
     // MARK: - Главы

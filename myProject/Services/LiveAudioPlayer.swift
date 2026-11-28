@@ -48,9 +48,15 @@ final class LiveAudioPlayer {
     /// Открыть книгу: с места, где остановились, или с главы section — с её начала или с доли fraction
     /// (столько текста главы прочитал нейроголос). autoplay — сразу играть; после выбора голоса (переключились с нейроголоса,
     /// другой чтец) — нет, только встать на место. Уже открытую не перезагружаем
-    func open(book: UUID, title: String, cover: Data?, section: Int? = nil, fraction: Double? = nil, autoplay: Bool = true) {
+    /// playsOnOpen — без главы: играть с места, где остановились («Слушать» книгу, которую слушают живым голосом)
+    func open(book: UUID, title: String, cover: Data?, section: Int? = nil, fraction: Double? = nil, autoplay: Bool = true,
+              playsOnOpen: Bool = false) {
         if bookID == book {
-            guard let section, let target = audiobook?.sections.first(where: { $0.number == section }) else { return }
+            guard let section else {
+                if playsOnOpen { resume() }
+                return
+            }
+            guard let target = audiobook?.sections.first(where: { $0.number == section }) else { return }
             if section != self.section || fraction != nil {
                 if !autoplay { pause() }
                 load(target, at: Self.startTime(fraction, in: target), autoplay: autoplay)
@@ -69,7 +75,7 @@ final class LiveAudioPlayer {
         let wanted = section.flatMap { number in audiobook.sections.first { $0.number == number } }
         let start = wanted ?? saved.flatMap { position in audiobook.sections.first { $0.number == position.section } } ?? first
         let time = wanted == nil ? (saved?.section == start.number ? saved?.time ?? 0 : 0) : Self.startTime(fraction, in: start)
-        load(start, at: time, autoplay: section != nil && autoplay)
+        load(start, at: time, autoplay: (section != nil && autoplay) || playsOnOpen)
     }
 
     /// Другой чтец: прежняя запись и её скачанные главы удаляются, новая играет онлайн

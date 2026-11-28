@@ -39,7 +39,10 @@ struct ReaderPlayerView: View {
     /// -1 — предыдущая глава, 1 — следующая
     let onChapter: (Int) -> Void
     let onChapters: () -> Void
+    /// «Вниз»: читалка решает — к странице книги (вошли послушать) или к тексту
     let onClose: () -> Void
+    /// «Текст»: показать текст книги
+    let onText: () -> Void
     /// Язык книги — для списка голосов
     var language: String = BookLanguage.english
     /// Меню «Голос»: другой нейроголос или живая запись LibriVox
@@ -308,7 +311,7 @@ struct ReaderPlayerView: View {
             } label: {
                 tool("speedometer", speedTitle(speed))
             }
-            Button(action: onClose) {
+            Button(action: onText) {
                 tool("text.book.closed", "Текст")
             }
         }

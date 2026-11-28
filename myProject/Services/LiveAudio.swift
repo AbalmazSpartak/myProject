@@ -56,6 +56,20 @@ nonisolated enum LiveAudioStore {
     static func delete(book: UUID) {
         try? FileManager.default.removeItem(at: folder(book))
         UserDefaults.standard.removeObject(forKey: positionKey(book))
+        setPrefersLive(false, book: book)
+    }
+
+    // MARK: - Голос книги
+
+    private static func prefersLiveKey(_ book: UUID) -> String { "liveaudio_prefers_\(book.uuidString)" }
+
+    /// В прошлый раз книгу слушали живым голосом — «Слушать» откроет его плеер (если запись ещё есть)
+    static func prefersLive(book: UUID) -> Bool {
+        UserDefaults.standard.bool(forKey: prefersLiveKey(book)) && audiobook(book: book) != nil
+    }
+
+    static func setPrefersLive(_ value: Bool, book: UUID) {
+        UserDefaults.standard.set(value, forKey: prefersLiveKey(book))
     }
 
     // MARK: - Где остановились

@@ -51,7 +51,13 @@ struct BookReaderView: View {
     @State private var chapterStarts: [Int] = []
     @State private var chapterIndex = 0
     /// Живой голос LibriVox из меню «Голос»: открыт ли его плеер и с какой главы записи
-    @State private var isListeningLive = false
+    /// Какой плеер поверх читалки: озвучка текста или запись LibriVox — меняется на месте при выборе голоса
+    @State private var playerVoice = PlayerVoice.neural
+    private enum PlayerVoice { case neural, live }
+    /// Вошли «Слушать»: «вниз» в плеере — сразу к странице книги; после «Текст» — просто скрыть плеер
+    @State private var closesToBook = false
+    /// Живой голос с места, где остановились, сразу играет («Слушать» книгу, которую слушают живым голосом)
+    @State private var livePlaysOnOpen = false
     @State private var liveSection: Int?
     /// Доля главы, прочитанная нейроголосом, — запись встаёт примерно туда же
     @State private var liveFraction: Double?
@@ -324,23 +330,31 @@ struct BookReaderView: View {
             action?()
         }) { readerMenu }
         .overlay {
-            if isShowingPlayer, let chapter {
+            if isShowingPlayer, playerVoice == .live {
+                LiveAudioPlayerView(book: book, startSection: liveSection, startFraction: liveFraction, autoplay: false,
+                                    onNeural: resumeNeural, playsOnOpen: livePlaysOnOpen, onClose: closePlayer, onText: showText)
+                    .transition(.move(edge: .bottom))
+                    // Место и автозапуск — только при первом показе после смены голоса: плеер, открытый снова, не перескакивает
+                    .onAppear {
+                        Task { @MainActor in
+                            liveSection = nil
+                            liveFraction = nil
+                            livePlaysOnOpen = false
+                        }
+                    }
+            } else if isShowingPlayer, let chapter {
                 ReaderPlayerView(book: book, chapterTitle: chapter.title,
                                  chapterLabel: numbering.label(for: chapterIndex, title: chapter.title),
                                  chapterNumber: chapterIndex + 1, chapterCount: chapters.count,
                                  paragraphs: chapter.paragraphs, speech: speech, speed: $speechSpeed,
                                  sleep: sleep, sleepEndsAt: sleepEndsAt, onSleep: setSleep, onToggle: toggleReading,
                                  onSeek: { speech.start(from: $0) }, onChapter: playerChapter(_:),
-                                 onChapters: { isShowingContents = true }, onClose: { isShowingPlayer = false },
+                                 onChapters: { isShowingContents = true }, onClose: closePlayer, onText: showText,
                                  language: language, onNeuralVoice: switchNeuralVoice, onLiveVoice: switchToLive)
                     .transition(.move(edge: .bottom))
             }
         }
         .animation(.easeInOut(duration: 0.25), value: isShowingPlayer)
-        .navigationDestination(isPresented: $isListeningLive) {
-            LiveAudioPlayerView(book: book, startSection: liveSection, startFraction: liveFraction, autoplay: false, onNeural: resumeNeural)
-                .toolbar(.visible, for: .navigationBar)
-        }
         .lxDialog("Сменить чтеца?", isPresented: Binding(get: { pendingLiveRecording != nil }, set: { if !$0 { pendingLiveRecording = nil } }),
                             titleVisibility: .visible, presenting: pendingLiveRecording) { audiobook in
             Button("Сменить и удалить скачанное", role: .destructive) {
@@ -811,7 +825,32 @@ struct BookReaderView: View {
         startParagraph = position - (chapterStarts.indices.contains(chapterIndex) ? chapterStarts[chapterIndex] : 0)
         book.lastOpenedAt = Date()
         DailyReminder.rememberBook(book.title)
-        if listensOnOpen { isShowingPlayer = true }
+        if listensOnOpen {
+            // Книгу в прошлый раз слушали живым голосом — его плеер, с места, где остановились
+            if listenFromChapter == nil, autoplaysOnOpen, LiveAudioStore.prefersLive(book: book.id) {
+                playerVoice = .live
+                liveSection = nil
+                liveFraction = nil
+                livePlaysOnOpen = true
+            }
+            closesToBook = true
+            isShowingPlayer = true
+        }
+    }
+
+    /// «Вниз» в плеере: вошли послушать — сразу к странице книги; иначе — к тексту
+    private func closePlayer() {
+        if closesToBook {
+            dismiss()
+        } else {
+            isShowingPlayer = false
+        }
+    }
+
+    /// «Текст» в плеере: текст книги; дальше «вниз» в плеере — снова к тексту
+    private func showText() {
+        closesToBook = false
+        isShowingPlayer = false
     }
 
     /// Ссылки на слова для всей главы — в фоне, один раз; с подсветкой правил чтения, если она включена
@@ -844,7 +883,7 @@ struct BookReaderView: View {
             speech.start(from: 0)
         } else if listensOnOpen, !didAutoListen {
             didAutoListen = true
-            if autoplaysOnOpen { speech.start(from: startParagraph) }
+            if autoplaysOnOpen, playerVoice == .neural { speech.start(from: startParagraph) }
         }
     }
 
@@ -1030,13 +1069,17 @@ struct BookReaderView: View {
             liveFraction = AudioPlaceMatch.textFraction(paragraphs: chapter.paragraphs, paragraph: paragraph,
                                                         offset: speech.paragraph == nil ? 0 : speech.word?.location ?? 0)
         }
-        isShowingPlayer = false
-        isListeningLive = true
+        // Плеер записи — на месте плеера озвучки, не поверх текста
+        livePlaysOnOpen = false
+        LiveAudioStore.setPrefersLive(true, book: book.id)
+        playerVoice = .live
+        isShowingPlayer = true
     }
 
     /// Вернулись из живого голоса нейроголосом: та же глава, примерно то же место (по доле прослушанного),
     /// на абзац раньше. Сам голос не включается — ▶️ в плеере
     private func resumeNeural(_ chapter: Int, fraction: Double) {
+        playerVoice = .neural
         isShowingPlayer = true
         guard chapters.indices.contains(chapter), chapterStarts.indices.contains(chapter) else { return }
         let local = AudioPlaceMatch.paragraph(fraction: fraction, paragraphs: chapters[chapter].paragraphs)
