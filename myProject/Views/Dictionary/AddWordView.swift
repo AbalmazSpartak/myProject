@@ -116,9 +116,6 @@ struct AddWordView: View {
         .task(id: english.trimmingCharacters(in: .whitespaces)) {
             await fillTranscription()
         }
-        .translationTask(translationConfig) { session in
-            await translate(with: session)
-        }
         .sheet(item: $wordToOpen, onDismiss: { modelContext.saveReporting() }) { word in
             EditWordView(word: word)
                 .appThemedColorScheme()
@@ -140,6 +137,9 @@ struct AddWordView: View {
 
     private var translateButton: some View {
         Button {
+            guard !isTranslating else { return }
+            // Клавиатура убирается до перевода: сдвиг экрана закрыл бы системное окно загрузки языка
+            UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
             translationNote = nil
             if translationConfig == nil {
                 translationConfig = TranslationSession.Configuration(source: Locale.Language(identifier: "en"),
@@ -149,11 +149,10 @@ struct AddWordView: View {
             }
         } label: {
             Group {
-                if isTranslating {
-                    ProgressView()
-                } else {
-                    Image(systemName: "character.bubble").scaledFont(size: 20, weight: .semibold)
-                }
+                // Кнопка остаётся той же, пока идёт перевод: от неё зависит системное окно загрузки языка
+                Image(systemName: "character.bubble").scaledFont(size: 20, weight: .semibold)
+                    .opacity(isTranslating ? 0.25 : 1)
+                    .overlay { if isTranslating { ProgressView() } }
             }
             .foregroundStyle(Color.brandOnSoft)
             .frame(width: 56, height: 56)
@@ -161,7 +160,10 @@ struct AddWordView: View {
             .sketchFrame(AppDesign.isSketch, radius: 14, shadow: NewStyle.blue, offset: 3)
         }
         .buttonStyle(.plain)
-        .disabled(english.trimmingCharacters(in: .whitespaces).isEmpty || isTranslating)
+        .disabled(english.trimmingCharacters(in: .whitespaces).isEmpty)
+        .translationTask(translationConfig) { session in
+            await translate(with: session)
+        }
         .accessibilityLabel("Перевести")
     }
 
