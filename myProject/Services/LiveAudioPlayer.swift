@@ -45,18 +45,15 @@ final class LiveAudioPlayer {
 
     func isCurrent(_ book: UUID) -> Bool { bookID == book }
 
-    /// Открыть книгу: с места, где остановились, или с главы section. autoplay — сразу играть;
-    /// после выбора голоса (переключились с нейроголоса, другой чтец) — нет, только встать на главу. Уже открытую не перезагружаем
-    func open(book: UUID, title: String, cover: Data?, section: Int? = nil, autoplay: Bool = true) {
+    /// Открыть книгу: с места, где остановились, или с главы section — с её начала или с доли fraction
+    /// (столько текста главы прочитал нейроголос). autoplay — сразу играть; после выбора голоса (переключились с нейроголоса,
+    /// другой чтец) — нет, только встать на место. Уже открытую не перезагружаем
+    func open(book: UUID, title: String, cover: Data?, section: Int? = nil, fraction: Double? = nil, autoplay: Bool = true) {
         if bookID == book {
-            guard let section else { return }
-            if section != self.section {
-                if autoplay {
-                    play(section: section)
-                } else if let target = audiobook?.sections.first(where: { $0.number == section }) {
-                    pause()
-                    load(target, at: 0, autoplay: false)
-                }
+            guard let section, let target = audiobook?.sections.first(where: { $0.number == section }) else { return }
+            if section != self.section || fraction != nil {
+                if !autoplay { pause() }
+                load(target, at: Self.startTime(fraction, in: target), autoplay: autoplay)
             } else if autoplay {
                 resume()
             }
@@ -71,7 +68,7 @@ final class LiveAudioPlayer {
         let saved = LiveAudioStore.position(book: book)
         let wanted = section.flatMap { number in audiobook.sections.first { $0.number == number } }
         let start = wanted ?? saved.flatMap { position in audiobook.sections.first { $0.number == position.section } } ?? first
-        let time = wanted == nil && saved?.section == start.number ? saved?.time ?? 0 : 0
+        let time = wanted == nil ? (saved?.section == start.number ? saved?.time ?? 0 : 0) : Self.startTime(fraction, in: start)
         load(start, at: time, autoplay: section != nil && autoplay)
     }
 
@@ -153,6 +150,16 @@ final class LiveAudioPlayer {
         section = nil
         time = 0
         duration = 0
+    }
+
+    /// Секунда в главе записи для доли текста; без доли — начало главы
+    private static func startTime(_ fraction: Double?, in section: LibriVox.Section) -> Double {
+        fraction.map { AudioPlaceMatch.recordingTime(fraction: $0, seconds: Double(section.seconds)) } ?? 0
+    }
+
+    /// Доля главы, прослушанная в записи (без вступления чтеца), — с этого места продолжит нейроголос
+    var listenedFraction: Double {
+        AudioPlaceMatch.recordingFraction(time: time, seconds: duration > 0 ? duration : Double(currentSection?.seconds ?? 0))
     }
 
     // MARK: - Загрузка главы

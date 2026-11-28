@@ -25,6 +25,8 @@ struct BookReaderView: View {
     var listensOnOpen = false
     /// «Слушать с этой главы»: книга открывается с начала этой главы (номер с нуля)
     var listenFromChapter: Int?
+    /// С какого места главы listenFromChapter (доля текста, пришла из записи LibriVox); nil — с начала главы
+    var listenFromFraction: Double?
     /// listensOnOpen: сразу читать вслух; false — только открыть плеер (перешли сюда выбором голоса — сам не включается)
     var autoplaysOnOpen = true
     @State private var didAutoListen = false
@@ -51,6 +53,8 @@ struct BookReaderView: View {
     /// Живой голос LibriVox из меню «Голос»: открыт ли его плеер и с какой главы записи
     @State private var isListeningLive = false
     @State private var liveSection: Int?
+    /// Доля главы, прочитанная нейроголосом, — запись встаёт примерно туда же
+    @State private var liveFraction: Double?
     /// Другой чтец, а у нынешнего есть скачанные главы — спрашиваем
     @State private var pendingLiveRecording: LibriVox.Audiobook?
     /// Абзац, с которого открыть главу
@@ -334,7 +338,7 @@ struct BookReaderView: View {
         }
         .animation(.easeInOut(duration: 0.25), value: isShowingPlayer)
         .navigationDestination(isPresented: $isListeningLive) {
-            LiveAudioPlayerView(book: book, startSection: liveSection, autoplay: false, onNeural: resumeNeural)
+            LiveAudioPlayerView(book: book, startSection: liveSection, startFraction: liveFraction, autoplay: false, onNeural: resumeNeural)
                 .toolbar(.visible, for: .navigationBar)
         }
         .lxDialog("Сменить чтеца?", isPresented: Binding(get: { pendingLiveRecording != nil }, set: { if !$0 { pendingLiveRecording = nil } }),
@@ -798,7 +802,10 @@ struct BookReaderView: View {
         loadTranslation()
         bookmarks = book.bookmarks
         notes = book.notes
-        if let target = listenFromChapter, chapterStarts.indices.contains(target) { book.position = chapterStarts[target] }
+        if let target = listenFromChapter, chapterStarts.indices.contains(target) {
+            let local = listenFromFraction.map { AudioPlaceMatch.paragraph(fraction: $0, paragraphs: chapters[target].paragraphs) } ?? 0
+            book.position = chapterStarts[target] + local
+        }
         let position = book.position
         chapterIndex = chapterStarts.lastIndex { $0 <= position } ?? 0
         startParagraph = position - (chapterStarts.indices.contains(chapterIndex) ? chapterStarts[chapterIndex] : 0)
@@ -1013,20 +1020,27 @@ struct BookReaderView: View {
 
     private func openLive(_ audiobook: LibriVox.Audiobook) {
         speech.pause()
+        liveFraction = nil
         if let chapter {
             liveSection = ChapterMatch.section(chapterTitle: chapter.title, chapterIndex: chapterIndex,
                                                chapterCount: chapters.count, sections: audiobook.sections)
+            // Сколько главы уже прочитано: слово, на котором остановился голос, иначе абзац вверху экрана
+            let start = chapterStarts.indices.contains(chapterIndex) ? chapterStarts[chapterIndex] : 0
+            let paragraph = speech.paragraph ?? max(book.position - start, 0)
+            liveFraction = AudioPlaceMatch.textFraction(paragraphs: chapter.paragraphs, paragraph: paragraph,
+                                                        offset: speech.paragraph == nil ? 0 : speech.word?.location ?? 0)
         }
         isShowingPlayer = false
         isListeningLive = true
     }
 
-    /// Вернулись из живого голоса нейроголосом: глава — та, что играла в записи. Сам голос не включается — ▶️ в плеере
-    private func resumeNeural(_ chapter: Int) {
+    /// Вернулись из живого голоса нейроголосом: та же глава, примерно то же место (по доле прослушанного),
+    /// на абзац раньше. Сам голос не включается — ▶️ в плеере
+    private func resumeNeural(_ chapter: Int, fraction: Double) {
         isShowingPlayer = true
-        if chapter != chapterIndex, chapters.indices.contains(chapter) {
-            go(to: chapter)
-        }
+        guard chapters.indices.contains(chapter), chapterStarts.indices.contains(chapter) else { return }
+        let local = AudioPlaceMatch.paragraph(fraction: fraction, paragraphs: chapters[chapter].paragraphs)
+        open(chapterStarts[chapter] + local)
     }
 
     private func playerChapter(_ delta: Int) {

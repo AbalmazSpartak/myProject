@@ -417,6 +417,23 @@ do {
     expect(BookCleanup.headingNumber("IV.") == nil, "голый номер — не заголовок со словом")
 }
 
+// MARK: - Место при смене голоса (нейроголос ↔ LibriVox)
+
+do {
+    let ten = Array(repeating: String(repeating: "a", count: 100), count: 10)   // 10 абзацев по 100 символов
+    expectEqual(AudioPlaceMatch.textFraction(paragraphs: ten, paragraph: 4, offset: 50), 0.45, "4,5 абзаца из 10 — 45% текста")
+    expectEqual(AudioPlaceMatch.textFraction(paragraphs: ten, paragraph: 0), 0.0, "начало главы — 0")
+    // Запись 1000 с: вступление 20 с, 45% → 20 + 0,45·980 − 10 = 451 с
+    expectEqual(AudioPlaceMatch.recordingTime(fraction: 0.45, seconds: 1000), 451.0, "доля текста → секунда записи с запасом назад")
+    expectEqual(AudioPlaceMatch.recordingTime(fraction: 0.01, seconds: 1000), 0.0, "почти начало — с начала записи")
+    expect(abs(AudioPlaceMatch.recordingFraction(time: 461, seconds: 1000) - 0.45) < 0.0001, "секунда записи → доля без вступления")
+    expectEqual(AudioPlaceMatch.recordingFraction(time: 10, seconds: 1000), 0.0, "во время вступления — начало главы")
+    // 45% → пятый абзац (индекс 4), на абзац раньше — индекс 3
+    expectEqual(AudioPlaceMatch.paragraph(fraction: 0.45, paragraphs: ten), 3, "доля → абзац, на абзац раньше")
+    expectEqual(AudioPlaceMatch.paragraph(fraction: 1, paragraphs: ten), 8, "конец записи → предпоследний абзац")
+    expectEqual(AudioPlaceMatch.paragraph(fraction: 0.01, paragraphs: ten), 0, "начало записи → первый абзац")
+}
+
 // MARK: - Итог
 
 if failures.isEmpty {

@@ -5,13 +5,16 @@ struct LiveAudioPlayerView: View {
     let book: Book
     /// С какой главы записи начать (переключились с нейроголоса); nil — где остановились
     var startSection: Int? = nil
+    /// Доля главы, прочитанная нейроголосом: запись встаёт примерно на то же место
+    var startFraction: Double? = nil
     /// Сразу играть с startSection; после выбора голоса — нет, запись ждёт ▶️
     var autoplay = true
-    /// Открыт из читалки: «Нейроголос» возвращает туда, с этой главы текста
-    var onNeural: ((Int) -> Void)? = nil
+    /// Открыт из читалки: «Нейроголос» возвращает туда — глава текста и доля главы, прослушанная в записи
+    var onNeural: ((Int, Double) -> Void)? = nil
 
     @Environment(\.dismiss) private var dismiss
     @State private var readerChapter: Int?
+    @State private var readerFraction = 0.0
     @State private var pendingRecording: LibriVox.Audiobook?
 
     @State private var player = LiveAudioPlayer.shared
@@ -87,10 +90,12 @@ struct LiveAudioPlayerView: View {
         .onAppear {
             // «Недавние» в «Аудио» — по последнему открытию, живой голос тоже считается
             book.lastOpenedAt = Date()
-            player.open(book: book.id, title: book.title, cover: book.coverData, section: startSection, autoplay: autoplay)
+            player.open(book: book.id, title: book.title, cover: book.coverData, section: startSection, fraction: startFraction,
+                        autoplay: autoplay)
         }
         .navigationDestination(item: $readerChapter) { chapter in
-            BookReaderView(book: book, listensOnOpen: true, listenFromChapter: chapter, autoplaysOnOpen: false)
+            BookReaderView(book: book, listensOnOpen: true, listenFromChapter: chapter, listenFromFraction: readerFraction,
+                           autoplaysOnOpen: false)
                 .toolbar(.hidden, for: .navigationBar)
         }
         .lxDialog("Сменить чтеца?", isPresented: Binding(get: { pendingRecording != nil }, set: { if !$0 { pendingRecording = nil } }),
@@ -104,19 +109,21 @@ struct LiveAudioPlayerView: View {
 
     // MARK: - Смена голоса
 
-    /// Нейроголос: живой голос — на паузу, читалка открывается на той же главе и читает вслух
+    /// Нейроголос: живой голос — на паузу, читалка открывается на той же главе, примерно на том же месте; ждёт ▶️
     private func switchToNeural(_ choice: String) {
         NeuralVoice.shared.setBookChoice(BookLanguage.english, choice)
         player.pause()
+        let fraction = player.listenedFraction
         let titles = book.chapters.enumerated().map { $1.title.isEmpty ? "Глава \($0 + 1)" : $1.title }
         var chapter = 0
         if let sections = player.audiobook?.sections, let index = sections.firstIndex(where: { $0.number == player.section }) {
             chapter = ChapterMatch.chapter(section: sections[index], sectionIndex: index, sectionCount: sections.count, titles: titles)
         }
         if let onNeural {
-            onNeural(chapter)
+            onNeural(chapter, fraction)
             dismiss()
         } else {
+            readerFraction = fraction
             readerChapter = chapter
         }
     }
