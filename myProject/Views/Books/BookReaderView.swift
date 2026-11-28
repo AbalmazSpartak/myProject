@@ -32,6 +32,7 @@ struct BookReaderView: View {
     /// Открыть плеер живого голоса (из «Аудио» или с карточки «Живой голос»), а не озвучку текста
     var opensLive = false
     @State private var didSetUpListening = false
+    @State private var livePlayer = LiveAudioPlayer.shared
     @State private var didAutoListen = false
     /// Экран слушания поверх читалки; таймер сна
     @State private var isShowingPlayer = false
@@ -286,6 +287,8 @@ struct BookReaderView: View {
         .onDisappear {
             sleepTask?.cancel()
             speech.stop()
+            // Вышли из книги — диктор тоже замолкает, как и нейроголос: звука, которым нечем управлять, не остаётся
+            if livePlayer.isCurrent(book.id) { livePlayer.pause() }
         }
         .onChange(of: speechSpeed) { _, _ in speech.speedChanged() }
         // Голос сменился сам (Kokoro не успевает) — коротко говорим об этом
@@ -381,7 +384,7 @@ struct BookReaderView: View {
             if !isShowingPlayer, !chapters.isEmpty {
                 VStack(spacing: 0) {
                     // Озвучка идёт — мини-плеер над нижней панелью: пауза, прогресс главы, скорость
-                    if speech.isPlaying || speech.isPreparing || speech.paragraph != nil {
+                    if showsMiniPlayer {
                         miniPlayer
                             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { if $0 > 0 { miniPlayerHeight = $0 } }
                             .transition(.move(edge: .bottom).combined(with: .opacity))
@@ -533,19 +536,19 @@ struct BookReaderView: View {
                     .contentShape(Rectangle())
             }
             .accessibilityLabel("Книги")
-            Button(action: toggleReading) {
-                if speech.isPreparing {
-                    // Нейросетевой голос готовит фразу — нажатие ставит на паузу, как обычно
+            Button(action: toggleListening) {
+                if listeningIsLoading {
+                    // Голос готовит фразу или грузится запись — нажатие ставит на паузу, как обычно
                     ProgressView()
                         .tint(style.text)
                         .frame(width: 26, height: 26)
                 } else {
-                    Image(systemName: speech.isPlaying ? "pause.circle.fill" : "play.circle.fill")
+                    Image(systemName: listeningIsPlaying ? "pause.circle.fill" : "play.circle.fill")
                         .scaledFont(size: 24)
                         .foregroundColor(style.text)
                 }
             }
-            .accessibilityLabel(speech.isPlaying ? "Пауза" : "Читать вслух")
+            .accessibilityLabel(listeningIsPlaying ? "Пауза" : "Слушать")
             Spacer()
             Button { isShowingAppearance = true } label: {
                 Image(systemName: "textformat.size")
@@ -903,6 +906,27 @@ struct BookReaderView: View {
         }
     }
 
+    // MARK: - Какой голос сейчас: нейроголос или диктор
+
+    /// Слушают диктора (запись LibriVox этой книги) — кнопка в шапке и мини-плеер управляют им, а не нейроголосом
+    private var isLiveVoice: Bool { playerVoice == .live && livePlayer.isCurrent(book.id) }
+    private var listeningIsPlaying: Bool { isLiveVoice ? livePlayer.isPlaying : speech.isPlaying }
+    private var listeningIsLoading: Bool { isLiveVoice ? livePlayer.isLoading : speech.isPreparing }
+    /// Мини-плеер: диктор выбран — всегда (пауза и продолжение под рукой); нейроголос — пока он читает или на паузе
+    private var showsMiniPlayer: Bool {
+        isLiveVoice || speech.isPlaying || speech.isPreparing || speech.paragraph != nil
+    }
+    private var miniSpeed: Double { isLiveVoice ? Double(livePlayer.speed) : speechSpeed }
+
+    private func toggleListening() {
+        if isLiveVoice {
+            if !livePlayer.isPlaying { speech.pause() }
+            livePlayer.togglePlay()
+        } else {
+            toggleReading()
+        }
+    }
+
     /// ▶️ — с абзаца вверху экрана; ⏸ — пауза; снова ▶️ — с того же слова
     private func toggleReading() {
         if speech.isPlaying {
@@ -975,14 +999,16 @@ struct BookReaderView: View {
     /// Мини-плеер по холсту: кнопка паузы, полоса прогресса главы с подписью, скорость. Нажатие на полосу — полный плеер
     private var miniPlayer: some View {
         let count = max(chapter?.paragraphs.count ?? 1, 1)
-        let fraction = min(Double(speech.paragraph ?? 0) / Double(count), 1)
+        let fraction = isLiveVoice
+            ? (livePlayer.duration > 0 ? min(livePlayer.time / livePlayer.duration, 1) : 0)
+            : min(Double(speech.paragraph ?? 0) / Double(count), 1)
         return HStack(spacing: 12) {
-            Button(action: toggleReading) {
+            Button(action: toggleListening) {
                 Group {
-                    if speech.isPreparing {
+                    if listeningIsLoading {
                         ProgressView().tint(Color.brandOnButton)
                     } else {
-                        Image(systemName: speech.isPlaying ? "pause.fill" : "play.fill")
+                        Image(systemName: listeningIsPlaying ? "pause.fill" : "play.fill")
                             .scaledFont(size: 18)
                             .foregroundStyle(AppDesign.isSketch ? NewStyle.onYellow : Color.brandOnButton)
                     }
@@ -992,7 +1018,7 @@ struct BookReaderView: View {
                 .overlay { if AppDesign.isSketch { Circle().stroke(NewStyle.outline, style: NewStyle.stroke) } }
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(speech.isPlaying ? "Пауза" : "Читать вслух")
+            .accessibilityLabel(listeningIsPlaying ? "Пауза" : "Слушать")
             Button { isShowingPlayer = true } label: {
                 VStack(alignment: .leading, spacing: 5) {
                     if AppDesign.isSketch {
@@ -1001,7 +1027,7 @@ struct BookReaderView: View {
                         ProgressView(value: fraction)
                             .tint(Color.brandButton)
                     }
-                    Text("Озвучка · \(chapterHeadline)")
+                    Text(isLiveVoice ? "Живой голос · \(livePlayer.currentSection?.title ?? chapterHeadline)" : "Озвучка · \(chapterHeadline)")
                         .scaledFont(size: 11)
                         .foregroundStyle(Color.brandMuted)
                         .lineLimit(1)
@@ -1010,7 +1036,7 @@ struct BookReaderView: View {
             }
             .buttonStyle(.plain)
             .accessibilityHint("Открыть плеер")
-            Text(speechSpeed == 1 ? "1×" : "\(speechSpeed.formatted(.number.locale(Locale(identifier: "ru_RU"))))×")
+            Text(miniSpeed == 1 ? "1×" : "\(miniSpeed.formatted(.number.locale(Locale(identifier: "ru_RU"))))×")
                 .scaledFont(size: 13, weight: .semibold)
                 .foregroundStyle(Color.brandOnSoft)
         }
