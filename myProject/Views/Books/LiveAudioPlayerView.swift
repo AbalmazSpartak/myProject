@@ -293,7 +293,7 @@ struct LiveAudioPlayerView: View {
     private var highlightNote: some View {
         let section = player.section
         let note: String? = if LiveTranscriber.shared.isWorking(book: book.id, section: section) {
-            "Готовлю подсветку текста — один раз для этой главы…"
+            "Готовлю подсветку текста — один раз для этой главы… \(Int(LiveTranscriber.shared.progress * 100))%"
         } else if let reason = LiveTranscriber.shared.unavailable {
             reason
         } else if let section, !LiveAudioStore.isDownloaded(book: book.id, section: section) {

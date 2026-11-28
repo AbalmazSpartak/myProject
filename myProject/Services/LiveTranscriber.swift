@@ -14,6 +14,8 @@ final class LiveTranscriber {
     private(set) var working: (book: UUID, section: Int)?
     /// Растёт после каждой готовой разметки — читалка перечитывает её
     private(set) var finished = 0
+    /// Сколько главы уже распознано (0…1) — для подписи в плеере
+    private(set) var progress = 0.0
     /// Почему подсветки не будет (нет разрешения, нет распознавания на устройстве)
     private(set) var unavailable: String?
 
@@ -40,6 +42,7 @@ final class LiveTranscriber {
             let (book, section) = queue.removeFirst()
             guard let audiobook = LiveAudioStore.audiobook(book: book.id) else { continue }
             working = (book.id, section.number)
+            progress = 0
             defer { working = nil }
             guard await Self.authorized() else {
                 unavailable = "Подсветка текста под живой голос — нужно разрешение «Распознавание речи» в настройках iPhone."
@@ -51,7 +54,9 @@ final class LiveTranscriber {
             let titles = book.chapters.enumerated().map { $1.title.isEmpty ? "Глава \($0 + 1)" : $1.title }
             let sections = audiobook.sections
             let began = Date()
-            guard let heard = await Self.recognize(file) else {
+            guard let heard = await Self.recognize(file, progress: { value in
+                Task { @MainActor in LiveTranscriber.shared.progress = value }
+            }) else {
                 unavailable = "Подсветка текста под живой голос недоступна: на этом iPhone нет распознавания английской речи без интернета."
                 queue.removeAll()
                 return
@@ -82,7 +87,7 @@ final class LiveTranscriber {
     }
 
     /// Слова записи со временем; кусками по минуте (длинный звук целиком распознаётся хуже). nil — нет распознавания на устройстве
-    nonisolated private static func recognize(_ url: URL) async -> [LiveAlignment.Heard]? {
+    nonisolated private static func recognize(_ url: URL, progress: @escaping @Sendable (Double) -> Void) async -> [LiveAlignment.Heard]? {
         guard let recognizer = SFSpeechRecognizer(locale: Locale(identifier: "en-US")), recognizer.supportsOnDeviceRecognition,
               let file = try? AVAudioFile(forReading: url) else { return nil }
         let rate = file.processingFormat.sampleRate
@@ -107,6 +112,7 @@ final class LiveTranscriber {
             }
             words += segments.map { LiveAlignment.Heard(word: $0.word, time: offset + $0.time) }
             start += length
+            progress(min(start / max(total, 1), 1))
         }
         return words
     }
@@ -144,10 +150,17 @@ nonisolated private final class PhraseCollector: NSObject, SFSpeechRecognitionTa
     var task: SFSpeechRecognitionTask?
     private var keepAlive: PhraseCollector?
 
+    /// Кусок не распознался за 2 минуты — завершаем с тем, что есть, обработка идёт дальше
+    private static let timeout: TimeInterval = 120
+
     init(done: @escaping ([(word: String, time: Double)]) -> Void) {
         self.done = done
         super.init()
         keepAlive = self
+        DispatchQueue.global().asyncAfter(deadline: .now() + Self.timeout) { [weak self] in
+            self?.task?.cancel()
+            self?.finish()
+        }
     }
 
     func speechRecognitionTask(_ task: SFSpeechRecognitionTask, didFinishRecognition result: SFSpeechRecognitionResult) {
@@ -157,6 +170,10 @@ nonisolated private final class PhraseCollector: NSObject, SFSpeechRecognitionTa
     }
 
     func speechRecognitionTask(_ task: SFSpeechRecognitionTask, didFinishSuccessfully successfully: Bool) {
+        finish()
+    }
+
+    private func finish() {
         lock.lock()
         guard !isDone else { lock.unlock(); return }
         isDone = true
