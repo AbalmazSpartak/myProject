@@ -30,6 +30,9 @@ struct LiveAudioCard: View {
                 }
             } else if !found.isEmpty {
                 card { offerContent }
+            } else {
+                // Пустое место нулевой высоты: у совсем пустой карточки SwiftUI не запускает .task — запись не находилась никогда
+                Color.clear.frame(height: 0)
             }
         }
         .navigationDestination(isPresented: $isListening) {

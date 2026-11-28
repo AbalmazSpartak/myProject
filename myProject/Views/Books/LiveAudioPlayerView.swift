@@ -302,11 +302,26 @@ struct LiveAudioPlayerView: View {
             nil
         }
         if let note {
-            Text(note)
-                .scaledFont(size: 13)
-                .foregroundStyle(Color.brandMuted)
-                .multilineTextAlignment(.center)
-                .padding(.top, -10)
+            VStack(spacing: 6) {
+                Text(note)
+                    .scaledFont(size: 13)
+                    .foregroundStyle(Color.brandMuted)
+                    .multilineTextAlignment(.center)
+                // Глава не скачана — скачать запись прямо отсюда (подсветка готовится для скачанных)
+                if let job = downloader.job, job.book == book.id {
+                    Text("Скачиваю: \(job.done) из \(job.total) глав…")
+                        .scaledFont(size: 13)
+                        .foregroundStyle(Color.brandMuted)
+                } else if let section, !LiveAudioStore.isDownloaded(book: book.id, section: section) {
+                    Button { downloader.start(book: book.id) } label: {
+                        Label("Скачать главы", systemImage: "arrow.down.circle")
+                            .scaledFont(size: 14, weight: .semibold)
+                            .foregroundStyle(Color.brandTint)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(.top, -10)
         }
     }
 

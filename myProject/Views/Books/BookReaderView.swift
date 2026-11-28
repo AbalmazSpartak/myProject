@@ -32,6 +32,7 @@ struct BookReaderView: View {
     @State private var didSetUpListening = false
     @State private var livePlayer = LiveAudioPlayer.shared
     @State private var transcriber = LiveTranscriber.shared
+    @State private var liveDownloader = LiveAudioDownloader.shared
     /// Разметка главы записи, которую сейчас слушают: когда чтец произносит каждое слово текста
     @State private var liveMarks: [LiveAlignment.Mark] = []
     /// Экран слушания поверх читалки; таймер сна
@@ -286,6 +287,8 @@ struct BookReaderView: View {
         .onChange(of: livePlayer.time) { _, time in followRecording(at: time) }
         .onChange(of: livePlayer.section) { _, _ in loadLiveMarks() }
         .onChange(of: transcriber.finished) { _, _ in loadLiveMarks() }
+        // Глава докачалась, пока её слушают, — готовим подсветку
+        .onChange(of: liveDownloader.job?.done) { _, _ in loadLiveMarks() }
         .onChange(of: playerVoice) { _, voice in
             if voice == .live { loadLiveMarks() } else { liveMarks = [] }
         }
