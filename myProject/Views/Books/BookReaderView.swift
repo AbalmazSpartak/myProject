@@ -25,6 +25,8 @@ struct BookReaderView: View {
     var listensOnOpen = false
     /// «Слушать с этой главы»: книга открывается с начала этой главы (номер с нуля)
     var listenFromChapter: Int?
+    /// listensOnOpen: сразу читать вслух; false — только открыть плеер (перешли сюда выбором голоса — сам не включается)
+    var autoplaysOnOpen = true
     @State private var didAutoListen = false
     /// Экран слушания поверх читалки; таймер сна
     @State private var isShowingPlayer = false
@@ -332,7 +334,7 @@ struct BookReaderView: View {
         }
         .animation(.easeInOut(duration: 0.25), value: isShowingPlayer)
         .navigationDestination(isPresented: $isListeningLive) {
-            LiveAudioPlayerView(book: book, startSection: liveSection, onNeural: resumeNeural)
+            LiveAudioPlayerView(book: book, startSection: liveSection, autoplay: false, onNeural: resumeNeural)
                 .toolbar(.visible, for: .navigationBar)
         }
         .lxDialog("Сменить чтеца?", isPresented: Binding(get: { pendingLiveRecording != nil }, set: { if !$0 { pendingLiveRecording = nil } }),
@@ -835,7 +837,7 @@ struct BookReaderView: View {
             speech.start(from: 0)
         } else if listensOnOpen, !didAutoListen {
             didAutoListen = true
-            speech.start(from: startParagraph)
+            if autoplaysOnOpen { speech.start(from: startParagraph) }
         }
     }
 
@@ -991,8 +993,8 @@ struct BookReaderView: View {
     /// Другой нейроголос: читаем дальше с того же слова уже им
     private func switchNeuralVoice(_ choice: String) {
         NeuralVoice.shared.setBookChoice(language, choice)
-        guard speech.isPlaying, let paragraph = speech.paragraph else { return }
-        speech.start(from: paragraph, offset: speech.word?.location ?? 0)
+        // Новый голос сам не включается: пауза на том же слове, ▶️ — дальше новым голосом
+        speech.voiceChanged()
     }
 
     /// Живой голос LibriVox: нейроголос — на паузу, плеер записи — с той же главы
@@ -1019,16 +1021,11 @@ struct BookReaderView: View {
         isListeningLive = true
     }
 
-    /// Вернулись из живого голоса нейроголосом: глава — та, что играла в записи, читаем с её начала
+    /// Вернулись из живого голоса нейроголосом: глава — та, что играла в записи. Сам голос не включается — ▶️ в плеере
     private func resumeNeural(_ chapter: Int) {
         isShowingPlayer = true
         if chapter != chapterIndex, chapters.indices.contains(chapter) {
             go(to: chapter)
-            continuesReading = true
-        } else if speech.paragraph != nil {
-            speech.resume()
-        } else {
-            toggleReading()
         }
     }
 

@@ -349,6 +349,13 @@ final class ReaderSpeech: NSObject {
         speak(paragraph, from: from)
     }
 
+    /// Сменили голос: пауза на этом же слове, готовый звук старого голоса выбрасывается — ▶️ продолжит уже новым.
+    /// Сам новый голос не включается
+    func voiceChanged() {
+        pause()
+        if neuralPaused { stopNeural() }
+    }
+
     func resume() {
         guard !isPlaying, let paragraph else { return }
         LiveAudioPlayer.shared.pause()

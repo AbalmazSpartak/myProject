@@ -45,11 +45,21 @@ final class LiveAudioPlayer {
 
     func isCurrent(_ book: UUID) -> Bool { bookID == book }
 
-    /// Открыть книгу: с места, где остановились, или с главы section (переключились с нейроголоса — сразу играть).
-    /// Уже открытую не перезагружаем
-    func open(book: UUID, title: String, cover: Data?, section: Int? = nil) {
+    /// Открыть книгу: с места, где остановились, или с главы section. autoplay — сразу играть;
+    /// после выбора голоса (переключились с нейроголоса, другой чтец) — нет, только встать на главу. Уже открытую не перезагружаем
+    func open(book: UUID, title: String, cover: Data?, section: Int? = nil, autoplay: Bool = true) {
         if bookID == book {
-            if let section, section != self.section { play(section: section) } else if section != nil { resume() }
+            guard let section else { return }
+            if section != self.section {
+                if autoplay {
+                    play(section: section)
+                } else if let target = audiobook?.sections.first(where: { $0.number == section }) {
+                    pause()
+                    load(target, at: 0, autoplay: false)
+                }
+            } else if autoplay {
+                resume()
+            }
             return
         }
         guard let audiobook = LiveAudioStore.audiobook(book: book), let first = audiobook.sections.first else { return }
@@ -62,7 +72,7 @@ final class LiveAudioPlayer {
         let wanted = section.flatMap { number in audiobook.sections.first { $0.number == number } }
         let start = wanted ?? saved.flatMap { position in audiobook.sections.first { $0.number == position.section } } ?? first
         let time = wanted == nil && saved?.section == start.number ? saved?.time ?? 0 : 0
-        load(start, at: time, autoplay: section != nil)
+        load(start, at: time, autoplay: section != nil && autoplay)
     }
 
     /// Другой чтец: прежняя запись и её скачанные главы удаляются, новая играет онлайн

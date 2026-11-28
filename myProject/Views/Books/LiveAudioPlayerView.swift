@@ -5,6 +5,8 @@ struct LiveAudioPlayerView: View {
     let book: Book
     /// С какой главы записи начать (переключились с нейроголоса); nil — где остановились
     var startSection: Int? = nil
+    /// Сразу играть с startSection; после выбора голоса — нет, запись ждёт ▶️
+    var autoplay = true
     /// Открыт из читалки: «Нейроголос» возвращает туда, с этой главы текста
     var onNeural: ((Int) -> Void)? = nil
 
@@ -85,10 +87,10 @@ struct LiveAudioPlayerView: View {
         .onAppear {
             // «Недавние» в «Аудио» — по последнему открытию, живой голос тоже считается
             book.lastOpenedAt = Date()
-            player.open(book: book.id, title: book.title, cover: book.coverData, section: startSection)
+            player.open(book: book.id, title: book.title, cover: book.coverData, section: startSection, autoplay: autoplay)
         }
         .navigationDestination(item: $readerChapter) { chapter in
-            BookReaderView(book: book, listensOnOpen: true, listenFromChapter: chapter)
+            BookReaderView(book: book, listensOnOpen: true, listenFromChapter: chapter, autoplaysOnOpen: false)
                 .toolbar(.hidden, for: .navigationBar)
         }
         .lxDialog("Сменить чтеца?", isPresented: Binding(get: { pendingRecording != nil }, set: { if !$0 { pendingRecording = nil } }),
@@ -132,7 +134,8 @@ struct LiveAudioPlayerView: View {
         let count = player.audiobook?.sections.count ?? 1
         guard (try? player.replaceRecording(book: book.id, with: audiobook)) != nil else { return }
         let section = ChapterMatch.section(chapterTitle: title, chapterIndex: index, chapterCount: count, sections: audiobook.sections)
-        player.open(book: book.id, title: book.title, cover: book.coverData, section: section)
+        // Другой чтец выбран — сам не включается
+        player.open(book: book.id, title: book.title, cover: book.coverData, section: section, autoplay: false)
     }
 
     private var subtitle: String {
