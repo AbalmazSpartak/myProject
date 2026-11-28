@@ -39,6 +39,30 @@ enum WordTranslator {
         return (shown(looksBroken(retried) && !looksBroken(translated) ? translated : retried), true)
     }
 
+    /// Настоящая причина, почему перевод не вышел — вместо одного общего «недоступен»
+    static func failureText(_ error: Error) -> String {
+        if error is CancellationError {
+            return "Перевод прервали: окно загрузки языка закрыто или экран сменился. Нажмите кнопку ещё раз."
+        }
+        switch error {
+        case TranslationError.unsupportedLanguagePairing, TranslationError.unsupportedSourceLanguage, TranslationError.unsupportedTargetLanguage:
+            return "iPhone не поддерживает перевод с английского на русский на этой версии iOS."
+        case TranslationError.nothingToTranslate:
+            return "Нечего переводить: впишите слово."
+        case TranslationError.unableToIdentifyLanguage:
+            return "Не удалось понять, на каком языке слово."
+        case TranslationError.internalError:
+            return "Ошибка переводчика iOS. Проверьте в Настройках → Приложения → Перевод, что русский язык скачан, и повторите."
+        default:
+            if #available(iOS 26.0, *) {
+                if case TranslationError.notInstalled = error {
+                    return "Русский язык для перевода не скачан: Настройки → Приложения → Перевод → Языки для работы офлайн."
+                }
+            }
+            return "Переводчик не ответил (\((error as NSError).domain) \((error as NSError).code)). Проверьте, скачан ли русский язык в Настройках → Приложения → Перевод."
+        }
+    }
+
     // MARK: - Очистка
 
     /// Скобки по краям — часть перевода: «(сплавной) плот», а не «сплавной) плот»

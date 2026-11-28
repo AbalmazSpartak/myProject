@@ -313,7 +313,7 @@ struct AddWordView: View {
                     : "Перевод под вопросом — проверьте."
             }
         } catch {
-            translationNote = "Переводчик недоступен — проверьте, скачан ли русский язык в настройках iPhone «Перевод»."
+            translationNote = WordTranslator.failureText(error)
         }
     }
 }
