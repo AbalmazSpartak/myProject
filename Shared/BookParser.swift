@@ -377,6 +377,9 @@ nonisolated enum BookParser {
             if heading || (!usesHeadings && current.paragraphs.count >= partSize) {
                 if !current.paragraphs.isEmpty { chapters.append(current) }
                 current = BookChapter(title: heading ? paragraph : "", paragraphs: heading ? [] : [paragraph])
+            } else if usesHeadings, !current.title.isEmpty, current.paragraphs.isEmpty, let subtitle = subtitle(paragraph) {
+                // «Глава вторая» + «ВЕЛИКОЛЕПНЫЙ МАЛЯР» → «Глава вторая. Великолепный маляр»
+                current.title += ". " + subtitle
             } else {
                 current.paragraphs.append(paragraph)
             }
@@ -388,9 +391,20 @@ nonisolated enum BookParser {
         return ParsedBook(title: title, author: "", cover: nil, chapters: chapters)
     }
 
-    private static func isHeading(_ paragraph: String) -> Bool {
+    static func isHeading(_ paragraph: String) -> Bool {
         paragraph.count < 80
             && paragraph.range(of: "^(chapter|book|part|section|глава|часть)\\b", options: [.regularExpression, .caseInsensitive]) != nil
+    }
+
+    /// Подзаголовок главы — короткая строка заглавными буквами сразу после «Глава …»: «ВЕЛИКОЛЕПНЫЙ МАЛЯР» → «Великолепный маляр».
+    /// nil — обычный абзац (строчные буквы, длинный, кончается точкой) или римский номер («IV»)
+    static func subtitle(_ paragraph: String) -> String? {
+        let text = paragraph.trimmingCharacters(in: .whitespacesAndNewlines)
+        let letters = text.filter(\.isLetter)
+        guard text.count <= 60, letters.count >= 4, letters.allSatisfy(\.isUppercase), !isHeading(text),
+              !letters.allSatisfy({ "IVXLCDM".contains($0) }), let last = text.last, !".!?…,;:".contains(last) else { return nil }
+        let lower = text.lowercased()
+        return lower.prefix(1).uppercased() + lower.dropFirst()
     }
 
     /// Не UTF-8: русский текст обычно в windows-1251, английский — в windows-1252. Обе кодировки читают любые байты,

@@ -112,6 +112,53 @@ let rightColumn = ["When spring finally arrived, it came all at once.", "The sno
 let mixed = PDFBook.paragraphs(from: [longColumn + "\n" + rightColumn])
 expectEqual(mixed.count, longParagraphs.count + 1, "строки правой колонки после длинной левой склеены в один абзац")
 
+// Колонтитул вверху каждой страницы (и с номером страницы внизу) убирается; строка с одной страницы остаётся
+let headerPages = (1...6).map { ["Джордж Оруэлл: «Скотный двор»", "Текст страницы \($0) про ферму.", "\($0) Скотный двор"] }
+    + [["Особая строка", "Текст последней страницы."]]
+let noHeaders = PDFBook.withoutRunningLines(headerPages)
+expect(noHeaders.allSatisfy { !$0.contains("Джордж Оруэлл: «Скотный двор»") }, "колонтитул сверху убран со всех страниц")
+expect(noHeaders.allSatisfy { !$0.contains { $0.hasSuffix("Скотный двор") } }, "колонтитул снизу с номером страницы убран")
+expectEqual(noHeaders[0], ["Текст страницы 1 про ферму."], "текст страницы остался")
+expectEqual(noHeaders[6].first ?? "", "Особая строка", "строка с одной страницы — не колонтитул")
+
+// Оглавление PDF: главы внутри папки, несколько пунктов на одной странице, глава с середины страницы
+let outline = [
+    PDFBook.OutlineItem(title: "Обложка", page: 0),
+    PDFBook.OutlineItem(title: "Джордж Оруэлл", page: 1),
+    PDFBook.OutlineItem(title: "Скотный двор", page: 1, children: [
+        PDFBook.OutlineItem(title: "Глава I", page: 1),
+        PDFBook.OutlineItem(title: "Глава II", page: 2),
+    ]),
+]
+let outlinePages = [
+    "Джордж Оруэлл\nСкотный двор\nПеревод с английского.",
+    "Джордж Оруэлл\nСкотный двор\nГлава I\nМистер Джонс закрыл курятник.",
+    "Вся ферма погрузилась в сон.\nГлава II\nЧерез три дня майор умер.",
+]
+let outlineBook = PDFBook.outlineChapters(outline, pageTexts: outlinePages)
+expectEqual(outlineBook.map(\.title), ["Обложка", "Глава I", "Глава II"], "главы из папки оглавления, пустые пункты пропущены")
+expect(outlineBook.count == 3 && outlineBook[1].paragraphs.joined(separator: " ").contains("погрузилась в сон"),
+       "конец главы на странице следующей остаётся в своей главе")
+expectEqual(outlineBook.last?.paragraphs.first ?? "", "Через три дня майор умер.", "глава начинается после строки с названием")
+
+// «Глава VII» после длинной строки (абзац не кончился по длине) — всё равно отдельный абзац
+let gluedPage = ["так легко остановить. Помните, товарищи, что мы не можем медлить, мы должны беречь каждый",
+                 "день! Вперед, товарищи! Да здравствует мельница! Да здравствует скотский хутор!",
+                 "Глава VII",
+                 "Зима была жестокой. Штормовые ветра следовали за дождем и снегом, а затем ударили морозы,",
+                 "и так продолжалось всю зиму."].joined(separator: "\n")
+expect(PDFBook.paragraphs(from: [gluedPage]).contains("Глава VII"), "строка «Глава VII» не приклеивается к прошлому абзацу")
+
+// Подзаголовок главы большими буквами — часть названия
+expectEqual(BookParser.subtitle("ВЕЛИКОЛЕПНЫЙ МАЛЯР"), "Великолепный маляр", "подзаголовок заглавными → название")
+expect(BookParser.subtitle("IV") == nil, "римский номер — не подзаголовок")
+expect(BookParser.subtitle("Обычный абзац текста.") == nil, "обычный абзац — не подзаголовок")
+do {
+    let book = try BookParser.parseText(Data("Глава первая\n\nТекст первой главы.\n\nГлава вторая\n\nВЕЛИКОЛЕПНЫЙ МАЛЯР\n\nНаступила суббота.".utf8), title: "Том")
+    expectEqual(book.chapters.map(\.title), ["Глава первая", "Глава вторая. Великолепный маляр"], "«Глава вторая» + подзаголовок в названии")
+    expectEqual(book.chapters.last?.paragraphs ?? [], ["Наступила суббота."], "подзаголовок не остаётся абзацем")
+} catch { failures.append("parseText с подзаголовком упал: \(error)") }
+
 // MARK: - Текст и FB2: разбор книги
 
 let headed = """
