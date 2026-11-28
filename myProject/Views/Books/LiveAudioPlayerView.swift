@@ -296,6 +296,8 @@ struct LiveAudioPlayerView: View {
             "Готовлю подсветку текста — один раз для этой главы… \(Int(LiveTranscriber.shared.progress * 100))%"
         } else if let reason = LiveTranscriber.shared.unavailable {
             reason
+        } else if LiveTranscriber.shared.hasFailed(book: book.id, section: section) {
+            "Не получилось подготовить подсветку для этой главы."
         } else if let section, !LiveAudioStore.isDownloaded(book: book.id, section: section) {
             "Подсветка текста — для скачанных глав"
         } else {
