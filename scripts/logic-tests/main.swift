@@ -160,11 +160,19 @@ let oneSection = """
 """
 do {
     let book = try BookParser.parseFB2(Data(oneSection.utf8), fallbackTitle: "Том")
-    expectEqual(book.chapters.map(\.title), ["Глава 1", "Глава первая. Том играет", "Глава вторая. Том знакомится с Бекки"],
+    expectEqual(book.chapters.map(\.title), ["Вступление", "Глава первая. Том играет", "Глава вторая. Том знакомится с Бекки"],
                 "FB2 одним разделом делится по «Глава …», имя «Бекки» с большой")
     expectEqual(book.chapters.last?.paragraphs ?? [], ["Наступила суббота. Бекки пришла, и Том тоже."], "подзаголовок не остаётся абзацем")
     expectEqual(book.format, "FB2", "формат FB2")
 } catch { failures.append("FB2 одним разделом упал: \(error)") }
+// Нумерация: составные номера «двадцать первая», вступление без номера, название без «Глава …»
+expectEqual(ParallelText.chapterNumber("Глава двадцать первая. Красноречие"), 21, "«двадцать первая» — 21")
+expectEqual(ParallelText.chapterNumber("Глава тридцать пятая"), 35, "«тридцать пятая» — 35")
+expectEqual(ParallelText.chapterNumber("Глава двадцатая"), 20, "«двадцатая» — 20")
+let tomTitles = ["Вступление", "Глава первая. Том играет", "Глава двадцать первая. Красноречие — и позолоченный купол учителя"]
+let tomNumbers = ChapterNumbering(titles: tomTitles)
+expectEqual(tomTitles.indices.map { tomNumbers.listTitle(for: $0, title: tomTitles[$0]) },
+            ["Вступление", "1. Том играет", "2. Красноречие — и позолоченный купол учителя"], "оглавление: вступление без номера, главы одним видом")
 expectEqual(BookParser.subtitle("“ВЫХОДИТЕ! НАШЛИСЬ!”"), "“Выходите! Нашлись!”", "заглавная после кавычки и в каждом предложении")
 
 // Подзаголовок главы большими буквами — часть названия

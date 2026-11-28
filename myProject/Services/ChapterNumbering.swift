@@ -28,7 +28,7 @@ struct ChapterNumbering {
     /// Остался один номер без названия — nil
     static func cleanTitle(_ title: String) -> String? {
         let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard let regex = try? NSRegularExpression(pattern: #"^(?:chapter|глава)\s+[\p{L}\d]+\s*[.:—–\-]*\s*"#, options: .caseInsensitive),
+        guard let regex = try? NSRegularExpression(pattern: #"^(?:chapter|глава)\s+(?:(?:двадцать|тридцать|сорок|пятьдесят|шестьдесят|семьдесят|восемьдесят|девяносто)\s+)?[\p{L}\d]+\s*[.:—–\-]*\s*"#, options: .caseInsensitive),
               let match = regex.firstMatch(in: trimmed, range: NSRange(trimmed.startIndex..., in: trimmed)),
               let range = Range(match.range, in: trimmed) else { return trimmed.isEmpty ? nil : trimmed }
         let rest = String(trimmed[range.upperBound...]).trimmingCharacters(in: .whitespacesAndNewlines)

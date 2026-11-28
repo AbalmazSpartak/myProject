@@ -181,7 +181,13 @@ nonisolated enum ParallelText {
         "первая": 1, "вторая": 2, "третья": 3, "четвертая": 4, "четвёртая": 4, "пятая": 5, "шестая": 6, "седьмая": 7,
         "восьмая": 8, "девятая": 9, "десятая": 10, "одиннадцатая": 11, "двенадцатая": 12, "тринадцатая": 13,
         "четырнадцатая": 14, "пятнадцатая": 15, "шестнадцатая": 16, "семнадцатая": 17, "восемнадцатая": 18,
-        "девятнадцатая": 19, "двадцатая": 20,
+        "девятнадцатая": 19, "двадцатая": 20, "тридцатая": 30, "сороковая": 40, "пятидесятая": 50, "шестидесятая": 60,
+        "семидесятая": 70, "восьмидесятая": 80, "девяностая": 90, "сотая": 100,
+    ]
+    /// Десятки в составном номере: «двадцать первая», «тридцать пятая»
+    private static let russianTens = [
+        "двадцать": 20, "тридцать": 30, "сорок": 40, "пятьдесят": 50, "шестьдесят": 60, "семьдесят": 70,
+        "восемьдесят": 80, "девяносто": 90,
     ]
 
     /// «CHAPTER IV. …», «Chapter 4», «Глава 4», «ГЛАВА ЧЕТВЁРТАЯ», «IV. Билль…», «IV» — номер главы
@@ -200,10 +206,16 @@ nonisolated enum ParallelText {
             if let number = Int(token) { return number }
             if let number = romanNumber(token) { return number }
         }
-        if let regex = try? NSRegularExpression(pattern: "^глава\\s+(\\p{L}+)", options: .caseInsensitive),
+        if let regex = try? NSRegularExpression(pattern: "^глава\\s+(\\p{L}+)(?:\\s+(\\p{L}+))?", options: .caseInsensitive),
            let match = regex.firstMatch(in: line, range: NSRange(line.startIndex..., in: line)),
            let range = Range(match.range(at: 1), in: line) {
-            return russianOrdinals[line[range].lowercased()]
+            let first = line[range].lowercased()
+            // «Глава двадцать первая» — десятки + единицы
+            if let tens = russianTens[first], let unitRange = Range(match.range(at: 2), in: line),
+               let unit = russianOrdinals[line[unitRange].lowercased()], unit < 10 {
+                return tens + unit
+            }
+            return russianOrdinals[first]
         }
         return nil
     }

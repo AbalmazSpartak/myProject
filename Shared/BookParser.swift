@@ -352,9 +352,10 @@ nonisolated enum BookParser {
         let parser = XMLParser(data: data)
         parser.delegate = reader
         guard parser.parse() || !reader.chapters.isEmpty else { throw ParseError.unreadable }
-        let chapters = splitByHeadings(reader.chapters.enumerated().map { index, chapter in
-            BookChapter(title: chapter.title.isEmpty ? "Глава \(index + 1)" : chapter.title, paragraphs: chapter.paragraphs)
-        })
+        let chapters = splitByHeadings(reader.chapters.map { BookChapter(title: $0.title, paragraphs: $0.paragraphs) })
+            .enumerated().map { index, chapter in
+                BookChapter(title: chapter.title.isEmpty ? "Глава \(index + 1)" : chapter.title, paragraphs: chapter.paragraphs)
+            }
         guard !chapters.isEmpty else { throw ParseError.empty }
         let cover = reader.coverID.flatMap { reader.binaries[$0] }.flatMap { Data(base64Encoded: $0, options: .ignoreUnknownCharacters) }
         return ParsedBook(title: reader.title.isEmpty ? fallbackTitle : reader.title, author: reader.author, cover: cover, chapters: chapters, format: "FB2")
@@ -390,7 +391,7 @@ nonisolated enum BookParser {
         }
         if !current.paragraphs.isEmpty { chapters.append(current) }
         for index in chapters.indices where chapters[index].title.isEmpty {
-            chapters[index].title = "Часть \(index + 1)"
+            chapters[index].title = usesHeadings ? "Вступление" : "Часть \(index + 1)"
         }
         return ParsedBook(title: title, author: "", cover: nil, chapters: chapters, format: "TXT")
     }
@@ -402,7 +403,8 @@ nonisolated enum BookParser {
         return chapters.flatMap { chapter -> [BookChapter] in
             guard chapter.paragraphs.filter(isHeading).count >= 2 else { return [chapter] }
             var result: [BookChapter] = []
-            var current = BookChapter(title: chapter.title, paragraphs: [])
+            // Текст до первой «Главы» без своего названия — «Вступление», а не «Глава 1»: иначе номера глав сдвинутся
+            var current = BookChapter(title: chapter.title.isEmpty ? "Вступление" : chapter.title, paragraphs: [])
             var titledByHeading = false
             for paragraph in chapter.paragraphs {
                 if isHeading(paragraph) {
