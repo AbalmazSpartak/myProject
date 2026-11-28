@@ -30,6 +30,9 @@ struct AddWordView: View {
     /// Последнее добавленное слово — подтверждение, пока вписывают следующее
     @State private var lastAdded: String?
     @State private var wordToOpen: Word?
+    /// Какое поле ввода сейчас в фокусе — к нему прокручиваем форму, чтобы клавиатура его не закрывала
+    private enum Field: Hashable { case english, transcription, russian, example }
+    @FocusState private var focused: Field?
 
     private var canAdd: Bool {
         !english.trimmingCharacters(in: .whitespaces).isEmpty
@@ -44,11 +47,13 @@ struct AddWordView: View {
             } trailing: {
                 EmptyView()
             }
+            ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 10) {
                     HStack(spacing: 10) {
                         LXField(label: "Слово") {
                             TextField("по-английски", text: $english)
+                                .focused($focused, equals: .english)
                                 .scaledFont(size: 20, design: .serif)
                                 .foregroundStyle(Color.brandDark)
                                 .textInputAutocapitalization(.never)
@@ -56,24 +61,28 @@ struct AddWordView: View {
                         }
                         LXField(label: "Транскрипция") {
                             TextField("необязательно", text: $transcription)
+                                .focused($focused, equals: .transcription)
                                 .scaledFont(size: 16)
                                 .foregroundStyle(Color.brandDark)
                                 .textInputAutocapitalization(.never)
                                 .autocorrectionDisabled()
                         }
                     }
+                    .id(Field.english)
                     if !existingMatches.isEmpty { existingMatchesCard }
                     PartOfSpeechChips(code: $partOfSpeech)
                         .padding(.top, 4)
                     HStack(spacing: 10) {
                         LXField(label: "Перевод", hint: "Варианты через запятую") {
                             TextField("Перевод на русский", text: $russian)
+                                .focused($focused, equals: .russian)
                                 .scaledFont(size: 17)
                                 .foregroundStyle(Color.brandDark)
                                 .autocorrectionDisabled()
                         }
                         translateButton
                     }
+                    .id(Field.russian)
                     if let translationNote {
                         Text(translationNote)
                             .scaledFont(size: 13)
@@ -81,10 +90,12 @@ struct AddWordView: View {
                     }
                     LXField(label: "Пример", hint: "Слово в примере выделится само") {
                         TextField("Предложение со словом", text: $example, axis: .vertical)
+                            .focused($focused, equals: .example)
                             .scaledFont(size: 16, design: .serif)
                             .foregroundStyle(Color.brandDark)
                             .lineLimit(1...4)
                     }
+                    .id(Field.example)
                     levelPicker
                         .padding(.top, 4)
                 }
@@ -93,6 +104,16 @@ struct AddWordView: View {
                 .padding(.bottom, 16)
             }
             .scrollDismissesKeyboard(.immediately)
+            // Клавиатура поднимает форму не до конца: поле, куда нажали, прокручиваем на видное место
+            .onChange(of: focused) { _, field in
+                guard let field else { return }
+                let target: Field = field == .transcription ? .english : field
+                Task {
+                    try? await Task.sleep(for: .milliseconds(350))
+                    withAnimation { proxy.scrollTo(target, anchor: .top) }
+                }
+            }
+            }
             VStack(spacing: 8) {
                 if let lastAdded {
                     Label("Добавлено: \(lastAdded)", systemImage: "checkmark.circle")
