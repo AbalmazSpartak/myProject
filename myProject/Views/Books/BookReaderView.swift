@@ -29,6 +29,9 @@ struct BookReaderView: View {
     var listenFromFraction: Double?
     /// listensOnOpen: сразу читать вслух; false — только открыть плеер (перешли сюда выбором голоса — сам не включается)
     var autoplaysOnOpen = true
+    /// Открыть плеер живого голоса (из «Аудио» или с карточки «Живой голос»), а не озвучку текста
+    var opensLive = false
+    @State private var didSetUpListening = false
     @State private var didAutoListen = false
     /// Экран слушания поверх читалки; таймер сна
     @State private var isShowingPlayer = false
@@ -262,6 +265,7 @@ struct BookReaderView: View {
         // Тёмная тема книги — светлые часы и батарея в статус-баре
         .preferredColorScheme(style.colorScheme)
         .readableColumn(PadLayout.readerWidth)
+        .onAppear(perform: setUpListening)
         .task {
             await open()
             speech.onChapterEnd = {
@@ -330,28 +334,36 @@ struct BookReaderView: View {
             action?()
         }) { readerMenu }
         .overlay {
-            if isShowingPlayer, playerVoice == .live {
-                LiveAudioPlayerView(book: book, startSection: liveSection, startFraction: liveFraction, autoplay: false,
-                                    onNeural: resumeNeural, playsOnOpen: livePlaysOnOpen, onClose: closePlayer, onText: showText)
-                    .transition(.move(edge: .bottom))
-                    // Место и автозапуск — только при первом показе после смены голоса: плеер, открытый снова, не перескакивает
-                    .onAppear {
-                        Task { @MainActor in
-                            liveSection = nil
-                            liveFraction = nil
-                            livePlaysOnOpen = false
-                        }
+            // Один слой для обоих плееров: выезжает и уезжает целиком, а смена голоса меняет плеер внутри без анимации —
+            // текст книги под ним не мелькает. Пока книга не загрузилась — просто фон
+            if isShowingPlayer {
+                ZStack {
+                    Color.brandBackground.ignoresSafeArea()
+                    if playerVoice == .live {
+                        LiveAudioPlayerView(book: book, startSection: liveSection, startFraction: liveFraction, autoplay: false,
+                                            onNeural: resumeNeural, playsOnOpen: livePlaysOnOpen, onClose: closePlayer, onText: showText)
+                            .transition(.identity)
+                            // Место и автозапуск — только при первом показе после смены голоса: плеер, открытый снова, не перескакивает
+                            .onAppear {
+                                Task { @MainActor in
+                                    liveSection = nil
+                                    liveFraction = nil
+                                    livePlaysOnOpen = false
+                                }
+                            }
+                    } else if let chapter {
+                        ReaderPlayerView(book: book, chapterTitle: chapter.title,
+                                         chapterLabel: numbering.label(for: chapterIndex, title: chapter.title),
+                                         chapterNumber: chapterIndex + 1, chapterCount: chapters.count,
+                                         paragraphs: chapter.paragraphs, speech: speech, speed: $speechSpeed,
+                                         sleep: sleep, sleepEndsAt: sleepEndsAt, onSleep: setSleep, onToggle: toggleReading,
+                                         onSeek: { speech.start(from: $0) }, onChapter: playerChapter(_:),
+                                         onChapters: { isShowingContents = true }, onClose: closePlayer, onText: showText,
+                                         language: language, onNeuralVoice: switchNeuralVoice, onLiveVoice: switchToLive)
+                            .transition(.identity)
                     }
-            } else if isShowingPlayer, let chapter {
-                ReaderPlayerView(book: book, chapterTitle: chapter.title,
-                                 chapterLabel: numbering.label(for: chapterIndex, title: chapter.title),
-                                 chapterNumber: chapterIndex + 1, chapterCount: chapters.count,
-                                 paragraphs: chapter.paragraphs, speech: speech, speed: $speechSpeed,
-                                 sleep: sleep, sleepEndsAt: sleepEndsAt, onSleep: setSleep, onToggle: toggleReading,
-                                 onSeek: { speech.start(from: $0) }, onChapter: playerChapter(_:),
-                                 onChapters: { isShowingContents = true }, onClose: closePlayer, onText: showText,
-                                 language: language, onNeuralVoice: switchNeuralVoice, onLiveVoice: switchToLive)
-                    .transition(.move(edge: .bottom))
+                }
+                .transition(.move(edge: .bottom))
             }
         }
         .animation(.easeInOut(duration: 0.25), value: isShowingPlayer)
@@ -825,17 +837,21 @@ struct BookReaderView: View {
         startParagraph = position - (chapterStarts.indices.contains(chapterIndex) ? chapterStarts[chapterIndex] : 0)
         book.lastOpenedAt = Date()
         DailyReminder.rememberBook(book.title)
-        if listensOnOpen {
-            // Книгу в прошлый раз слушали живым голосом — его плеер, с места, где остановились
-            if listenFromChapter == nil, autoplaysOnOpen, LiveAudioStore.prefersLive(book: book.id) {
-                playerVoice = .live
-                liveSection = nil
-                liveFraction = nil
-                livePlaysOnOpen = true
-            }
-            closesToBook = true
-            isShowingPlayer = true
+    }
+
+    /// Вошли послушать: плеер — сразу, до загрузки книги (текст не мелькает). Живой голос — если открыли его
+    /// («Аудио», карточка «Живой голос») или книгу в прошлый раз слушали им («Слушать» — с места, где остановились)
+    private func setUpListening() {
+        guard listensOnOpen, !didSetUpListening else { return }
+        didSetUpListening = true
+        if opensLive {
+            playerVoice = .live
+        } else if listenFromChapter == nil, autoplaysOnOpen, LiveAudioStore.prefersLive(book: book.id) {
+            playerVoice = .live
+            livePlaysOnOpen = true
         }
+        closesToBook = true
+        isShowingPlayer = true
     }
 
     /// «Вниз» в плеере: вошли послушать — сразу к странице книги; иначе — к тексту

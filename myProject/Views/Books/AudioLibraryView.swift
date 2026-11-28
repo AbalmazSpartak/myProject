@@ -140,7 +140,9 @@ struct AudioLibraryView: View {
         // Заново при каждом показе раздела: озвучка могла дозаписаться
         .task(id: books.map(\.id)) { await load() }
         .navigationDestination(item: $liveBook) { book in
-            LiveAudioPlayerView(book: book)
+            // Плеер записи поверх читалки — как везде: смена голоса меняет плеер на месте, «вниз» — сразу сюда
+            BookReaderView(book: book, listensOnOpen: true, opensLive: true)
+                .toolbar(.hidden, for: .navigationBar)
                 .toolbar(.hidden, for: .tabBar)
         }
     }

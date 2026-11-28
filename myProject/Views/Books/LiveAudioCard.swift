@@ -33,7 +33,9 @@ struct LiveAudioCard: View {
             }
         }
         .navigationDestination(isPresented: $isListening) {
-            LiveAudioPlayerView(book: book)
+            // Плеер записи поверх читалки — как везде: смена голоса меняет плеер на месте, «вниз» — сразу на страницу книги
+            BookReaderView(book: book, listensOnOpen: true, opensLive: true)
+                .toolbar(.hidden, for: .navigationBar)
         }
         .task { await load() }
         .onChange(of: downloader.job?.done) { _, _ in saved = LiveAudioStore.audiobook(book: book.id) }
