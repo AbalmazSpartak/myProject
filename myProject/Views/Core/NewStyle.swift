@@ -319,20 +319,28 @@ enum SketchChrome {
         // иначе подложка «запекается» в той теме, что была при запуске. Растяжка по краям — как и была
         func plate(fill: UIColor, stroke: UIColor, width: CGFloat) -> UIImage {
             let size = CGSize(width: 28, height: 32)
+            // Масштаб экрана указан явно и при записи, и при поиске: иначе набор отдаёт картинку в масштабе 1,
+            // и углы растягиваются в три раза (секции становятся кругами)
+            let scale = UIScreen.main.scale
+            let format = UIGraphicsImageRendererFormat()
+            format.scale = scale
             let asset = UIImageAsset()
+            func traits(_ style: UIUserInterfaceStyle) -> UITraitCollection {
+                UITraitCollection(traitsFrom: [UITraitCollection(userInterfaceStyle: style), UITraitCollection(displayScale: scale)])
+            }
             for style in [UIUserInterfaceStyle.light, .dark] {
-                let traits = UITraitCollection(userInterfaceStyle: style)
+                let current = traits(style)
                 var image = UIImage()
-                traits.performAsCurrent {
-                    image = UIGraphicsImageRenderer(size: size).image { _ in
+                current.performAsCurrent {
+                    image = UIGraphicsImageRenderer(size: size, format: format).image { _ in
                         let path = UIBezierPath(roundedRect: CGRect(origin: .zero, size: size).insetBy(dx: width / 2, dy: width / 2), cornerRadius: 10)
-                        fill.resolvedColor(with: traits).setFill(); path.fill()
-                        stroke.resolvedColor(with: traits).setStroke(); path.lineWidth = width; path.stroke()
+                        fill.resolvedColor(with: current).setFill(); path.fill()
+                        stroke.resolvedColor(with: current).setStroke(); path.lineWidth = width; path.stroke()
                     }
                 }
-                asset.register(image, with: traits)
+                asset.register(image, with: current)
             }
-            return asset.image(with: UITraitCollection(userInterfaceStyle: .light))
+            return asset.image(with: traits(.light))
                 .resizableImage(withCapInsets: UIEdgeInsets(top: 12, left: 12, bottom: 12, right: 12), resizingMode: .stretch)
         }
         let ink = UIColor(NewStyle.outline)
