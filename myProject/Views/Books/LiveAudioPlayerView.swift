@@ -229,8 +229,6 @@ struct LiveAudioPlayerView: View {
             HStack {
                 Text(Self.clock(scrubTime ?? player.time))
                 Spacer()
-                if player.isLoading { ProgressView().controlSize(.mini) }
-                Spacer()
                 Text(Self.clock(player.duration))
             }
             .scaledFont(size: 13)
@@ -249,20 +247,30 @@ struct LiveAudioPlayerView: View {
                 player.togglePlay()
             } label: {
                 ZStack {
-                    if AppDesign.isSketch {
+                    if player.isLoading {
+                        // Запись загружается — кнопка серая и не нажимается
+                        Circle().fill(Color.brandMuted.opacity(0.3))
+                            .overlay { if AppDesign.isSketch { Circle().stroke(Color.brandMuted, style: NewStyle.stroke) } }
+                    } else if AppDesign.isSketch {
                         Circle().fill(NewStyle.yellow)
                             .overlay(Circle().stroke(NewStyle.outline, style: NewStyle.stroke))
                             .background(Circle().fill(NewStyle.yellowShadow).offset(x: 3, y: 3))
                     } else {
                         Circle().fill(Color.brandButton)
                     }
-                    Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
-                        .scaledFont(size: 28)
-                        .foregroundColor(AppDesign.isSketch ? NewStyle.onYellow : .brandOnTint)
+                    if player.isLoading {
+                        ProgressView().tint(Color.brandDark)
+                    } else {
+                        Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
+                            .scaledFont(size: 28)
+                            .foregroundColor(AppDesign.isSketch ? NewStyle.onYellow : .brandOnTint)
+                    }
                 }
                 .frame(width: 68, height: 68)
             }
-            .accessibilityLabel(player.isPlaying ? "Пауза" : "Слушать")
+            .disabled(player.isLoading)
+            .animation(.easeInOut(duration: 0.2), value: player.isLoading)
+            .accessibilityLabel(player.isLoading ? "Запись загружается" : player.isPlaying ? "Пауза" : "Слушать")
             control("goforward.30", label: "Вперёд на 30 секунд") { player.skip(30) }
             control("forward.end.fill", label: "Следующая глава") { player.nextSection() }
         }

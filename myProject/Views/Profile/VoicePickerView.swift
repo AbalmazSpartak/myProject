@@ -2,7 +2,7 @@ import SwiftUI
 import AVFoundation
 
 /// Настройки → «Озвучка» → «Голос»: автоматически лучший скачанный или конкретный голос акцента.
-/// Нажатие — выбрать и сразу послушать. Улучшенные и премиум-голоса скачиваются в настройках iPhone
+/// Нажатие — только выбрать (сам голос не говорит); «Прослушать» — послушать выбранный. Улучшенные и премиум-голоса скачиваются в настройках iPhone
 struct VoicePickerView: View {
     @AppStorage(SpeechSettings.accentKey) private var accent = SpeechSettings.defaultAccent
     @AppStorage(SpeechSettings.voiceKey) private var voiceID = ""
@@ -26,13 +26,20 @@ struct VoicePickerView: View {
     var body: some View {
         LXForm {
             Group {
+                // Выбор голоса ниже сам не говорит — послушать выбранный здесь
+                Section {
+                    Button {
+                        TextToSpeechManager.shared.speak(Self.sample)
+                    } label: {
+                        Label("Прослушать выбранный голос", systemImage: "speaker.wave.2.fill")
+                    }
+                }
                 if neuralVoice.phase == .ready {
                     Section {
                         ForEach(NeuralVoice.voices(accent: accent)) { item in
                             Button {
                                 wordsEngine = ""
                                 neuralID = item.id
-                                TextToSpeechManager.shared.speak(Self.sample)
                             } label: {
                                 row(title: item.name, subtitle: item.female ? "женский" : "мужской",
                                     isSelected: neuralOn && neuralID == item.id)
@@ -49,9 +56,6 @@ struct VoicePickerView: View {
                     Button {
                         wordsEngine = "system"
                         voiceID = ""
-                        if let voice = SpeechSettings.resolveVoice(accent: accent, identifier: "") {
-                            TextToSpeechManager.shared.preview(Self.sample, voice: voice)
-                        }
                     } label: {
                         row(title: "Автоматически", subtitle: autoSubtitle,
                             isSelected: !neuralOn && (voiceID.isEmpty || !voices.contains { $0.identifier == voiceID }))
@@ -68,7 +72,6 @@ struct VoicePickerView: View {
                             Button {
                                 wordsEngine = "system"
                                 voiceID = voice.identifier
-                                TextToSpeechManager.shared.preview(Self.sample, voice: voice)
                             } label: {
                                 row(title: voice.name, subtitle: nil, isSelected: !neuralOn && voiceID == voice.identifier)
                             }

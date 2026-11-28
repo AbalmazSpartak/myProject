@@ -249,15 +249,19 @@ struct ReaderPlayerView: View {
             control("backward.fill", label: "Абзац назад") { speech.previousParagraph() }
             Button(action: onToggle) {
                 ZStack {
-                    if AppDesign.isSketch {
+                    if isVoiceLoading {
+                        // Голос грузится — кнопка серая и не нажимается, пока он не готов
+                        Circle().fill(Color.brandMuted.opacity(0.3))
+                            .overlay { if AppDesign.isSketch { Circle().stroke(Color.brandMuted, style: NewStyle.stroke) } }
+                    } else if AppDesign.isSketch {
                         Circle().fill(NewStyle.yellow)
                             .overlay(Circle().stroke(NewStyle.outline, style: NewStyle.stroke))
                             .background(Circle().fill(NewStyle.yellowShadow).offset(x: 3, y: 3))
                     } else {
                         Circle().fill(Color.brandButton)
                     }
-                    if speech.isPreparing {
-                        ProgressView().tint(AppDesign.isSketch ? NewStyle.onYellow : .brandOnTint)
+                    if isVoiceLoading {
+                        ProgressView().tint(Color.brandDark)
                     } else {
                         Image(systemName: speech.isPlaying ? "pause.fill" : "play.fill")
                             .scaledFont(size: 28)
@@ -266,12 +270,22 @@ struct ReaderPlayerView: View {
                 }
                 .frame(width: 68, height: 68)
             }
-            .accessibilityLabel(speech.isPlaying ? "Пауза" : "Читать вслух")
+            .disabled(isVoiceLoading)
+            .animation(.easeInOut(duration: 0.2), value: isVoiceLoading)
+            .accessibilityLabel(isVoiceLoading ? "Голос загружается" : speech.isPlaying ? "Пауза" : "Читать вслух")
             control("forward.fill", label: "Абзац вперёд") { speech.nextParagraph() }
             control("forward.end.fill", label: "Следующая глава") { onChapter(1) }
                 .disabled(chapterNumber >= chapterCount)
         }
         .buttonStyle(.plain)
+    }
+
+    /// Голос ещё не готов: Kokoro грузится в память (до ~25 с после открытия книги) или готовится первая фраза
+    private var isVoiceLoading: Bool {
+        if speech.isPreparing { return true }
+        guard case .kokoroML = NeuralVoice.shared.bookVoice(language: language)?.engine else { return false }
+        let kokoro = KokoroML.shared
+        return kokoro.isBusy && !kokoro.isLoaded
     }
 
     /// Голос готовит первую фразу (после установки или запуска приложения это может занять время) — видно, что не зависло.
@@ -280,10 +294,10 @@ struct ReaderPlayerView: View {
         Text("Готовлю голос — в первый раз это дольше…")
             .scaledFont(size: 13)
             .foregroundColor(Color.brandMuted)
-            .opacity(speech.isPreparing ? 1 : 0)
-            .animation(.easeInOut(duration: 0.2), value: speech.isPreparing)
+            .opacity(isVoiceLoading ? 1 : 0)
+            .animation(.easeInOut(duration: 0.2), value: isVoiceLoading)
             .padding(.top, -10)
-            .accessibilityHidden(!speech.isPreparing)
+            .accessibilityHidden(!isVoiceLoading)
     }
 
     private func control(_ icon: String, label: String, action: @escaping () -> Void) -> some View {
