@@ -149,6 +149,24 @@ let gluedPage = ["так легко остановить. Помните, тов
                  "и так продолжалось всю зиму."].joined(separator: "\n")
 expect(PDFBook.paragraphs(from: [gluedPage]).contains("Глава VII"), "строка «Глава VII» не приклеивается к прошлому абзацу")
 
+// FB2 одним разделом: главы — подзаголовки «Глава …», под ними подзаголовок заглавными; имена из книги — с большой
+let oneSection = """
+<?xml version="1.0" encoding="utf-8"?>
+<FictionBook><description><title-info><book-title>Том</book-title></title-info></description><body><section>
+<p>Новый перевод.</p>
+<subtitle>Глава первая</subtitle><subtitle>ТОМ ИГРАЕТ</subtitle><p>Тетя Полли позвала Тома. Бекки смеялась.</p>
+<subtitle>Глава вторая</subtitle><subtitle>ТОМ ЗНАКОМИТСЯ С БЕККИ</subtitle><p>Наступила суббота. Бекки пришла, и Том тоже.</p>
+</section></body></FictionBook>
+"""
+do {
+    let book = try BookParser.parseFB2(Data(oneSection.utf8), fallbackTitle: "Том")
+    expectEqual(book.chapters.map(\.title), ["Глава 1", "Глава первая. Том играет", "Глава вторая. Том знакомится с Бекки"],
+                "FB2 одним разделом делится по «Глава …», имя «Бекки» с большой")
+    expectEqual(book.chapters.last?.paragraphs ?? [], ["Наступила суббота. Бекки пришла, и Том тоже."], "подзаголовок не остаётся абзацем")
+    expectEqual(book.format, "FB2", "формат FB2")
+} catch { failures.append("FB2 одним разделом упал: \(error)") }
+expectEqual(BookParser.subtitle("“ВЫХОДИТЕ! НАШЛИСЬ!”"), "“Выходите! Нашлись!”", "заглавная после кавычки и в каждом предложении")
+
 // Подзаголовок главы большими буквами — часть названия
 expectEqual(BookParser.subtitle("ВЕЛИКОЛЕПНЫЙ МАЛЯР"), "Великолепный маляр", "подзаголовок заглавными → название")
 expect(BookParser.subtitle("IV") == nil, "римский номер — не подзаголовок")

@@ -144,6 +144,7 @@ nonisolated enum PDFBook {
         let starts = chapterStarts(items, pageLines: pageLines)
         guard starts.count >= 2 else { return [] }
         var chapters: [BookChapter] = []
+        var names: Set<String>?
         for (number, start) in starts.enumerated() {
             let next = number + 1 < starts.count ? starts[number + 1] : nil
             var pages: [String] = []
@@ -158,7 +159,8 @@ nonisolated enum PDFBook {
             if start.line == nil, body.first.map({ dropsAsTitle($0, title: start.title) }) == true { body.removeFirst() }
             guard body.contains(where: { $0.contains(where: \.isLetter) }) else { continue }
             var title = start.title.isEmpty ? "Глава \(chapters.count + 1)" : start.title
-            if let subtitle = body.first.flatMap(BookParser.subtitle) {
+            if let first = body.first, BookParser.subtitle(first) != nil,
+               let subtitle = BookParser.subtitle(first, names: names ?? { names = BookParser.properNames(paragraphs(from: pageTexts)); return names! }()) {
                 title += ". " + subtitle
                 body.removeFirst()
             }

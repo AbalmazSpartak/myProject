@@ -340,7 +340,7 @@ nonisolated enum BookParser {
             let title = (heading?.isEmpty == false ? heading : nil) ?? "Глава \(chapters.count + 1)"
             chapters.append(BookChapter(title: title, paragraphs: paragraphs))
         }
-        let cleaned = BookCleanup.clean(chapters, title: epub.title ?? fallbackTitle, author: epub.author ?? "")
+        let cleaned = BookCleanup.clean(splitByHeadings(chapters), title: epub.title ?? fallbackTitle, author: epub.author ?? "")
         guard !cleaned.isEmpty else { throw ParseError.empty }
         return ParsedBook(title: epub.title ?? fallbackTitle, author: epub.author ?? "", cover: epub.cover, chapters: cleaned, format: "EPUB")
     }
@@ -352,9 +352,9 @@ nonisolated enum BookParser {
         let parser = XMLParser(data: data)
         parser.delegate = reader
         guard parser.parse() || !reader.chapters.isEmpty else { throw ParseError.unreadable }
-        let chapters = reader.chapters.enumerated().map { index, chapter in
+        let chapters = splitByHeadings(reader.chapters.enumerated().map { index, chapter in
             BookChapter(title: chapter.title.isEmpty ? "Глава \(index + 1)" : chapter.title, paragraphs: chapter.paragraphs)
-        }
+        })
         guard !chapters.isEmpty else { throw ParseError.empty }
         let cover = reader.coverID.flatMap { reader.binaries[$0] }.flatMap { Data(base64Encoded: $0, options: .ignoreUnknownCharacters) }
         return ParsedBook(title: reader.title.isEmpty ? fallbackTitle : reader.title, author: reader.author, cover: cover, chapters: chapters, format: "FB2")
@@ -372,6 +372,7 @@ nonisolated enum BookParser {
 
         // Есть строки «Chapter …» — делим по ним, нет — частями по partSize абзацев
         let usesHeadings = paragraphs.contains(where: isHeading)
+        var names: Set<String>?
         var chapters: [BookChapter] = []
         var current = BookChapter(title: "", paragraphs: [])
         for paragraph in paragraphs {
@@ -379,7 +380,8 @@ nonisolated enum BookParser {
             if heading || (!usesHeadings && current.paragraphs.count >= partSize) {
                 if !current.paragraphs.isEmpty { chapters.append(current) }
                 current = BookChapter(title: heading ? paragraph : "", paragraphs: heading ? [] : [paragraph])
-            } else if usesHeadings, !current.title.isEmpty, current.paragraphs.isEmpty, let subtitle = subtitle(paragraph) {
+            } else if usesHeadings, !current.title.isEmpty, current.paragraphs.isEmpty,
+                      let subtitle = subtitle(paragraph, names: names ?? { names = properNames(paragraphs); return names! }()) {
                 // «Глава вторая» + «ВЕЛИКОЛЕПНЫЙ МАЛЯР» → «Глава вторая. Великолепный маляр»
                 current.title += ". " + subtitle
             } else {
@@ -393,6 +395,32 @@ nonisolated enum BookParser {
         return ParsedBook(title: title, author: "", cover: nil, chapters: chapters, format: "TXT")
     }
 
+    /// Глава, внутри которой несколько строк «Глава …» / «Chapter …» (FB2 одним разделом, где главы — подзаголовки;
+    /// EPUB одним файлом), делится по ним. Одна такая строка — обычная глава, не трогаем
+    static func splitByHeadings(_ chapters: [BookChapter]) -> [BookChapter] {
+        var names: Set<String>?
+        return chapters.flatMap { chapter -> [BookChapter] in
+            guard chapter.paragraphs.filter(isHeading).count >= 2 else { return [chapter] }
+            var result: [BookChapter] = []
+            var current = BookChapter(title: chapter.title, paragraphs: [])
+            var titledByHeading = false
+            for paragraph in chapter.paragraphs {
+                if isHeading(paragraph) {
+                    if !current.paragraphs.isEmpty { result.append(current) }
+                    current = BookChapter(title: paragraph, paragraphs: [])
+                    titledByHeading = true
+                } else if current.paragraphs.isEmpty, titledByHeading,
+                          let subtitle = subtitle(paragraph, names: names ?? { names = properNames(chapters.flatMap(\.paragraphs)); return names! }()) {
+                    current.title += ". " + subtitle
+                } else {
+                    current.paragraphs.append(paragraph)
+                }
+            }
+            if !current.paragraphs.isEmpty { result.append(current) }
+            return result
+        }
+    }
+
     static func isHeading(_ paragraph: String) -> Bool {
         paragraph.count < 80
             && paragraph.range(of: "^(chapter|book|part|section|глава|часть)\\b", options: [.regularExpression, .caseInsensitive]) != nil
@@ -400,13 +428,50 @@ nonisolated enum BookParser {
 
     /// Подзаголовок главы — короткая строка заглавными буквами сразу после «Глава …»: «ВЕЛИКОЛЕПНЫЙ МАЛЯР» → «Великолепный маляр».
     /// nil — обычный абзац (строчные буквы, длинный, кончается точкой) или римский номер («IV»)
-    static func subtitle(_ paragraph: String) -> String? {
+    /// `names` — слова, которые в книге всегда с большой буквы («бекки», «джо»): в подзаголовке они тоже с большой.
+    /// С большой и начало каждого предложения, в том числе после кавычки: «“выходите! нашлись!”» → «“Выходите! Нашлись!”»
+    static func subtitle(_ paragraph: String, names: Set<String> = []) -> String? {
         let text = paragraph.trimmingCharacters(in: .whitespacesAndNewlines)
         let letters = text.filter(\.isLetter)
         guard text.count <= 60, letters.count >= 4, letters.allSatisfy(\.isUppercase), !isHeading(text),
               !letters.allSatisfy({ "IVXLCDM".contains($0) }), let last = text.last, !".!?…,;:".contains(last) else { return nil }
-        let lower = text.lowercased()
-        return lower.prefix(1).uppercased() + lower.dropFirst()
+        var result = "", word = "", sentenceStart = true
+        func emit() {
+            guard !word.isEmpty else { return }
+            result += sentenceStart || names.contains(word) ? word.prefix(1).uppercased() + word.dropFirst() : word
+            sentenceStart = false
+            word = ""
+        }
+        for character in text.lowercased() {
+            if character.isLetter {
+                word.append(character)
+            } else {
+                emit()
+                if ".!?…".contains(character) { sentenceStart = true }
+                result.append(character)
+            }
+        }
+        emit()
+        return result
+    }
+
+    /// Имена по тексту книги: слово встречается с большой буквы хотя бы дважды и ни разу — со строчной.
+    /// Слова целиком заглавными («ВЕЛИКОЛЕПНЫЙ») не считаются
+    static func properNames(_ paragraphs: [String]) -> Set<String> {
+        var capitalized: [String: Int] = [:]
+        var lowercase: Set<String> = []
+        for paragraph in paragraphs {
+            for word in paragraph.split(whereSeparator: { !$0.isLetter }) where word.count >= 2 {
+                guard let first = word.first else { continue }
+                let key = word.lowercased()
+                if first.isLowercase {
+                    lowercase.insert(key)
+                } else if !word.allSatisfy(\.isUppercase) {
+                    capitalized[key, default: 0] += 1
+                }
+            }
+        }
+        return Set(capitalized.filter { $0.value >= 2 && !lowercase.contains($0.key) }.keys)
     }
 
     /// Не UTF-8: русский текст обычно в windows-1251, английский — в windows-1252. Обе кодировки читают любые байты,
