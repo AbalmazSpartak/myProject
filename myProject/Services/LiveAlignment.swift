@@ -163,6 +163,33 @@ nonisolated enum LiveAlignment {
         return (marks, matched, n)
     }
 
+    /// Секунда записи, когда чтец доходит до места в тексте (сквозной номер абзаца, символ); nil — места нет в разметке
+    static func time(paragraph: Int, location: Int, in marks: [Mark]) -> Double? {
+        marks.first { $0.paragraph > paragraph || ($0.paragraph == paragraph && NSMaxRange(NSRange(location: $0.location, length: $0.length)) > location) }?.time
+    }
+
+    /// Начало предложения, в котором стоит символ location: после «.», «!», «?», «…» и закрывающей кавычки.
+    /// Смена голоса начинает фразу целиком, а не с середины
+    static func sentenceStart(_ text: String, before location: Int) -> Int {
+        let ns = text as NSString
+        let ends = CharacterSet(charactersIn: ".!?…")
+        let skipped = CharacterSet.whitespacesAndNewlines.union(CharacterSet(charactersIn: "”’\"»)"))
+        func scalar(_ index: Int) -> Unicode.Scalar? { Unicode.Scalar(ns.character(at: index)) }
+        /// После знака в from — новое предложение: дальше (за пробелами и закрывающими кавычками) заглавная буква или открывающая кавычка
+        func startsSentence(_ from: Int) -> Int? {
+            var k = from
+            while k < ns.length, let next = scalar(k), skipped.contains(next) { k += 1 }
+            guard k < ns.length, let first = scalar(k) else { return nil }
+            return CharacterSet.uppercaseLetters.contains(first) || "“\"‘«(".unicodeScalars.contains(first) ? k : nil
+        }
+        var k = max(0, min(location, ns.length))
+        while k > 0 {
+            if let previous = scalar(k - 1), ends.contains(previous), let start = startsSentence(k), start <= location { return start }
+            k -= 1
+        }
+        return 0
+    }
+
     /// Слово, которое звучит в секунду time: последнее с временем не позже неё
     static func mark(at time: Double, in marks: [Mark]) -> Mark? {
         guard let first = marks.first, time >= first.time - 0.2 else { return nil }

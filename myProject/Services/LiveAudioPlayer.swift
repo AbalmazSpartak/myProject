@@ -49,17 +49,17 @@ final class LiveAudioPlayer {
     /// (столько текста главы прочитал нейроголос). autoplay — сразу играть; после выбора голоса (переключились с нейроголоса,
     /// другой чтец) — нет, только встать на место. Уже открытую не перезагружаем
     /// playsOnOpen — без главы: играть с места, где остановились («Слушать» книгу, которую слушают живым голосом)
-    func open(book: UUID, title: String, cover: Data?, section: Int? = nil, fraction: Double? = nil, autoplay: Bool = true,
-              playsOnOpen: Bool = false) {
+    func open(book: UUID, title: String, cover: Data?, section: Int? = nil, fraction: Double? = nil, time exact: Double? = nil,
+              autoplay: Bool = true, playsOnOpen: Bool = false) {
         if bookID == book {
             guard let section else {
                 if playsOnOpen { resume() }
                 return
             }
             guard let target = audiobook?.sections.first(where: { $0.number == section }) else { return }
-            if section != self.section || fraction != nil {
+            if section != self.section || fraction != nil || exact != nil {
                 if !autoplay { pause() }
-                load(target, at: Self.startTime(fraction, in: target), autoplay: autoplay)
+                load(target, at: exact ?? Self.startTime(fraction, in: target), autoplay: autoplay)
             } else if autoplay {
                 resume()
             }
@@ -74,7 +74,7 @@ final class LiveAudioPlayer {
         let saved = LiveAudioStore.position(book: book)
         let wanted = section.flatMap { number in audiobook.sections.first { $0.number == number } }
         let start = wanted ?? saved.flatMap { position in audiobook.sections.first { $0.number == position.section } } ?? first
-        let time = wanted == nil ? (saved?.section == start.number ? saved?.time ?? 0 : 0) : Self.startTime(fraction, in: start)
+        let time = wanted == nil ? (saved?.section == start.number ? saved?.time ?? 0 : 0) : exact ?? Self.startTime(fraction, in: start)
         load(start, at: time, autoplay: (section != nil && autoplay) || playsOnOpen)
     }
 

@@ -64,6 +64,10 @@ struct BookReaderView: View {
     @State private var liveSection: Int?
     /// Доля главы, прочитанная нейроголосом, — запись встаёт примерно туда же
     @State private var liveFraction: Double?
+    /// Точная секунда записи по разметке подсветки (начало предложения, где остановился нейроголос); nil — по доле
+    @State private var liveTime: Double?
+    /// С какого символа начать нейроголос в абзаце (пришли от диктора по разметке — с начала предложения)
+    @State private var pendingStart: (paragraph: Int, offset: Int)?
     /// Другой чтец, а у нынешнего есть скачанные главы — спрашиваем
     @State private var pendingLiveRecording: LibriVox.Audiobook?
     /// Абзац, с которого открыть главу
@@ -351,7 +355,7 @@ struct BookReaderView: View {
                 ZStack {
                     Color.brandBackground.ignoresSafeArea()
                     if playerVoice == .live {
-                        LiveAudioPlayerView(book: book, startSection: liveSection, startFraction: liveFraction, autoplay: false,
+                        LiveAudioPlayerView(book: book, startSection: liveSection, startFraction: liveFraction, startTime: liveTime, autoplay: false,
                                             onNeural: resumeNeural, onClose: closePlayer, onText: showText)
                             .transition(.identity)
                             // Место — только при первом показе после смены голоса: плеер, открытый снова, не перескакивает
@@ -359,6 +363,7 @@ struct BookReaderView: View {
                                 Task { @MainActor in
                                     liveSection = nil
                                     liveFraction = nil
+                                    liveTime = nil
                                 }
                             }
                     } else if let chapter {
@@ -980,7 +985,10 @@ struct BookReaderView: View {
             speech.resume()
         } else if chapterStarts.indices.contains(chapterIndex), let chapter {
             let top = min(max(book.position - chapterStarts[chapterIndex], 0), max(chapter.paragraphs.count - 1, 0))
-            speech.start(from: top)
+            // Пришли от диктора по разметке — с начала того предложения, где он остановился
+            let offset = pendingStart?.paragraph == chapterStarts[chapterIndex] + top ? pendingStart?.offset ?? 0 : 0
+            pendingStart = nil
+            speech.start(from: top, offset: offset)
         }
     }
 
@@ -1153,8 +1161,16 @@ struct BookReaderView: View {
             // Сколько главы уже прочитано: слово, на котором остановился голос, иначе абзац вверху экрана
             let start = chapterStarts.indices.contains(chapterIndex) ? chapterStarts[chapterIndex] : 0
             let paragraph = speech.paragraph ?? max(book.position - start, 0)
-            liveFraction = AudioPlaceMatch.textFraction(paragraphs: chapter.paragraphs, paragraph: paragraph,
-                                                        offset: speech.paragraph == nil ? 0 : speech.word?.location ?? 0)
+            let offset = speech.paragraph == nil ? 0 : speech.word?.location ?? 0
+            liveFraction = AudioPlaceMatch.textFraction(paragraphs: chapter.paragraphs, paragraph: paragraph, offset: offset)
+            // Есть разметка подсветки этой главы записи — точная секунда: начало предложения, где остановился нейроголос
+            liveTime = nil
+            if let section = liveSection, chapter.paragraphs.indices.contains(paragraph),
+               let saved = LiveAudioStore.alignment(book: book.id, section: section, audiobookID: audiobook.id,
+                                                    paragraphCount: book.paragraphCount) {
+                let sentence = LiveAlignment.sentenceStart(chapter.paragraphs[paragraph], before: offset)
+                liveTime = LiveAlignment.time(paragraph: start + paragraph, location: sentence, in: saved.marks).map { max($0 - 1, 0) }
+            }
         }
         // Плеер записи — на месте плеера озвучки, не поверх текста
         LiveAudioStore.setPrefersLive(true, book: book.id)
@@ -1164,10 +1180,20 @@ struct BookReaderView: View {
 
     /// Вернулись из живого голоса нейроголосом: та же глава, примерно то же место (по доле прослушанного),
     /// на абзац раньше. Сам голос не включается — ▶️ в плеере
-    private func resumeNeural(_ chapter: Int, fraction: Double) {
+    private func resumeNeural(_ chapter: Int, fraction: Double, word: LiveAlignment.Mark?) {
         speech.stopFollowing()
         playerVoice = .neural
         isShowingPlayer = true
+        // Есть разметка подсветки — точно то слово, где остановился диктор, с начала его предложения
+        if let word, let index = chapterStarts.lastIndex(where: { $0 <= word.paragraph }), chapters.indices.contains(index) {
+            let local = word.paragraph - chapterStarts[index]
+            if chapters[index].paragraphs.indices.contains(local) {
+                let offset = LiveAlignment.sentenceStart(chapters[index].paragraphs[local], before: word.location)
+                open(word.paragraph)
+                pendingStart = (word.paragraph, offset)
+                return
+            }
+        }
         guard chapters.indices.contains(chapter), chapterStarts.indices.contains(chapter) else { return }
         let local = AudioPlaceMatch.paragraph(fraction: fraction, paragraphs: chapters[chapter].paragraphs)
         open(chapterStarts[chapter] + local)

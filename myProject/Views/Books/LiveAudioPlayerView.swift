@@ -8,10 +8,12 @@ struct LiveAudioPlayerView: View {
     var startSection: Int? = nil
     /// Доля главы, прочитанная нейроголосом: запись встаёт примерно на то же место
     var startFraction: Double? = nil
+    /// Точная секунда (по разметке подсветки) — важнее доли
+    var startTime: Double? = nil
     /// Сразу играть с startSection; после выбора голоса — нет, запись ждёт ▶️
     var autoplay = true
     /// Открыт из читалки: «Нейроголос» возвращает туда — глава текста и доля главы, прослушанная в записи
-    var onNeural: ((Int, Double) -> Void)? = nil
+    var onNeural: ((Int, Double, LiveAlignment.Mark?) -> Void)? = nil
     /// Без главы — сразу играть с места, где остановились («Слушать» книгу, которую слушают живым голосом)
     var playsOnOpen = false
     /// Поверх читалки: «вниз» — закрыть плеер (выйти к странице книги или к тексту — решает читалка); nil — отдельный экран, «назад»
@@ -87,7 +89,7 @@ struct LiveAudioPlayerView: View {
             // «Недавние» в «Аудио» — по последнему открытию, живой голос тоже считается
             book.lastOpenedAt = Date()
             player.open(book: book.id, title: book.title, cover: book.coverData, section: startSection, fraction: startFraction,
-                        autoplay: autoplay, playsOnOpen: playsOnOpen)
+                        time: startTime, autoplay: autoplay, playsOnOpen: playsOnOpen)
         }
         .navigationDestination(item: $readerChapter) { chapter in
             BookReaderView(book: book, listensOnOpen: true, listenFromChapter: chapter, listenFromFraction: readerFraction)
@@ -176,6 +178,13 @@ struct LiveAudioPlayerView: View {
         NeuralVoice.shared.setBookChoice(BookLanguage.english, choice)
         player.pause()
         let fraction = player.listenedFraction
+        // Есть разметка подсветки — точное слово, на котором остановился диктор
+        var word: LiveAlignment.Mark?
+        if let audiobook = player.audiobook, let section = player.section,
+           let saved = LiveAudioStore.alignment(book: book.id, section: section, audiobookID: audiobook.id,
+                                                paragraphCount: book.paragraphCount) {
+            word = LiveAlignment.mark(at: player.time, in: saved.marks)
+        }
         let titles = book.chapters.enumerated().map { $1.title.isEmpty ? "Глава \($0 + 1)" : $1.title }
         var chapter = 0
         if let sections = player.audiobook?.sections, let index = sections.firstIndex(where: { $0.number == player.section }) {
@@ -184,7 +193,7 @@ struct LiveAudioPlayerView: View {
         LiveAudioStore.setPrefersLive(false, book: book.id)
         if let onNeural {
             // Хозяин (читалка) сам меняет плеер на месте
-            onNeural(chapter, fraction)
+            onNeural(chapter, fraction, word)
         } else {
             readerFraction = fraction
             readerChapter = chapter

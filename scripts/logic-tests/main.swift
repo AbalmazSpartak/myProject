@@ -454,6 +454,24 @@ do {
     expect(LiveAlignment.mark(at: 1, in: result.marks) == nil, "во время вступления подсветки нет")
 }
 
+// MARK: - Смена голоса по разметке подсветки: точное место
+
+do {
+    let text = "Marley was dead: to begin with. There is no doubt whatever about that. “Bah!” said Scrooge."
+    let ns = text as NSString
+    expectEqual(LiveAlignment.sentenceStart(text, before: ns.range(of: "doubt").location), ns.range(of: "There").location,
+                "слово «doubt» → начало предложения «There is…»")
+    expectEqual(LiveAlignment.sentenceStart(text, before: ns.range(of: "said").location), ns.range(of: "“Bah").location,
+                "«“Bah!” said Scrooge» — одно предложение: начало с открывающей кавычки")
+    expectEqual(LiveAlignment.sentenceStart(text, before: 7), 0, "первое предложение — с начала абзаца")
+    let marks = [LiveAlignment.Mark(paragraph: 5, location: 0, length: 6, time: 10),
+                 LiveAlignment.Mark(paragraph: 5, location: 7, length: 3, time: 10.5),
+                 LiveAlignment.Mark(paragraph: 6, location: 0, length: 5, time: 20)]
+    expectEqual(LiveAlignment.time(paragraph: 5, location: 7, in: marks), 10.5, "место в тексте → секунда записи")
+    expectEqual(LiveAlignment.time(paragraph: 5, location: 50, in: marks), 20.0, "место после последнего слова абзаца → следующий абзац")
+    expect(LiveAlignment.time(paragraph: 9, location: 0, in: marks) == nil, "места нет в разметке — nil, остаётся расчёт по доле")
+}
+
 // MARK: - Итог
 
 if failures.isEmpty {
