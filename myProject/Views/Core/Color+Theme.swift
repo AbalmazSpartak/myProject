@@ -227,6 +227,7 @@ private struct SketchRowPlate: View {
 
 struct AppThemeModifier: ViewModifier {
     @AppStorage("app_theme") private var appTheme: String = "system"
+    @Environment(\.colorScheme) private var colorScheme
 
     // preferredColorScheme не обновляет уже открытые fullScreenCover/sheet
     // и не сбрасывается обратно на системную тему, поэтому стиль задаётся
@@ -235,6 +236,8 @@ struct AppThemeModifier: ViewModifier {
         content
             .onAppear(perform: applyThemeToWindows)
             .onChange(of: appTheme) { _, _ in applyThemeToWindows() }
+            // Системная тема сменилась при «Как в системе» — подложки переключателей перерисовать
+            .onChange(of: colorScheme) { _, _ in SketchChrome.refreshSegmented() }
     }
 
     private var resolvedStyle: UIUserInterfaceStyle {
@@ -252,6 +255,7 @@ struct AppThemeModifier: ViewModifier {
         for window in windows {
             window.overrideUserInterfaceStyle = resolvedStyle
         }
+        SketchChrome.refreshSegmented()
     }
 }
 
