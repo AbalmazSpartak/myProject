@@ -389,8 +389,8 @@
 					"-lbz2",
 				);
 				SWIFT_OBJC_BRIDGING_HEADER = "myProject/myProject-Bridging-Header.h";
-				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Микрофон нужен, чтобы проверить произношение в тренировке «Произнести».";
-				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Распознавание речи проверяет, как вы произносите английские слова в тренировке «Произнести».";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Микрофон нужен, чтобы проверить произношение в тренировке «Произнеси».";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Распознавание речи проверяет, как вы произносите английские слова в тренировке «Произнеси».";
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents[sdk=iphoneos*]" = YES;
@@ -442,8 +442,8 @@
 					"-lbz2",
 				);
 				SWIFT_OBJC_BRIDGING_HEADER = "myProject/myProject-Bridging-Header.h";
-				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Микрофон нужен, чтобы проверить произношение в тренировке «Произнести».";
-				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Распознавание речи проверяет, как вы произносите английские слова в тренировке «Произнести».";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Микрофон нужен, чтобы проверить произношение в тренировке «Произнеси».";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Распознавание речи проверяет, как вы произносите английские слова в тренировке «Произнеси».";
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents[sdk=iphoneos*]" = YES;

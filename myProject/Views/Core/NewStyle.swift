@@ -315,13 +315,24 @@ enum SketchChrome {
             control.selectedSegmentTintColor = nil
             return
         }
+        // Картинка в двух вариантах (светлая/тёмная тема): цвета рисуются под каждую тему отдельно,
+        // иначе подложка «запекается» в той теме, что была при запуске
         func plate(fill: UIColor, stroke: UIColor, width: CGFloat) -> UIImage {
             let size = CGSize(width: 28, height: 32)
-            return UIGraphicsImageRenderer(size: size).image { _ in
-                let path = UIBezierPath(roundedRect: CGRect(origin: .zero, size: size).insetBy(dx: width / 2, dy: width / 2), cornerRadius: 10)
-                fill.setFill(); path.fill()
-                stroke.setStroke(); path.lineWidth = width; path.stroke()
-            }.resizableImage(withCapInsets: UIEdgeInsets(top: 12, left: 12, bottom: 12, right: 12), resizingMode: .stretch)
+            let asset = UIImageAsset()
+            for style in [UIUserInterfaceStyle.light, .dark] {
+                let traits = UITraitCollection(userInterfaceStyle: style)
+                var image = UIImage()
+                traits.performAsCurrent {
+                    image = UIGraphicsImageRenderer(size: size).image { _ in
+                        let path = UIBezierPath(roundedRect: CGRect(origin: .zero, size: size).insetBy(dx: width / 2, dy: width / 2), cornerRadius: 10)
+                        fill.resolvedColor(with: traits).setFill(); path.fill()
+                        stroke.resolvedColor(with: traits).setStroke(); path.lineWidth = width; path.stroke()
+                    }.resizableImage(withCapInsets: UIEdgeInsets(top: 12, left: 12, bottom: 12, right: 12), resizingMode: .stretch)
+                }
+                asset.register(image, with: traits)
+            }
+            return asset.image(with: UITraitCollection(userInterfaceStyle: .light))
         }
         let ink = UIColor(NewStyle.outline)
         control.setBackgroundImage(plate(fill: UIColor(Color.cardBackground), stroke: ink.withAlphaComponent(0.35), width: 1), for: .normal, barMetrics: .default)
