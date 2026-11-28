@@ -67,6 +67,7 @@ struct BookReaderView: View {
     @State private var notes: [BookNote] = []
     @State private var noteDraft: NoteDraft?
     @State private var noteText = ""
+    @State private var noteColor = NoteColor.yellow
     /// «Меню чтения» — лист снизу; что открывает другой экран, делается после его закрытия
     @State private var isShowingMenu = false
     @State private var pendingMenuAction: (() -> Void)?
@@ -186,6 +187,7 @@ struct BookReaderView: View {
                     onNote: { text, paragraph, range in
                         guard chapterStarts.indices.contains(chapterIndex) else { return }
                         noteText = ""
+                        noteColor = .last
                         noteDraft = NoteDraft(text: text, paragraph: chapterStarts[chapterIndex] + paragraph, range: range)
                     },
                     noted: chapterNotedRanges,
@@ -227,8 +229,10 @@ struct BookReaderView: View {
                     onNote: { text, paragraph, range in
                         guard chapterStarts.indices.contains(chapterIndex) else { return }
                         noteText = ""
+                        noteColor = .last
                         noteDraft = NoteDraft(text: text, paragraph: chapterStarts[chapterIndex] + paragraph, range: range)
                     },
+                    noted: chapterNotedRanges,
                     bottomInset: scrollBottomInset,
                     panelInset: scrollBottomInset - bottomBarHeight
                 ) {
@@ -412,12 +416,9 @@ struct BookReaderView: View {
                           onSelect: { open($0.paragraph) }, onDelete: removeBookmark)
                 .appThemedColorScheme()
         }
-        .lxAlert("Заметка", isPresented: Binding(get: { noteDraft != nil }, set: { if !$0 { noteDraft = nil } })) {
-            TextField("Описание (можно пусто)", text: $noteText)
-            Button("Отмена", role: .cancel) {}
-            Button("Сохранить", action: saveNote)
-        } message: {
-            Text("«\(String((noteDraft?.text ?? "").prefix(140)))»")
+        .sheet(isPresented: Binding(get: { noteDraft != nil }, set: { if !$0 { noteDraft = nil } })) {
+            NoteEditorSheet(title: "Заметка", quote: noteDraft?.text ?? "", text: $noteText, color: $noteColor, onSave: saveNote)
+                .appThemedColorScheme()
         }
         .lxAlert("Закладка", isPresented: $isAddingBookmark) {
             TextField("Заметка (можно пусто)", text: $bookmarkNote)
@@ -1065,13 +1066,13 @@ struct BookReaderView: View {
     }
 
     /// Места заметок открытой главы: абзац главы → символы абзаца
-    private var chapterNotedRanges: [Int: [NSRange]] {
+    private var chapterNotedRanges: [Int: [NoteMark]] {
         guard chapterStarts.indices.contains(chapterIndex) else { return [:] }
         let start = chapterStarts[chapterIndex]
-        var result: [Int: [NSRange]] = [:]
+        var result: [Int: [NoteMark]] = [:]
         for note in notes {
             guard let location = note.location, let length = note.length, length > 0 else { continue }
-            result[note.paragraph - start, default: []].append(NSRange(location: location, length: length))
+            result[note.paragraph - start, default: []].append(NoteMark(range: NSRange(location: location, length: length), color: note.highlight))
         }
         return result
     }
@@ -1089,7 +1090,7 @@ struct BookReaderView: View {
         var list = book.notes
         list.append(BookNote(paragraph: draft.paragraph, text: draft.text,
                              note: noteText.trimmingCharacters(in: .whitespacesAndNewlines),
-                             location: draft.range.location, length: draft.range.length))
+                             location: draft.range.location, length: draft.range.length, color: noteColor.rawValue))
         book.notes = list
         notes = book.notes
         noteDraft = nil
@@ -1496,6 +1497,8 @@ private struct ReaderChapterText<Navigation: View>: View, Equatable {
     /// Выделение снято — читалка возвращает нижнюю панель
     var onSelectionEnd: () -> Void = {}
     let onNote: (String, Int, NSRange) -> Void
+    /// Заметки в абзацах главы: абзац → места и цвета маркера
+    var noted: [Int: [NoteMark]] = [:]
     /// Мини-плеер и нижняя строка лежат поверх списка: конец главы с кнопками не должен оказаться под ними
     var bottomInset: CGFloat = 0
     /// Высота мини-плеера (0 — его нет): панель выделения встаёт на место нижней строки, над плеером
@@ -1520,7 +1523,7 @@ private struct ReaderChapterText<Navigation: View>: View, Equatable {
         lhs.chapterID == rhs.chapterID && lhs.paragraphs.count == rhs.paragraphs.count
             && lhs.font == rhs.font && lhs.textColor == rhs.textColor && lhs.lineSpacing == rhs.lineSpacing
             && lhs.translations.count == rhs.translations.count && lhs.bookmarked == rhs.bookmarked
-            && lhs.bottomInset == rhs.bottomInset && lhs.panelInset == rhs.panelInset
+            && lhs.bottomInset == rhs.bottomInset && lhs.panelInset == rhs.panelInset && lhs.noted == rhs.noted
     }
 
     var body: some View {
@@ -1533,6 +1536,7 @@ private struct ReaderChapterText<Navigation: View>: View, Equatable {
                                         translation: translations.indices.contains(index) ? translations[index] : nil,
                                         translationFont: translationFont,
                                         selected: selection?.paragraph == index ? selection?.range : nil,
+                                        noted: noted[index] ?? [],
                                         onShiftTranslation: { onShiftTranslation(index, $0) })
                             .overlay(alignment: .topLeading) { handles(paragraph: index) }
                             .contentShape(Rectangle())
@@ -1774,6 +1778,8 @@ private struct ReaderParagraph: View {
     let translationFont: Font
     /// Выделенное долгим нажатием — в символах абзаца
     var selected: NSRange?
+    /// Заметки в абзаце: места и цвета маркера
+    var noted: [NoteMark] = []
     /// Перевод не тот — сдвинуть с этого абзаца до конца главы
     let onShiftTranslation: (Int) -> Void
 
@@ -1817,6 +1823,9 @@ private struct ReaderParagraph: View {
 
     private var highlighted: AttributedString {
         var result = text
+        for place in noted {
+            if let range = Range(place.range, in: result) { result[range].backgroundColor = place.color }
+        }
         if speech.paragraph == index, let word = speech.word, let range = Range(word, in: result) {
             result[range].backgroundColor = Color.yellow.opacity(0.45)
         }

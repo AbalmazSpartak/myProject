@@ -199,7 +199,7 @@ struct ReaderPagedText: View, Equatable {
     /// «Заметка» из панели выделения: выделенный текст и абзац главы
     var onNote: (String, Int, NSRange) -> Void = { _, _, _ in }
     /// Места заметок в абзацах главы: абзац → символы; на странице подсвечиваются
-    var noted: [Int: [NSRange]] = [:]
+    var noted: [Int: [NoteMark]] = [:]
     let onPrevious: () -> Void
     let onNext: () -> Void
     /// Нижний слой читалки (мини-плеер озвучки) перекрывает страницу: панель выделения встаёт над ним
@@ -645,7 +645,7 @@ private struct ReaderPageSegment: View {
     /// Выделенное долгим нажатием — в символах этого куска
     let selected: NSRange?
     /// Места заметок в этом абзаце: подсвечиваются
-    var noted: [NSRange] = []
+    var noted: [NoteMark] = []
 
     var body: some View {
         let isReading = speech.paragraph == segment.paragraph
@@ -676,11 +676,11 @@ private struct ReaderPageSegment: View {
         // Нажатия на страницах разбирает сама страница — ссылки у слов не нужны
         result.link = nil
         for place in noted {
-            let visible = NSIntersectionRange(place, segment.range)
+            let visible = NSIntersectionRange(place.range, segment.range)
             guard visible.length > 0 else { continue }
             let local = NSRange(location: visible.location - segment.range.location, length: visible.length)
             if let noteRange = Range(local, in: result) {
-                result[noteRange].backgroundColor = Color.brandTint.opacity(0.28)
+                result[noteRange].backgroundColor = place.color
             }
         }
         if let selected, let selectedRange = Range(selected, in: result) {

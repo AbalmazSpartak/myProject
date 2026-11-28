@@ -32,6 +32,7 @@ struct ReaderBookmarksTab: View {
     /// Править описание заметки
     @State private var editingNote: NoteEntry?
     @State private var editText = ""
+    @State private var editColor = NoteColor.yellow
 
     /// Заметка вместе с книгой
     private struct NoteEntry: Identifiable {
@@ -105,10 +106,9 @@ struct ReaderBookmarksTab: View {
             }
             .task(id: allBooks.map(\.id)) { await loadPlaces() }
             .onChange(of: section) { _, _ in bookFilter = nil }
-            .lxAlert("Описание заметки", isPresented: Binding(get: { editingNote != nil }, set: { if !$0 { editingNote = nil } })) {
-                TextField("Описание", text: $editText)
-                Button("Отмена", role: .cancel) {}
-                Button("Сохранить") { saveEdit() }
+            .sheet(item: $editingNote) { entry in
+                NoteEditorSheet(title: "Заметка", quote: entry.note.text, text: $editText, color: $editColor, onSave: saveEdit)
+                    .appThemedColorScheme()
             }
         }
     }
@@ -211,9 +211,9 @@ struct ReaderBookmarksTab: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text(entry.note.text)
                     .scaledFont(size: 17, design: .serif)
-                    .foregroundStyle(Color.brandOnSoft)
+                    .foregroundStyle(entry.note.noteColor == nil ? Color.brandOnSoft : Color.brandDark)
                     .padding(.horizontal, 3)
-                    .background(Color.brandAccent, in: RoundedRectangle(cornerRadius: 3))
+                    .background(entry.note.noteColor?.highlight ?? Color.brandAccent, in: RoundedRectangle(cornerRadius: 3))
                     .multilineTextAlignment(.leading)
                     .lineLimit(5)
                 if entry.note.note.isEmpty {
@@ -244,8 +244,9 @@ struct ReaderBookmarksTab: View {
         .lxContextMenu {
             Button {
                 editText = entry.note.note
+                editColor = entry.note.noteColor ?? .last
                 editingNote = entry
-            } label: { Label("Изменить описание", systemImage: "pencil") }
+            } label: { Label("Изменить заметку", systemImage: "pencil") }
             Button(role: .destructive) { removeNote(entry) } label: {
                 Label("Удалить заметку", systemImage: "trash")
             }
@@ -258,6 +259,7 @@ struct ReaderBookmarksTab: View {
         var list = entry.book.notes
         if let index = list.firstIndex(where: { $0.id == entry.note.id }) {
             list[index].note = editText.trimmingCharacters(in: .whitespacesAndNewlines)
+            list[index].color = editColor.rawValue
             entry.book.notes = list
             modelContext.saveReporting()
         }

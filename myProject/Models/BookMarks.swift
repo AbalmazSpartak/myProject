@@ -26,6 +26,31 @@ nonisolated struct BookNote: Codable, Identifiable, Hashable, Sendable {
     /// Где выделенное стоит в абзаце (символы абзаца) — по нему страница подсвечивает заметку; у старых заметок нет
     var location: Int?
     var length: Int?
+    /// Цвет маркера (`NoteColor.rawValue`); у старых заметок нет — прежняя подсветка основным цветом.
+    /// Строкой, а не перечислением: неизвестный цвет из будущей версии не ломает чтение всех заметок книги
+    var color: String?
+
+    var noteColor: NoteColor? { color.flatMap(NoteColor.init(rawValue:)) }
+}
+
+/// Цвета маркера заметок — как у маркеров на бумаге
+nonisolated enum NoteColor: String, CaseIterable, Identifiable, Sendable {
+    case yellow, green, blue, pink, purple
+
+    var id: String { rawValue }
+
+    var name: String {
+        switch self {
+        case .yellow: "Жёлтый"
+        case .green: "Зелёный"
+        case .blue: "Голубой"
+        case .pink: "Розовый"
+        case .purple: "Сиреневый"
+        }
+    }
+
+    /// Последний выбранный цвет — новая заметка начинается с него
+    static let lastKey = "note_last_color"
 }
 
 extension Book {
