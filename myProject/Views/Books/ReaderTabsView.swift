@@ -32,7 +32,6 @@ struct ReaderTabsView: View {
                 .tag(Tab.subscriptions)
 
             ReaderBookmarksTab()
-                .modeSwitcherInset()
                 .tabItem { Label("Закладки", systemImage: "bookmark") }
                 .tag(Tab.bookmarks)
 
