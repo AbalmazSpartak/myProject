@@ -280,9 +280,10 @@ struct ReaderPlayerView: View {
         .buttonStyle(.plain)
     }
 
-    /// Голос ещё не готов: Kokoro грузится в память (до ~25 с после открытия книги) или готовится первая фраза
+    /// Голос ещё не готов: Kokoro грузится в память (до ~25 с после установки новой версии), заранее готовятся
+    /// первые фразы (плеер открыт) или готовится первая фраза после ▶️
     private var isVoiceLoading: Bool {
-        if speech.isPreparing { return true }
+        if speech.isPreparing || speech.isWarming { return true }
         guard case .kokoroML = NeuralVoice.shared.bookVoice(language: language)?.engine else { return false }
         let kokoro = KokoroML.shared
         return kokoro.isBusy && !kokoro.isLoaded

@@ -302,7 +302,12 @@ struct BookReaderView: View {
             // Вышли из книги — диктор тоже замолкает, как и нейроголос: звука, которым нечем управлять, не остаётся
             if livePlayer.isCurrent(book.id) { livePlayer.pause() }
         }
-        .onChange(of: speechSpeed) { _, _ in speech.speedChanged() }
+        .onChange(of: speechSpeed) { _, _ in
+            speech.speedChanged()
+            warmUpSpeech()
+        }
+        // Открыли плеер — первые фразы готовятся заранее
+        .onChange(of: isShowingPlayer) { _, shown in if shown { warmUpSpeech() } }
         // Голос сменился сам (Kokoro не успевает) — коротко говорим об этом
         .overlay(alignment: .bottom) {
             if let notice = speech.notice {
@@ -912,8 +917,20 @@ struct BookReaderView: View {
         if continuesReading {
             continuesReading = false
             speech.start(from: 0)
+        } else {
+            // Вошли послушать — голос только прогревается: модель в память, первые фразы — заранее; звук — по ▶️
+            warmUpSpeech()
         }
-        // Вошли послушать — голос только прогревается (speech.preloadVoice при открытии), звук — по ▶️
+    }
+
+    /// Плеер нейроголоса открыт, чтение не идёт — тихо готовим первые фразы с места чтения, чтобы ▶️ начал сразу
+    private func warmUpSpeech() {
+        guard isShowingPlayer, playerVoice == .neural, !speech.isPlaying, speech.paragraph == nil,
+              speech.isLoaded(book: book.id, chapter: chapterIndex),
+              chapterStarts.indices.contains(chapterIndex), let chapter, !chapter.paragraphs.isEmpty else { return }
+        let top = min(max(book.position - chapterStarts[chapterIndex], 0), chapter.paragraphs.count - 1)
+        let offset = pendingStart?.paragraph == chapterStarts[chapterIndex] + top ? pendingStart?.offset ?? 0 : 0
+        speech.prepareStart(from: top, offset: offset)
     }
 
     // MARK: - Подсветка под живой голос
@@ -1136,6 +1153,7 @@ struct BookReaderView: View {
         NeuralVoice.shared.setBookChoice(language, choice)
         // Новый голос сам не включается: пауза на том же слове, ▶️ — дальше новым голосом
         speech.voiceChanged()
+        warmUpSpeech()
     }
 
     /// Живой голос LibriVox: нейроголос — на паузу, плеер записи — с той же главы
@@ -1191,12 +1209,14 @@ struct BookReaderView: View {
                 let offset = LiveAlignment.sentenceStart(chapters[index].paragraphs[local], before: word.location)
                 open(word.paragraph)
                 pendingStart = (word.paragraph, offset)
+                warmUpSpeech()
                 return
             }
         }
         guard chapters.indices.contains(chapter), chapterStarts.indices.contains(chapter) else { return }
         let local = AudioPlaceMatch.paragraph(fraction: fraction, paragraphs: chapters[chapter].paragraphs)
         open(chapterStarts[chapter] + local)
+        warmUpSpeech()
     }
 
     private func playerChapter(_ delta: Int) {

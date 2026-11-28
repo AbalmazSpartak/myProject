@@ -28,6 +28,10 @@ final class ReaderSpeech: NSObject {
     private(set) var isPreparing = false
     /// Текст подсвечивается под запись диктора (живой голос): абзац и слово — его, сам голос молчит
     private(set) var isFollowingRecording = false
+    /// Плеер открыт, чтение не началось — первые фразы тихо готовятся заранее (▶️ пока серая, потом начнёт сразу)
+    private(set) var isWarming = false
+    /// Когда нажали ▶️ — для замера «через сколько первый звук» (журнал отладочной сборки)
+    @ObservationIgnored private var pressedAt: Date?
     /// Короткое сообщение в читалке (например, голос сменился сам); читалка показывает и убирает
     var notice: String?
 
@@ -90,6 +94,8 @@ final class ReaderSpeech: NSObject {
         let bookID: UUID
         let chapter: Int
         let index: Int
+        /// С какого символа абзаца index (пришли от диктора — с начала предложения)
+        var offset = 0
         let voice: NeuralVoice.BookVoice
         let speed: Float
         let items: [Prepared]
@@ -105,6 +111,8 @@ final class ReaderSpeech: NSObject {
     /// Какая книга и глава сейчас в читалке — чтобы взять приготовленное при запуске
     @ObservationIgnored private var bookID: UUID?
     @ObservationIgnored private var chapterIndex = 0
+    /// Какая книга и глава загружены для чтения (load) — прогрев не начинает чужую главу
+    func isLoaded(book: UUID, chapter: Int) -> Bool { bookID == book && chapterIndex == chapter && !paragraphs.isEmpty }
 
     /// Готовый кусок в очереди плеера: что подсвечивать, сколько звучит, с какого сэмпла плеера начинается
     /// и когда (от его начала, в секундах) начинается каждое слово
@@ -122,8 +130,10 @@ final class ReaderSpeech: NSObject {
     /// когда готово 10 с: с меньшим запасом на iPhone 12 следующий кусок не успевает
     private static let kokoroLookahead = 30.0
     private static let kokoroStartBuffer = 10.0
-    /// Kokoro на нейроядре: чтение начинается, когда готово 16 с речи, и потом считает пачками
-    private static let kokoroMLStartBuffer = 16.0
+    /// Kokoro на нейроядре: чтение начинается, когда готово 5 с речи (раньше ждали 16 с — из-за разной громкости
+    /// первых фраз; теперь громкость каждой фразы выравнивается, см. leveled), дальше считает пачками по 16 с
+    private static let kokoroMLStartBuffer = 5.0
+    private static let kokoroMLBatch = 16.0
     /// Ждём запаса holdThreshold секунд, прежде чем играть (старт или перебой)
     @ObservationIgnored private var isHolding = false
     @ObservationIgnored private var holdThreshold = 0.0
@@ -174,9 +184,12 @@ final class ReaderSpeech: NSObject {
         LiveAudioPlayer.shared.pause()
         // Новое чтение — Kokoro с первой фразы, даже если до этого после блокировки читал Piper
         usedLockedVoice = false
-        // Приготовленное при запуске приложения — если чтение с того же места, тем же голосом и на той же скорости
-        let ready = offset == 0 && recording() == nil ? takePreroll(for: index) : nil
+        // Приготовленное заранее (при запуске приложения или пока открыт плеер) — если с того же места, тем же голосом и скоростью
+        let ready = recording() == nil ? takePreroll(for: index, offset: offset) : nil
+        DeviceLog.write("▶️ абзац \(index): \(ready != nil ? "заготовка есть" : "заготовки нет")\(isWarming ? " (прогрев не успел)" : "")")
+        pressedAt = Date()
         Self.cancelPreroll()
+        isWarming = false
         // Виджет «Сейчас слушаете»: какая книга и глава читаются вслух
         if let bookID {
             AppGroup.defaults.set(bookID.uuidString, forKey: AppGroup.listeningBookKey)
@@ -194,7 +207,7 @@ final class ReaderSpeech: NSObject {
         isFollowingRecording = false
         word = nil
         if let ready {
-            speakNeural(index, from: 0, voice: ready.voice, prepared: ready)
+            speakNeural(index, from: offset, voice: ready.voice, prepared: ready)
         } else {
             speak(index, from: offset)
         }
@@ -243,15 +256,15 @@ final class ReaderSpeech: NSObject {
     }
 
     /// Первые ~16 с речи с абзаца index — фразы со звуком и подсветкой, без плеера
-    private static func makePreroll(paragraphs: [String], from index: Int, voice: NeuralVoice.BookVoice, speed: Float,
+    private static func makePreroll(paragraphs: [String], from index: Int, offset: Int = 0, voice: NeuralVoice.BookVoice, speed: Float,
                                     language: String) async -> (items: [Prepared], next: (paragraph: Int, offset: Int), seconds: Double)? {
         var items: [Prepared] = []
         var seconds = 0.0
-        var next = (paragraph: index, offset: 0)
+        var next = (paragraph: index, offset: offset)
         var paragraphIndex = index
         filling: while paragraphIndex < paragraphs.count {
             let text = paragraphs[paragraphIndex]
-            let pieces = SpokenText.pieces(of: text, from: 0, language: language).flatMap { limited($0) }
+            let pieces = SpokenText.pieces(of: text, from: paragraphIndex == index ? offset : 0, language: language).flatMap { limited($0) }
             for (number, piece) in pieces.enumerated() {
                 guard !Task.isCancelled,
                       let generated = try? await NeuralVoice.shared.bookAudio(piece.text, voice: voice, speed: speed) else { return nil }
@@ -272,8 +285,9 @@ final class ReaderSpeech: NSObject {
         return (items: items, next: next, seconds: seconds)
     }
 
-    private func takePreroll(for index: Int) -> Preroll? {
+    private func takePreroll(for index: Int, offset: Int) -> Preroll? {
         guard let preroll = Self.preroll, preroll.bookID == bookID, preroll.chapter == chapterIndex, preroll.index == index,
+              preroll.offset == offset,
               preroll.speed == neuralSpeed(),
               preroll.voice == NeuralVoice.shared.bookVoice(language: language ?? BookLanguage.english) else { return nil }
         return preroll
@@ -381,6 +395,38 @@ final class ReaderSpeech: NSObject {
     }
 
     /// Выход из читалки: тишина, подсветка снимается, экран блокировки очищается
+    /// Плеер открыт, а чтение ещё не началось: тихо, без звука готовим первые фразы с этого места (Kokoro на нейроядре).
+    /// Нажмут ▶️ отсюда — чтение начнётся сразу. Пока готовим, кнопка серая (isWarming)
+    func prepareStart(from index: Int, offset: Int = 0) {
+        guard !isPlaying, paragraph == nil, paragraphs.indices.contains(index), let bookID, recording() == nil,
+              let voice = NeuralVoice.shared.bookVoice(language: language ?? BookLanguage.english),
+              case .kokoroML = voice.engine, KokoroML.shared.isReady else { return }
+        let speed = neuralSpeed()
+        // Уже приготовлено для этого места — ничего не делаем
+        if let ready = Self.preroll, ready.bookID == bookID, ready.chapter == chapterIndex, ready.index == index,
+           ready.offset == offset, ready.speed == speed, ready.voice == voice { return }
+        Self.cancelPreroll()
+        let chapter = chapterIndex, paragraphs = paragraphs, language = language ?? BookLanguage.english
+        isWarming = true
+        let began = Date()
+        DeviceLog.write("прогрев: начат, абзац \(index), символ \(offset)")
+        Self.prerollTask = Task { [weak self] in
+            let ready = await Self.makePreroll(paragraphs: paragraphs, from: index, offset: offset, voice: voice, speed: speed,
+                                               language: language)
+            guard !Task.isCancelled else { return }
+            DeviceLog.write(String(format: "прогрев: готов за %.1f с, речи %.1f с", Date().timeIntervalSince(began), ready?.seconds ?? 0))
+            if let ready {
+                Self.preroll = Preroll(bookID: bookID, chapter: chapter, index: index, offset: offset, voice: voice, speed: speed,
+                                       items: ready.items, next: ready.next)
+                #if DEBUG
+                print(String(format: "[TTS] в плеере приготовлено: %.1f с речи, абзац %d", ready.seconds, index))
+                fflush(stdout)
+                #endif
+            }
+            self?.isWarming = false
+        }
+    }
+
     /// Подсветить слово, которое сейчас читает диктор (paragraph — номер абзаца в главе). Пока звучит нейроголос — не трогаем
     func follow(paragraph: Int, word: NSRange) {
         guard !isPlaying else { return }
@@ -400,6 +446,12 @@ final class ReaderSpeech: NSObject {
     func stop() {
         isPlaying = false
         isFollowingRecording = false
+        // Готовили начало для прежнего места — бросаем (приготовленное целиком остаётся: вернутся туда же — начнёт сразу)
+        if isWarming {
+            Self.prerollTask?.cancel()
+            Self.prerollTask = nil
+            isWarming = false
+        }
         paragraph = nil
         word = nil
         stopSynthesizer()
@@ -619,7 +671,7 @@ final class ReaderSpeech: NSObject {
                 guard await waitForRoom(limit: Self.lookahead, generation: current) else { return }
                 // Kokoro на нейроядре считает пачками: набрал запас — отдыхает, пока не останется 6 с
                 // (так проверено: громкость ровная, и батарея меньше греется)
-                if isKokoroML, queuedSeconds >= Self.kokoroMLStartBuffer {
+                if isKokoroML, queuedSeconds >= Self.kokoroMLBatch {
                     #if DEBUG
                     print("[TTS] \(Self.clock()) расчёты СТОП (запас \(Int(queuedSeconds)) с)")
                     fflush(stdout)
@@ -919,6 +971,10 @@ final class ReaderSpeech: NSObject {
     private func startPlaybackIfReady() {
         guard isHolding, !neuralPaused, !queue.isEmpty, queuedSeconds >= holdThreshold || producerDone else { return }
         isHolding = false
+        if let pressedAt {
+            DeviceLog.write(String(format: "первый звук через %.1f с после ▶️ (запас %.1f с)", Date().timeIntervalSince(pressedAt), queuedSeconds))
+            self.pressedAt = nil
+        }
         isPreparing = false
         if !audioEngine.isRunning { try? audioEngine.start() }
         player.play()

@@ -85,14 +85,30 @@ final class KokoroML {
     }
 
     /// Режим «Чтение», запуск или возврат в приложение: загрузить заранее — к нажатию ▶️ уже готов.
-    /// Только если это включено, английские книги читает Kokoro на нейроядре и последняя книга английская
+    /// Только если это включено и английские книги читает Kokoro на нейроядре; последняя книга английская —
+    /// или приложение обновилось: тогда iOS заново компилирует модель под нейроядро (~25 с вместо ~2 с) — пусть это
+    /// случится сейчас, при запуске, а не при первом открытии книги
     func preloadIfReading() {
         guard AppMode.current == .reading,
               UserDefaults.standard.object(forKey: Self.preloadKey) as? Bool ?? true,
-              (UserDefaults.standard.string(forKey: Self.lastBookLanguageKey) ?? BookLanguage.english).hasPrefix("en"),
               let voice = NeuralVoice.shared.bookVoice(language: BookLanguage.english),
               case .kokoroML = voice.engine else { return }
-        preload()
+        let english = (UserDefaults.standard.string(forKey: Self.lastBookLanguageKey) ?? BookLanguage.english).hasPrefix("en")
+        if english || UserDefaults.standard.string(forKey: Self.compiledBuildKey) != Self.buildID {
+            preload()
+        }
+    }
+
+    /// Для какой сборки приложения модель уже компилировалась под нейроядро
+    private static let compiledBuildKey = "kokoro_ml_compiled_build"
+
+    /// Сборка приложения: версия, номер и время самого файла программы (номер сборки при разработке не меняется)
+    private static var buildID: String {
+        let info = Bundle.main.infoDictionary
+        let version = "\(info?["CFBundleShortVersionString"] ?? "")-\(info?["CFBundleVersion"] ?? "")"
+        let date = (try? Bundle.main.executableURL?.resourceValues(forKeys: [.contentModificationDateKey]))?
+            .contentModificationDate?.timeIntervalSince1970 ?? 0
+        return "\(version)-\(Int(date))"
     }
 
     /// Загрузить заранее — первая фраза книги не ждёт ~25 с
@@ -124,6 +140,9 @@ final class KokoroML {
         if let loadTask { return try await loadTask.value }
         // Kokoro на процессоре — из памяти: обе модели вместе не помещаются (на iPhone 12 iOS закрывала приложение)
         await NeuralVoice.shared.unloadEngine()
+        let began = Date()
+        let compiled = UserDefaults.standard.string(forKey: Self.compiledBuildKey) == Self.buildID
+        DeviceLog.write("Kokoro: загрузка в память началась (\(compiled ? "модель уже скомпилирована" : "после обновления — компиляция"))")
         let task = Task { () throws -> KokoroAneManager in
             let manager = KokoroAneManager(version: .v3)
             try await manager.initialize()
@@ -134,6 +153,9 @@ final class KokoroML {
         let manager = try await task.value
         self.manager = manager
         isLoaded = true
+        DeviceLog.write(String(format: "Kokoro: загружена за %.1f с", Date().timeIntervalSince(began)))
+        // Скомпилирована для этой сборки — дальше загрузка ~2 с
+        UserDefaults.standard.set(Self.buildID, forKey: Self.compiledBuildKey)
         scheduleUnload()
         return manager
     }
