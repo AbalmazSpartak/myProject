@@ -90,8 +90,7 @@ struct LiveAudioPlayerView: View {
                         autoplay: autoplay, playsOnOpen: playsOnOpen)
         }
         .navigationDestination(item: $readerChapter) { chapter in
-            BookReaderView(book: book, listensOnOpen: true, listenFromChapter: chapter, listenFromFraction: readerFraction,
-                           autoplaysOnOpen: false)
+            BookReaderView(book: book, listensOnOpen: true, listenFromChapter: chapter, listenFromFraction: readerFraction)
                 .toolbar(.hidden, for: .navigationBar)
         }
         .lxDialog("Сменить чтеца?", isPresented: Binding(get: { pendingRecording != nil }, set: { if !$0 { pendingRecording = nil } }),

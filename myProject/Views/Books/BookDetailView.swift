@@ -5,7 +5,7 @@ import SwiftData
 /// Открывается нажатием на книгу в библиотеке; читалка — следующим шагом
 struct BookDetailView: View {
     @Bindable var book: Book
-    /// Открыта кнопкой «Слушать» из раздела «Аудио»: сразу открыть читалку и включить озвучку
+    /// Открыта кнопкой «Слушать» из раздела «Аудио»: сразу открыть плеер (звук — по ▶️)
     var startsListening = false
 
     @AppStorage(AppMode.storageKey) private var mode = AppMode.learning

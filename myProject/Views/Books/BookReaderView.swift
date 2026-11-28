@@ -21,14 +21,12 @@ struct BookReaderView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
     @Bindable var book: Book
-    /// Открыта кнопкой «Слушать» на странице книги: чтение вслух начинается само
+    /// Открыта кнопкой «Слушать»: сразу плеер, голос прогревается, звук — по ▶️
     var listensOnOpen = false
     /// «Слушать с этой главы»: книга открывается с начала этой главы (номер с нуля)
     var listenFromChapter: Int?
     /// С какого места главы listenFromChapter (доля текста, пришла из записи LibriVox); nil — с начала главы
     var listenFromFraction: Double?
-    /// listensOnOpen: сразу читать вслух; false — только открыть плеер (перешли сюда выбором голоса — сам не включается)
-    var autoplaysOnOpen = true
     /// Открыть плеер живого голоса (из «Аудио» или с карточки «Живой голос»), а не озвучку текста
     var opensLive = false
     @State private var didSetUpListening = false
@@ -36,7 +34,6 @@ struct BookReaderView: View {
     @State private var transcriber = LiveTranscriber.shared
     /// Разметка главы записи, которую сейчас слушают: когда чтец произносит каждое слово текста
     @State private var liveMarks: [LiveAlignment.Mark] = []
-    @State private var didAutoListen = false
     /// Экран слушания поверх читалки; таймер сна
     @State private var isShowingPlayer = false
     /// Высота нижнего слоя (мини-плеер и нижняя панель): на столько панель выделения поднимается над ним
@@ -63,8 +60,6 @@ struct BookReaderView: View {
     private enum PlayerVoice { case neural, live }
     /// Вошли «Слушать»: «вниз» в плеере — сразу к странице книги; после «Текст» — просто скрыть плеер
     @State private var closesToBook = false
-    /// Живой голос с места, где остановились, сразу играет («Слушать» книгу, которую слушают живым голосом)
-    @State private var livePlaysOnOpen = false
     @State private var liveSection: Int?
     /// Доля главы, прочитанная нейроголосом, — запись встаёт примерно туда же
     @State private var liveFraction: Double?
@@ -354,14 +349,13 @@ struct BookReaderView: View {
                     Color.brandBackground.ignoresSafeArea()
                     if playerVoice == .live {
                         LiveAudioPlayerView(book: book, startSection: liveSection, startFraction: liveFraction, autoplay: false,
-                                            onNeural: resumeNeural, playsOnOpen: livePlaysOnOpen, onClose: closePlayer, onText: showText)
+                                            onNeural: resumeNeural, onClose: closePlayer, onText: showText)
                             .transition(.identity)
-                            // Место и автозапуск — только при первом показе после смены голоса: плеер, открытый снова, не перескакивает
+                            // Место — только при первом показе после смены голоса: плеер, открытый снова, не перескакивает
                             .onAppear {
                                 Task { @MainActor in
                                     liveSection = nil
                                     liveFraction = nil
-                                    livePlaysOnOpen = false
                                 }
                             }
                     } else if let chapter {
@@ -859,9 +853,9 @@ struct BookReaderView: View {
         didSetUpListening = true
         if opensLive {
             playerVoice = .live
-        } else if listenFromChapter == nil, autoplaysOnOpen, LiveAudioStore.prefersLive(book: book.id) {
+        } else if listenFromChapter == nil, LiveAudioStore.prefersLive(book: book.id) {
+            // Книгу слушали диктором — его плеер на месте, где остановились; играет по ▶️
             playerVoice = .live
-            livePlaysOnOpen = true
         }
         closesToBook = true
         isShowingPlayer = true
@@ -910,10 +904,8 @@ struct BookReaderView: View {
         if continuesReading {
             continuesReading = false
             speech.start(from: 0)
-        } else if listensOnOpen, !didAutoListen {
-            didAutoListen = true
-            if autoplaysOnOpen, playerVoice == .neural { speech.start(from: startParagraph) }
         }
+        // Вошли послушать — голос только прогревается (speech.preloadVoice при открытии), звук — по ▶️
     }
 
     // MARK: - Подсветка под живой голос
@@ -1162,7 +1154,6 @@ struct BookReaderView: View {
                                                         offset: speech.paragraph == nil ? 0 : speech.word?.location ?? 0)
         }
         // Плеер записи — на месте плеера озвучки, не поверх текста
-        livePlaysOnOpen = false
         LiveAudioStore.setPrefersLive(true, book: book.id)
         playerVoice = .live
         isShowingPlayer = true
