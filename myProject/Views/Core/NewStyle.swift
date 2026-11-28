@@ -316,7 +316,7 @@ enum SketchChrome {
             return
         }
         // Картинка в двух вариантах (светлая/тёмная тема): цвета рисуются под каждую тему отдельно,
-        // иначе подложка «запекается» в той теме, что была при запуске
+        // иначе подложка «запекается» в той теме, что была при запуске. Растяжка по краям — как и была
         func plate(fill: UIColor, stroke: UIColor, width: CGFloat) -> UIImage {
             let size = CGSize(width: 28, height: 32)
             let asset = UIImageAsset()
@@ -328,11 +328,12 @@ enum SketchChrome {
                         let path = UIBezierPath(roundedRect: CGRect(origin: .zero, size: size).insetBy(dx: width / 2, dy: width / 2), cornerRadius: 10)
                         fill.resolvedColor(with: traits).setFill(); path.fill()
                         stroke.resolvedColor(with: traits).setStroke(); path.lineWidth = width; path.stroke()
-                    }.resizableImage(withCapInsets: UIEdgeInsets(top: 12, left: 12, bottom: 12, right: 12), resizingMode: .stretch)
+                    }
                 }
                 asset.register(image, with: traits)
             }
             return asset.image(with: UITraitCollection(userInterfaceStyle: .light))
+                .resizableImage(withCapInsets: UIEdgeInsets(top: 12, left: 12, bottom: 12, right: 12), resizingMode: .stretch)
         }
         let ink = UIColor(NewStyle.outline)
         control.setBackgroundImage(plate(fill: UIColor(Color.cardBackground), stroke: ink.withAlphaComponent(0.35), width: 1), for: .normal, barMetrics: .default)
