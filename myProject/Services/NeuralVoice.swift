@@ -965,7 +965,7 @@ actor NeuralVoiceEngine {
 enum NeuralVoiceError: Error { case notInstalled, empty }
 
 /// Прогресс загрузки модели
-private final class DownloadProgress: NSObject, URLSessionTaskDelegate, Sendable {
+nonisolated private final class DownloadProgress: NSObject, URLSessionTaskDelegate, Sendable {
     private let report: @Sendable (Double) -> Void
 
     init(_ report: @escaping @Sendable (Double) -> Void) {
