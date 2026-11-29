@@ -8,7 +8,11 @@ import os
 /// (на процессоре через sherpa-onnx не успевал). Модель (~440 МБ) скачивается по кнопке в настройках;
 /// в память загружается ~25 с — поэтому заранее, при открытии английской книги. В памяти ~700 МБ,
 /// поэтому Kokoro на процессоре на это время выгружается; через 10 минут тишины выгружается и этот.
+/// Видеоядро не используем: при заблокированном экране iOS его не даёт, а без него на iPhone 12 даже быстрее —
+/// поэтому Kokoro читает и при заблокированном экране. Для этого FluidAudio — своя копия в Vendor/FluidAudio
+/// (что изменено — Vendor/FluidAudio/LEXISTREAM.md).
 /// На iOS 26.4 и новее авторы библиотеки сообщают о падениях при долгом синтезе (FluidAudio #844, #889) — там не используем
+/// (возможно, это та же нехватка стека, что вылечена в нашей копии, — не проверено)
 @MainActor
 @Observable
 final class KokoroML {
@@ -26,16 +30,7 @@ final class KokoroML {
     static let preloadKey = "kokoro_ml_preload"
     /// Язык последней открытой книги — нужен ли Kokoro вообще (русские книги читает Piper)
     static let lastBookLanguageKey = "last_book_language"
-    /// На заблокированном экране iOS не даёт Kokoro видеоядро («Error in building plan»), а режим без него
-    /// (старый, Tail на процессоре) роняет приложение — поэтому в фоне читает Piper (см. ReaderSpeech)
     static let downloadSize = "~440 МБ"
-    /// Эксперимент (ветка exp-kokoro-background): Kokoro читает и при заблокированном экране — путём без видеоядра
-    /// (своя копия FluidAudio: Noise на процессоре, свой Tail на vDSP); Piper — только если Kokoro не справился
-    static let readsWhenLocked = true
-    /// Видеоядро не используем совсем: на iPhone 12 без него даже быстрее (замер 2026-11-29: фраза 7 с звука —
-    /// 0,93 с против 1,09 с; короткая 3,4 с — 0,42 с против 1,26 с) и на ~350 МБ больше свободной памяти;
-    /// модели видеоядра (быстрый вокодер с декодерами) тогда не загружаются вовсе
-    static let usesGPU = false
 
     private(set) var phase: Phase = .notDownloaded
     /// Модель в памяти — фразы готовятся сразу
@@ -152,7 +147,11 @@ final class KokoroML {
         let began = Date()
         let compiled = UserDefaults.standard.string(forKey: Self.compiledBuildKey) == Self.buildID
         DeviceLog.write("Kokoro: загрузка в память началась (\(compiled ? "модель уже скомпилирована" : "после обновления — компиляция"))")
-        KokoroAneGPUPolicy.loadsGPUModels = Self.usesGPU
+        // Без моделей видеоядра (быстрый вокодер с декодерами, Noise и Tail на видеоядре): фразы идут путём
+        // нейроядро + процессор. Замер на iPhone 12 (2026-11-29): так даже быстрее — фраза 7 с звука за 0,93 с
+        // против 1,09 с, короткая 3,4 с — 0,42 с против 1,26 с; свободной памяти ~1540 МБ вместо ~1040 МБ;
+        // первая загрузка после обновления ~20 с вместо ~34 с. И работает при заблокированном экране
+        KokoroAneGPUPolicy.loadsGPUModels = false
         let task = Task { () throws -> KokoroAneManager in
             let manager = KokoroAneManager(version: .v3)
             try await manager.initialize()
@@ -185,9 +184,7 @@ final class KokoroML {
     func synthesize(_ text: String, voice: String, speed: Float) async throws -> (audio: NeuralVoiceEngine.Audio, words: [Double]?) {
         let manager = try await loaded()
         scheduleUnload()
-        // Экран заблокирован — видеоядра iOS не даёт: фраза идёт путём без него (нейроядро + процессор)
         let background = UIApplication.shared.applicationState == .background
-        KokoroAneGPUPolicy.isAllowed = Self.usesGPU && !background
         let began = Date()
         let result = try await manager.synthesizeDetailed(text: text, voice: voice, speed: speed)
         Self.logTimings(result, text: text, background: background, made: Date().timeIntervalSince(began))
@@ -195,9 +192,9 @@ final class KokoroML {
     }
 
     #if DEBUG
-    /// Эксперимент: одни и те же фразы с видеоядром и без него, на экране — в журнал. Запуск с аргументом
-    /// -debug_kokoro_bench YES (devicectl … --console). Первая фраза — прогрев
-    func benchmarkGPUFree() async {
+    /// Замер скорости Kokoro на телефоне: четыре фразы по два раза — в журнал (debug.log) и в консоль. Запуск с аргументом
+    /// -debug_kokoro_bench YES (devicectl device process launch … --console). Первая фраза — прогрев
+    func benchmark() async {
         let phrases = [
             "It was the best of times, it was the worst of times.",
             "Alice was beginning to get very tired of sitting by her sister on the bank, and of having nothing to do.",
@@ -209,14 +206,12 @@ final class KokoroML {
             DeviceLog.write("Замер: начало")
             print("[TTS] замер: начало"); fflush(stdout)
             for phrase in phrases {
-                for gpu in Self.usesGPU ? [true, false, true, false] : [false, false] {
-                    KokoroAneGPUPolicy.isAllowed = gpu
+                for _ in 0..<2 {
                     let began = Date()
                     let result = try await manager.synthesizeDetailed(text: phrase, voice: "af_heart", speed: 1)
                     Self.logTimings(result, text: phrase, background: false, made: Date().timeIntervalSince(began))
                 }
             }
-            KokoroAneGPUPolicy.isAllowed = true
             DeviceLog.write("Замер: конец")
             print("[TTS] замер: конец"); fflush(stdout)
         } catch {
@@ -226,7 +221,8 @@ final class KokoroML {
     }
     #endif
 
-    /// Журнал замеров (debug.log): путь, скорость относительно звучания, этапы и запас памяти — для эксперимента с фоном
+    /// Журнал замеров (debug.log, только отладочная сборка): на экране или в фоне, путь, скорость относительно звучания,
+    /// этапы и запас памяти
     private static func logTimings(_ result: KokoroAneSynthesisResult, text: String, background: Bool, made: Double) {
         #if DEBUG
         let seconds = Double(result.samples.count) / Double(max(result.sampleRate, 1))

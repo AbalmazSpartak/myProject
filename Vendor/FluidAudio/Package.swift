@@ -1,9 +1,9 @@
 // swift-tools-version: 6.0
 import PackageDescription
 
-// Копия FluidAudio 0.17.7 (https://github.com/FluidInference/FluidAudio, Apache 2.0) для эксперимента
-// «Kokoro на нейроядре при заблокированном экране» (ветка exp-kokoro-background). Без CLI и тестов;
-// наши правки помечены «LexiStream:».
+// Копия FluidAudio 0.17.7 (https://github.com/FluidInference/FluidAudio, Apache 2.0) с правками LexiStream:
+// Kokoro без видеоядра — читает и при заблокированном экране. Без CLI и тестов; правки помечены «LexiStream:»,
+// список — в LEXISTREAM.md.
 let package = Package(
     name: "FluidAudio",
     platforms: [

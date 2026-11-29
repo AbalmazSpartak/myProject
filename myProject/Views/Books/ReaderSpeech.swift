@@ -145,10 +145,9 @@ final class ReaderSpeech: NSObject {
     @ObservationIgnored private var neuralFailed = false
     /// Замер Kokoro: сколько фраз, сколько готовил и сколько звучит
     @ObservationIgnored private var kokoroCheck = (count: 0, made: 0.0, length: 0.0, underruns: 0)
-    /// В этом чтении Piper уже подменял Kokoro (экран блокировали) — пока Kokoro загружается, читает Piper
-    @ObservationIgnored private var usedLockedVoice = false
-    /// Piper в памяти — вернётся Kokoro, Piper выгрузить: вместе они не помещаются
-    @ObservationIgnored private var lockedVoiceLoaded = false
+    /// В памяти запасной Piper (читал фразу, которую не смог Kokoro на нейроядре) — перед Kokoro выгрузить:
+    /// вместе они не помещаются
+    @ObservationIgnored private var fallbackVoiceLoaded = false
     /// Подписки на события звука — пока идёт чтение, снимаются при выходе из читалки
     @ObservationIgnored private var audioObservers: [NSObjectProtocol] = []
 
@@ -182,8 +181,6 @@ final class ReaderSpeech: NSObject {
         guard paragraphs.indices.contains(index) else { return }
         // Два голоса разом не нужны: живая озвучка LibriVox встаёт на паузу
         LiveAudioPlayer.shared.pause()
-        // Новое чтение — Kokoro с первой фразы, даже если до этого после блокировки читал Piper
-        usedLockedVoice = false
         // Приготовленное заранее (при запуске приложения или пока открыт плеер) — если с того же места, тем же голосом и скоростью
         let ready = recording() == nil ? takePreroll(for: index, offset: offset) : nil
         DeviceLog.write("▶️ абзац \(index): \(ready != nil ? "заготовка есть" : "заготовки нет")\(isWarming ? " (прогрев не успел)" : "")")
@@ -654,13 +651,12 @@ final class ReaderSpeech: NSObject {
         }
     }
 
-    /// Piper готовит быстро — по предложению, с паузами чтеца между ними. Kokoro на нейроядре — так же;
-    /// пока экран заблокирован, iOS не даёт ему видеоядро — фразы тогда готовит Piper (если скачан),
-    /// разблокировали — со следующей фразы снова Kokoro
+    /// Piper готовит быстро — по предложению, с паузами чтеца между ними. Kokoro на нейроядре — так же,
+    /// и при заблокированном экране (видеоядро он не использует); не справился с фразой — её читает Piper (если скачан)
     private func producePiper(from index: Int, offset: Int, voice: NeuralVoice.BookVoice, speed: Float,
                               language: String, generation current: Int) async {
         let isKokoroML = if case .kokoroML = voice.engine { true } else { false }
-        let lockedVoice = isKokoroML ? NeuralVoice.shared.piperBookVoice(language: language) : nil
+        let fallbackVoice = isKokoroML ? NeuralVoice.shared.piperBookVoice(language: language) : nil
         var paragraphIndex = index
         var from = offset
         while paragraphIndex < paragraphs.count {
@@ -681,14 +677,10 @@ final class ReaderSpeech: NSObject {
                     }
                     guard generation == current, !Task.isCancelled else { return }
                 }
-                let pieceVoice = await voiceForPiece(voice, locked: lockedVoice)
-                if pieceVoice != voice {
-                    usedLockedVoice = true
-                    lockedVoiceLoaded = true
-                }
-                guard let result = await generate(piece.text, voice: pieceVoice, speed: speed, generation: current,
+                if isKokoroML { await releaseFallbackVoice() }
+                guard let result = await generate(piece.text, voice: voice, speed: speed, generation: current,
                                                   fallback: (paragraphIndex, piece.starts[0]),
-                                                  retry: pieceVoice == voice ? lockedVoice : nil) else { return }
+                                                  retry: fallbackVoice) else { return }
                 // Перед репликой — вдох; после предложения — короткая пауза, после абзаца — длиннее
                 let before = number == 0 && from == 0 && SpokenText.isDialogue(text) ? 0.15 : 0
                 let after = number == pieces.count - 1 ? Self.paragraphPause : Self.sentencePause
@@ -817,38 +809,16 @@ final class ReaderSpeech: NSObject {
         return generation == current && !Task.isCancelled
     }
 
-    /// Звук от модели и сколько он готовился; модель не справилась — дальше системным голосом (nil)
-    /// Kokoro на нейроядре и Piper не держим в памяти вместе: после блокировки iOS выгружала приложение
-    /// (Kokoro ~700 МБ). Заблокирован экран — читает Piper, Kokoro из памяти; вернулись — Piper читает,
-    /// пока Kokoro загружается (~25 с), потом Kokoro, а Piper из памяти. На старте чтения ждём Kokoro —
-    /// с первой фразы один голос
-    private func voiceForPiece(_ voice: NeuralVoice.BookVoice, locked: NeuralVoice.BookVoice?) async -> NeuralVoice.BookVoice {
-        guard case .kokoroML = voice.engine, let locked else { return voice }
-        // Эксперимент: Kokoro читает и при заблокированном экране (без видеоядра). Piper — только запасной,
-        // если фраза не удалась (см. generate); после него Piper из памяти, дальше снова Kokoro
-        if KokoroML.readsWhenLocked {
-            if lockedVoiceLoaded {
-                lockedVoiceLoaded = false
-                await NeuralVoice.shared.unloadEngine()
-            }
-            return voice
-        }
-        if UIApplication.shared.applicationState == .background {
-            if KokoroML.shared.isLoaded { await KokoroML.shared.unload() }
-            return locked
-        }
-        guard KokoroML.shared.isLoaded || !usedLockedVoice else {
-            KokoroML.shared.preload()
-            return locked
-        }
-        if lockedVoiceLoaded {
-            lockedVoiceLoaded = false
-            await NeuralVoice.shared.unloadEngine()
-        }
-        return voice
+    /// Kokoro на нейроядре и Piper не держим в памяти вместе: iOS закрывала приложение (Kokoro ~700 МБ).
+    /// Прошлую фразу читал запасной Piper — выгрузить его, дальше снова Kokoro
+    private func releaseFallbackVoice() async {
+        guard fallbackVoiceLoaded else { return }
+        fallbackVoiceLoaded = false
+        await NeuralVoice.shared.unloadEngine()
     }
 
-    /// retry — голос на случай, если этот не справился (Kokoro на нейроядре: заблокировали посреди фразы — Piper)
+    /// Звук от модели и сколько он готовился; модель не справилась — дальше системным голосом (nil).
+    /// retry — голос на случай, если этот не справился (Kokoro на нейроядре — запасной Piper на эту фразу)
     private func generate(_ text: String, voice: NeuralVoice.BookVoice, speed: Float, generation current: Int,
                           fallback: (paragraph: Int, offset: Int), retry: NeuralVoice.BookVoice? = nil) async
         -> (audio: NeuralVoiceEngine.Audio, made: Double, words: [Double]?)? {
@@ -878,11 +848,11 @@ final class ReaderSpeech: NSObject {
             fflush(stdout)
             #endif
             if let retry {
-                // Kokoro и Piper вместе в памяти не помещаются (в фоне iOS закрывала приложение) — Kokoro из памяти
-                if case .kokoroML = voice.engine, KokoroML.readsWhenLocked, KokoroML.shared.isLoaded {
+                // Kokoro и Piper вместе в памяти не помещаются — Kokoro из памяти (к следующей фразе загрузится снова)
+                if case .kokoroML = voice.engine, KokoroML.shared.isLoaded {
                     await KokoroML.shared.unload()
                 }
-                lockedVoiceLoaded = true
+                fallbackVoiceLoaded = true
                 return await generate(text, voice: retry, speed: speed, generation: current, fallback: fallback)
             }
             fail(paragraph: fallback.paragraph, from: fallback.offset)
@@ -922,7 +892,7 @@ final class ReaderSpeech: NSObject {
     private func enqueue(_ samples: ArraySlice<Float>, rate: Double, before: TimeInterval, after: TimeInterval,
                          paragraph: Int, range: NSRange, words: [(time: Double, range: NSRange)] = [],
                          generation current: Int) -> Bool {
-        // Плеер уже на другой частоте (Kokoro 24 кГц, Piper 22,05 кГц — смена голоса при блокировке):
+        // Плеер уже на другой частоте (Kokoro 24 кГц, Piper 22,05 кГц — фразу не смог Kokoro, прочитал запасной Piper):
         // подгоняем звук, а не переподключаем плеер — иначе пропал бы уже приготовленный запас
         var samples = samples
         var rate = rate

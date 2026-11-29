@@ -77,13 +77,13 @@ struct MyApp: App {
                 reloadWordsChangedByWidget()
                 // Один раз: главы уже добавленных книг по строкам-заголовкам («STAVE ONE.»)
                 if let context = container?.mainContext { Task { await ChapterRegroup.runOnce(in: context) } }
-                // Вернулись в приложение — Kokoro мог выгрузиться (10 минут без чтения, блокировка)
+                // Вернулись в приложение — Kokoro мог выгрузиться (10 минут без чтения)
                 KokoroML.shared.preloadIfReading()
                 #if DEBUG
-                // Эксперимент exp-kokoro-background: замер Kokoro с видеоядром и без (один раз за запуск)
+                // Замер скорости Kokoro на телефоне: запуск с -debug_kokoro_bench YES (один раз за запуск)
                 if UserDefaults.standard.bool(forKey: "debug_kokoro_bench"), !Self.benchStarted {
                     Self.benchStarted = true
-                    Task { await KokoroML.shared.benchmarkGPUFree() }
+                    Task { await KokoroML.shared.benchmark() }
                 }
                 #endif
                 if mode == .learning { NeuralVoice.shared.warmUp() }

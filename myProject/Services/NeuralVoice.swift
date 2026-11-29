@@ -470,7 +470,7 @@ final class NeuralVoice {
         return piperBookVoice(language: language)
     }
 
-    /// Скачанный голос Piper для книг на этом языке — замена Kokoro на нейроядре, пока экран заблокирован
+    /// Скачанный голос Piper для книг на этом языке — запасной, если фразу не смог прочитать Kokoro на нейроядре
     func piperBookVoice(language: String) -> BookVoice? {
         let language = Self.languageCode(language)
         guard piperPhase(language) == .ready, let voice = Self.installedPiper(language: language) else { return nil }

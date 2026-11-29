@@ -1,9 +1,9 @@
 import Foundation
 
-/// LexiStream: можно ли Kokoro сейчас видеоядро. При заблокированном экране iOS не даёт приложению видеоядро
+/// LexiStream: видеоядро для Kokoro. При заблокированном экране iOS не даёт приложению видеоядро
 /// («Error in building plan») — тогда фраза идёт путём без него: нейроядро + процессор
-/// (Noise — Core ML на процессоре, Tail — KokoroAneV3NativeTail). Приложение ставит isAllowed = false,
-/// уходя в фон, и true, возвращаясь.
+/// (Noise — Core ML на процессоре, Tail — KokoroAneV3NativeTail). LexiStream не загружает модели видеоядра вовсе
+/// (loadsGPUModels = false): на iPhone 12 так даже быстрее. isAllowed — для случая, когда они загружены.
 public enum KokoroAneGPUPolicy {
     private static let lock = NSLock()
     nonisolated(unsafe) private static var allowed = true
