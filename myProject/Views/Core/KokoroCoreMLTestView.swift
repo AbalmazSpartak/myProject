@@ -51,6 +51,8 @@ struct KokoroCoreMLTestView: View {
         // Прежний Kokoro (на процессоре) — из памяти: в прошлый раз iOS закрыла приложение на третьей попытке
         await NeuralVoice.shared.unloadEngine()
         add("Старт, \(memory())")
+        // Как при чтении книг (KokoroML): без моделей видеоядра — иначе проба мерила бы другой путь
+        KokoroAneGPUPolicy.loadsGPUModels = false
         let manager = KokoroAneManager(version: .v3)
         do {
             var began = Date()
