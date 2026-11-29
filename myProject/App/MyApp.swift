@@ -5,6 +5,9 @@ import WidgetKit
 @main
 struct MyApp: App {
     @Environment(\.scenePhase) private var scenePhase
+    #if DEBUG
+    @MainActor private static var benchStarted = false
+    #endif
     @AppStorage(StudyScope.storageKey) private var studyScope = StudyScope()
     @AppStorage(AppMode.storageKey) private var mode = AppMode.learning
     @AppStorage(AppPalette.accentKey) private var paletteAccent = ""
@@ -76,6 +79,13 @@ struct MyApp: App {
                 if let context = container?.mainContext { Task { await ChapterRegroup.runOnce(in: context) } }
                 // Вернулись в приложение — Kokoro мог выгрузиться (10 минут без чтения, блокировка)
                 KokoroML.shared.preloadIfReading()
+                #if DEBUG
+                // Эксперимент exp-kokoro-background: замер Kokoro с видеоядром и без (один раз за запуск)
+                if UserDefaults.standard.bool(forKey: "debug_kokoro_bench"), !Self.benchStarted {
+                    Self.benchStarted = true
+                    Task { await KokoroML.shared.benchmarkGPUFree() }
+                }
+                #endif
                 if mode == .learning { NeuralVoice.shared.warmUp() }
                 // Сообщения об ошибках и сигналы словаря, сохранённые без интернета; новые правки словаря
                 Task {

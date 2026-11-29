@@ -824,6 +824,15 @@ final class ReaderSpeech: NSObject {
     /// с первой фразы один голос
     private func voiceForPiece(_ voice: NeuralVoice.BookVoice, locked: NeuralVoice.BookVoice?) async -> NeuralVoice.BookVoice {
         guard case .kokoroML = voice.engine, let locked else { return voice }
+        // Эксперимент: Kokoro читает и при заблокированном экране (без видеоядра). Piper — только запасной,
+        // если фраза не удалась (см. generate); после него Piper из памяти, дальше снова Kokoro
+        if KokoroML.readsWhenLocked {
+            if lockedVoiceLoaded {
+                lockedVoiceLoaded = false
+                await NeuralVoice.shared.unloadEngine()
+            }
+            return voice
+        }
         if UIApplication.shared.applicationState == .background {
             if KokoroML.shared.isLoaded { await KokoroML.shared.unload() }
             return locked
@@ -869,6 +878,10 @@ final class ReaderSpeech: NSObject {
             fflush(stdout)
             #endif
             if let retry {
+                // Kokoro и Piper вместе в памяти не помещаются (в фоне iOS закрывала приложение) — Kokoro из памяти
+                if case .kokoroML = voice.engine, KokoroML.readsWhenLocked, KokoroML.shared.isLoaded {
+                    await KokoroML.shared.unload()
+                }
                 lockedVoiceLoaded = true
                 return await generate(text, voice: retry, speed: speed, generation: current, fallback: fallback)
             }
