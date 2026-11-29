@@ -142,8 +142,9 @@ final class KokoroML {
     private func loaded() async throws -> KokoroAneManager {
         if let manager { return manager }
         if let loadTask { return try await loadTask.value }
-        // Kokoro на процессоре — из памяти: обе модели вместе не помещаются (на iPhone 12 iOS закрывала приложение)
-        await NeuralVoice.shared.unloadEngine()
+        // Загрузка запоминается (loadTask) сразу, без ожиданий до этого места: раньше перед ней выгружался Piper, и вызов,
+        // пришедший за это время (запуск приложения + заготовка фраз), запускал вторую загрузку — две копии по ~700 МБ
+        // (в журнале телефона по две строки «загрузка началась» в одну секунду)
         let began = Date()
         let compiled = UserDefaults.standard.string(forKey: Self.compiledBuildKey) == Self.buildID
         DeviceLog.write("Kokoro: загрузка в память началась (\(compiled ? "модель уже скомпилирована" : "после обновления — компиляция"))")
@@ -153,6 +154,8 @@ final class KokoroML {
         // первая загрузка после обновления ~20 с вместо ~34 с. И работает при заблокированном экране
         KokoroAneGPUPolicy.loadsGPUModels = false
         let task = Task { () throws -> KokoroAneManager in
+            // Kokoro на процессоре — из памяти: обе модели вместе не помещаются (на iPhone 12 iOS закрывала приложение)
+            await NeuralVoice.shared.unloadEngine()
             let manager = KokoroAneManager(version: .v3)
             try await manager.initialize()
             return manager
