@@ -1,7 +1,7 @@
 import SwiftUI
 import SwiftData
 
-/// Режим «Чтение» (LexiStream): нижняя панель — Библиотека (Мои книги и Аудио), Подписки, Закладки, Профиль; сверху — переключатель режимов.
+/// Режим «Чтение» (LexiStream): нижняя панель — тумблер режима, Библиотека (Мои книги и Аудиокниги), Подписки, Закладки, Профиль.
 /// «Закладки» — закладки из всех книг («Заметки» пока пустые), «Профиль» — временный макет (потом разделим по назначению)
 struct ReaderTabsView: View {
     enum Tab: Hashable { case library, subscriptions, bookmarks, profile }
@@ -23,11 +23,11 @@ struct ReaderTabsView: View {
 
     var body: some View {
         TabView(selection: $tab) {
-            NavigationStack { BooksView(isHome: true, hasTabBar: true).modeSwitcherInset().sketchTabBarInset() }
+            NavigationStack { BooksView(isHome: true, hasTabBar: true).sketchTabBarInset() }
                 .tabItem { Label("Библиотека", systemImage: "book") }
                 .tag(Tab.library)
 
-            NavigationStack { BooksView(isHome: true, hasTabBar: true, fixedTab: .subscriptions).modeSwitcherInset().sketchTabBarInset() }
+            NavigationStack { BooksView(isHome: true, hasTabBar: true, fixedTab: .subscriptions).sketchTabBarInset() }
                 .tabItem { Label("Подписки", systemImage: "arrow.down.circle") }
                 .tag(Tab.subscriptions)
 
@@ -47,7 +47,6 @@ struct ReaderTabsView: View {
                     },
                     openBookmarks: { tab = .bookmarks }
                 )
-                .modeSwitcherInset()
                 .sketchTabBarInset()
             }
             .tabItem { Label("Профиль", systemImage: "person") }
@@ -180,7 +179,7 @@ private struct ReaderProfileView: View {
             // Четыре равные колонки на всю ширину — ряд по центру на любом экране
             HStack(spacing: 0) {
                 section("Читаю", icon: "book") { openLibrary(.mine) }
-                section("Аудио", icon: "headphones") { openLibrary(.audio) }
+                section("Аудиокниги", icon: "headphones") { openLibrary(.audio) }
                 section("Закладки", icon: "bookmark") { openBookmarks() }
                 section("Подписки", icon: "arrow.down.circle") { openLibrary(.subscriptions) }
             }

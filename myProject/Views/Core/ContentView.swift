@@ -134,7 +134,6 @@ struct ContentView: View {
             NavigationStack {
                 LearningOverviewView(open: { activeScreen = $0 })
                     .readableColumn()
-                    .modeSwitcherInset()
                     .sketchTabBarInset()
                     .toolbar(.hidden, for: .navigationBar)
                     // Раздел открывается переходом на весь экран: свайп от левого края возвращает на «Обзор»
@@ -150,7 +149,6 @@ struct ContentView: View {
             NavigationStack {
                 PracticeView(open: { practiceScreen = $0 })
                     .readableColumn()
-                    .modeSwitcherInset()
                     .sketchTabBarInset()
                     .toolbar(.hidden, for: .navigationBar)
                     .navigationDestination(item: $practiceScreen) { screen in
@@ -164,7 +162,6 @@ struct ContentView: View {
 
             DictionaryView(showsBackButton: false)
                 .readableColumn()
-                .modeSwitcherInset()
                 .sketchTabBarInset()
                 .tabItem { Label("Словарь", systemImage: "books.vertical") }
                 .tag(2)
@@ -172,7 +169,6 @@ struct ContentView: View {
             NavigationStack {
                 ProfileView(showsBackButton: false)
                     .readableColumn()
-                    .modeSwitcherInset()
                     .sketchTabBarInset()
                     .toolbar(.hidden, for: .navigationBar)
             }

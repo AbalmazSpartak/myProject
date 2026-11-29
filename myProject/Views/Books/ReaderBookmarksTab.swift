@@ -97,8 +97,7 @@ struct ReaderBookmarksTab: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(Color.brandBackground.ignoresSafeArea())
-            // Переключатель режимов — только на самой вкладке, внутри стека: открытая книга его не показывает
-            .modeSwitcherInset()
+            // Нижняя панель с тумблером режима — только на самой вкладке, внутри стека: открытая книга её не показывает
             .sketchTabBarInset()
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(item: $openedBook) { book in

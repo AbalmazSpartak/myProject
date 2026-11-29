@@ -16,6 +16,10 @@ struct LibraryHomeView<Search: View>: View {
     let onAdd: () -> Void
     let onDelete: (Book) -> Void
     let onSearchAudio: () -> Void
+    /// Поле поиска над полками; на главной библиотеке оно в шапке
+    var showsSearch = true
+    /// Прокручено ли вниз — шапка главной библиотеки становится ниже
+    var isScrolled: Binding<Bool>? = nil
 
     @AppStorage(AppDesign.storageKey) private var design = AppDesign.classic.rawValue
     /// Начало абзаца, на котором остановились в книге из «Продолжить чтение»
@@ -45,7 +49,7 @@ struct LibraryHomeView<Search: View>: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 26) {
-                if !books.isEmpty { search }
+                if showsSearch && !books.isEmpty { search }
                 if isSearching {
                     searchResults
                 } else if books.isEmpty {
@@ -60,6 +64,9 @@ struct LibraryHomeView<Search: View>: View {
             .padding(20)
         }
         .scrollDismissesKeyboard(.interactively)
+        .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 16 } action: { _, scrolled in
+            isScrolled?.wrappedValue = scrolled
+        }
     }
 
     // MARK: - Продолжить чтение

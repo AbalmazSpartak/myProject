@@ -102,6 +102,8 @@ struct HelpButton: View {
     let topic: HelpTopic
     /// Например, поставить игру на паузу, пока открыта справка
     var onOpen: (() -> Void)? = nil
+    /// «?» в кружке — как в шапке Библиотеки (вариант B)
+    var isCircled = false
     @State private var isShowing = false
 
     var body: some View {
@@ -109,10 +111,17 @@ struct HelpButton: View {
             onOpen?()
             isShowing = true
         } label: {
-            Image(systemName: "questionmark.circle")
-                .scaledFont(size: 20, weight: .semibold)
-                .foregroundColor(topic.color)
+            if isCircled {
+                HeaderCircleLabel {
+                    Text("?").scaledFont(size: 19, weight: .semibold, design: .rounded)
+                }
+            } else {
+                Image(systemName: "questionmark.circle")
+                    .scaledFont(size: 20, weight: .semibold)
+                    .foregroundColor(topic.color)
+            }
         }
+        .buttonStyle(.plain)
         .accessibilityLabel("Справка")
         .sheet(isPresented: $isShowing) {
             NavigationStack {

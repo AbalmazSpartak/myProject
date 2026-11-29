@@ -28,6 +28,11 @@ struct BooksView: View {
     @State private var bookToDelete: Book?
     @State private var isShowingSettings = false
     @State private var searchText = ""
+    /// Главная библиотека: поле поиска открывается кружком с лупой в шапке
+    @State private var isSearchShown = false
+    @FocusState private var isSearchFocused: Bool
+    /// «Мои книги» прокручены — шапка становится ниже (вариант B5)
+    @State private var isMineScrolled = false
     @AppStorage("books_tab") private var tab: LibraryTab = .mine
     @AppStorage("books_sort") private var sort: BookSort = .opened
 
@@ -50,8 +55,10 @@ struct BooksView: View {
                 }
                 .frame(maxHeight: .infinity)
             } else {
-            // Вкладки — и в пустой библиотеке: сразу видно, где будут книги и откуда их взять
-            if design == AppDesign.sketch.rawValue {
+            // Вкладки — и в пустой библиотеке: сразу видно, где будут книги и откуда их взять.
+            // На главной библиотеке разделы — крупные слова в самой шапке (libraryHeader), плашки нет
+            if isHome {
+            } else if design == AppDesign.sketch.rawValue {
                 // Отступы как у сетки книг (20), снизу — просвет, чтобы обложки не подходили вплотную к вкладкам
                 SketchTabs(items: tabs, title: \.title, selection: $tab)
                     .padding(.horizontal, 20)
@@ -166,7 +173,10 @@ struct BooksView: View {
             onListen: { listenBook = $0 },
             onAdd: { isImporting = true },
             onDelete: { bookToDelete = $0 },
-            onSearchAudio: { tab = .audio }
+            onSearchAudio: { tab = .audio },
+            // На главной поле поиска — под шапкой, по кружку с лупой
+            showsSearch: !isHome,
+            isScrolled: $isMineScrolled
         )
     }
 
@@ -178,6 +188,7 @@ struct BooksView: View {
             Image(systemName: "magnifyingglass")
                 .foregroundColor(Color.brandMuted)
             TextField("Поиск книг", text: $searchText)
+                .focused($isSearchFocused)
                 .scaledFont(size: 16)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
@@ -247,7 +258,115 @@ struct BooksView: View {
 
     // MARK: - Шапка
 
+    @ViewBuilder
     private var header: some View {
+        if isHome && fixedTab == nil { libraryHeader } else { titleHeader }
+    }
+
+    /// Шапка ниже, когда «Мои книги» прокручены (и пока не открыт поиск)
+    private var isCompact: Bool { tab == .mine && isMineScrolled && !isSearchShown }
+
+    /// Главная библиотека (вариант B холста «Шапка Библиотеки»): разделы крупными словами — они же заголовок, справа поиск и «?»
+    private var libraryHeader: some View {
+        let canSearch = tab == .mine && !books.isEmpty
+        return VStack(spacing: 8) {
+            HStack(spacing: 4) {
+                HStack(spacing: isCompact ? 14 : 16) {
+                    ForEach(tabs) { sectionWord($0) }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                // В «Аудиокнигах» своё поле поиска — кружок прячем, но место оставляем, чтобы слова не прыгали
+                Button {
+                    if isSearchShown {
+                        closeSearch()
+                    } else {
+                        isSearchShown = true
+                        isSearchFocused = true
+                    }
+                } label: {
+                    HeaderCircleLabel {
+                        Image(systemName: isSearchShown ? "xmark" : "magnifyingglass")
+                            .scaledFont(size: 16, weight: .semibold)
+                    }
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(isSearchShown ? "Закрыть поиск" : "Поиск книг")
+                .opacity(canSearch ? 1 : 0)
+                .disabled(!canSearch)
+                .accessibilityHidden(!canSearch)
+                HelpButton(topic: .books, isCircled: true)
+            }
+            .frame(height: isCompact ? 44 : 52)
+
+            if isSearchShown && tab == .mine {
+                searchBox
+                    .padding(.trailing, 4)
+                    .transition(.opacity.combined(with: .move(edge: .top)))
+            }
+        }
+        .padding(.leading, 16)
+        .padding(.trailing, 12)
+        .padding(.top, 4)
+        .padding(.bottom, isCompact ? 6 : 8)
+        .background(Color.brandBackground)
+        .overlay(alignment: .bottom) {
+            if isCompact {
+                Rectangle().fill(Color.brandMuted.opacity(0.3)).frame(height: 1)
+            }
+        }
+        .animation(.easeInOut(duration: 0.2), value: isCompact)
+        .animation(.easeInOut(duration: 0.2), value: isSearchShown)
+        .onChange(of: tab) { _, new in
+            if new != .mine && isSearchShown { closeSearch() }
+        }
+    }
+
+    private func closeSearch() {
+        searchText = ""
+        isSearchFocused = false
+        isSearchShown = false
+    }
+
+    /// Раздел в шапке: выбранный — тёмный с жёлтым мазком маркера («Скетч») или с линией акцента (классический)
+    private func sectionWord(_ item: LibraryTab) -> some View {
+        let isOn = tab == item
+        let isSketch = design == AppDesign.sketch.rawValue
+        return Button {
+            guard !isOn else { return }
+            Haptics.tap()
+            withAnimation { tab = item }
+        } label: {
+            Text(item.title)
+                .scaledFont(size: isCompact ? 21 : 25, weight: .semibold, design: isSketch ? .rounded : .serif)
+                .foregroundStyle(isOn ? Color.brandDark : Color.brandMuted)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .padding(.horizontal, 2)
+                .background(alignment: .bottom) {
+                    if isOn {
+                        if isSketch {
+                            RoughRoundedRect(radius: 3, seed: 31)
+                                .fill(NewStyle.yellow)
+                                .frame(height: isCompact ? 5 : 6)
+                                .rotationEffect(.degrees(-1.4))
+                                .offset(y: -3)
+                        } else {
+                            Capsule()
+                                .fill(Color.brandTint)
+                                .frame(height: 3)
+                                .offset(y: 4)
+                        }
+                    }
+                }
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isOn ? [.isButton, .isSelected] : .isButton)
+    }
+
+    /// Подписки и библиотека, открытая с «Обзора»: заголовок, «?» и «‹ Обзор»
+    private var titleHeader: some View {
         HStack {
             if !isHome {
                 Button(action: { dismiss() }) {
@@ -326,7 +445,7 @@ enum LibraryTab: String, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .mine: "Мои книги"
-        case .audio: "Аудио"
+        case .audio: "Аудиокниги"
         case .subscriptions: "Подписки"
         }
     }

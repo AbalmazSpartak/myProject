@@ -132,7 +132,7 @@ struct GutenbergCatalogView: View {
                 }
                 Button("Отмена", role: .cancel) {}
             } message: { _ in
-                Text("Книга появится в библиотеке и в разделе «Аудио». Аудио можно скачать и позже, на странице книги.")
+                Text("Книга появится в библиотеке и в разделе «Аудиокниги». Аудио можно скачать и позже, на странице книги.")
             }
             .lxDialog("Выбрать этого чтеца?", isPresented: Binding(get: { pendingReader != nil }, set: { if !$0 { pendingReader = nil } }),
                                 titleVisibility: .visible, presenting: pendingReader) { audiobook in

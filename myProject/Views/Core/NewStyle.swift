@@ -458,6 +458,28 @@ struct LXForm<Content: View>: View {
     }
 }
 
+/// Кружок 36 pt в шапке корневого экрана (поиск, «?»): в «Скетче» — контур и голубая тень, в классическом — мягкая заливка.
+/// Нажимаемая область — 44 pt
+struct HeaderCircleLabel<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        content
+            .foregroundStyle(Color.brandDark)
+            .frame(width: 36, height: 36)
+            .background {
+                if AppDesign.isSketch {
+                    RoughRoundedRect(radius: 18, seed: 41).fill(Color.cardBackground)
+                } else {
+                    Circle().fill(Color.brandFill)
+                }
+            }
+            .sketchFrame(AppDesign.isSketch, radius: 18, offset: 2)
+            .frame(width: 44, height: 44)
+            .contentShape(Rectangle())
+    }
+}
+
 // MARK: - Нижняя панель «Скетча»
 
 /// Вкладка своей нижней панели
@@ -485,15 +507,23 @@ extension EnvironmentValues {
     }
 }
 
-/// Панель вкладок «Скетча»: белый фон, линия сверху, у выбранной вкладки жёлтая пилюля с контуром.
-/// Системная панель iOS 18 не даёт нарисовать пилюлю, поэтому в «Скетче» она скрыта, а эта стоит внизу корневого экрана каждой вкладки
+/// Своя нижняя панель (в обоих видах, вариант B холста «Шапка Библиотеки»): слева тумблер режима «Чтение | Обучение», за ним вкладки.
+/// «Скетч» — контур, у выбранной вкладки жёлтая пилюля; «Классический» — без контуров, выбранная вкладка цветом акцента.
+/// Системная панель iOS не даёт поставить тумблер, поэтому она скрыта, а эта стоит внизу корневого экрана каждой вкладки
 /// (на вложенных экранах её нет — они закрывают корневой экран, как раньше закрывали системную панель)
 private struct SketchTabBarInset: ViewModifier {
     @Environment(\.sketchTabBar) private var config
     @State private var isKeyboardShown = false
+    @AppStorage(AppMode.storageKey) private var mode = AppMode.learning
+    @AppStorage(AppMode.readerOnlyKey) private var readerOnly = false
+    @AppStorage(AppMode.learningOnlyKey) private var learningOnly = false
+
+    private var isSketch: Bool { AppDesign.isSketch }
+    /// «Только читалка» или «Только обучение» — тумблера нет
+    private var hasModeToggle: Bool { !readerOnly && !learningOnly }
 
     func body(content: Content) -> some View {
-        if AppDesign.isSketch, let config {
+        if let config {
             content
                 .toolbar(.hidden, for: .tabBar)
                 .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -507,50 +537,126 @@ private struct SketchTabBarInset: ViewModifier {
     }
 
     private func bar(_ config: SketchTabBarConfig) -> some View {
-        HStack(spacing: 0) {
+        HStack(alignment: .top, spacing: 0) {
+            if hasModeToggle {
+                modeToggle
+                // Пунктир отделяет режим (меняет всю панель) от вкладок режима
+                Rectangle()
+                    .stroke(Color.brandMuted.opacity(0.45), style: StrokeStyle(lineWidth: 1.5, dash: [4, 4]))
+                    .frame(width: 0, height: 40)
+                    .padding(.horizontal, 4)
+                    .padding(.top, 4)
+                    .accessibilityHidden(true)
+            }
             ForEach(config.items.indices, id: \.self) { index in
-                let item = config.items[index]
-                let isOn = index == config.selected
-                Button {
-                    guard !isOn else { return }
-                    config.select(index)
-                } label: {
-                    VStack(spacing: 3) {
-                        Image(systemName: isOn ? item.selectedIcon : item.icon)
-                            .scaledFont(size: 20)
-                            .foregroundStyle(isOn ? NewStyle.onYellow : Color.brandMuted)
-                            .frame(width: 58, height: 32)
-                            .background {
-                                if isOn {
-                                    RoughRoundedRect(radius: 16, seed: UInt64(index + 3)).fill(NewStyle.yellow)
-                                }
-                            }
-                            .overlay {
-                                if isOn {
-                                    RoughRoundedRect(radius: 16, seed: UInt64(index + 3)).stroke(NewStyle.outline, style: NewStyle.stroke)
-                                }
-                            }
-                        Text(item.title)
-                            .scaledFont(size: 11, weight: .bold)
-                            .foregroundStyle(isOn ? Color.brandDark : Color.brandMuted)
-                            .lineLimit(1)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(item.title)
-                .accessibilityAddTraits(isOn ? [.isButton, .isSelected] : .isButton)
+                tab(config.items[index], index: index, isOn: index == config.selected) { config.select(index) }
             }
         }
+        .padding(.horizontal, hasModeToggle ? 8 : 0)
         .padding(.top, 8)
         .padding(.bottom, 6)
         .background(Color.cardBackground.ignoresSafeArea(edges: .bottom))
-        .overlay(alignment: .top) { Rectangle().fill(NewStyle.outline.opacity(0.7)).frame(height: NewStyle.lineWidth) }
+        .overlay(alignment: .top) {
+            Rectangle()
+                .fill(isSketch ? NewStyle.outline.opacity(0.7) : Color.brandMuted.opacity(0.25))
+                .frame(height: isSketch ? NewStyle.lineWidth : 0.5)
+        }
+    }
+
+    private func tab(_ item: SketchTabItem, index: Int, isOn: Bool, select: @escaping () -> Void) -> some View {
+        Button {
+            guard !isOn else { return }
+            select()
+        } label: {
+            VStack(spacing: 3) {
+                Image(systemName: isOn ? item.selectedIcon : item.icon)
+                    .scaledFont(size: 20)
+                    .foregroundStyle(isOn ? (isSketch ? NewStyle.onYellow : Color.brandTint) : Color.brandMuted)
+                    .frame(width: 54, height: 32)
+                    .background {
+                        if isOn && isSketch {
+                            RoughRoundedRect(radius: 16, seed: UInt64(index + 3)).fill(NewStyle.yellow)
+                        }
+                    }
+                    .overlay {
+                        if isOn && isSketch {
+                            RoughRoundedRect(radius: 16, seed: UInt64(index + 3)).stroke(NewStyle.outline, style: NewStyle.stroke)
+                        }
+                    }
+                Text(item.title)
+                    .scaledFont(size: 11, weight: isOn ? .bold : .medium)
+                    .foregroundStyle(isOn ? (isSketch ? Color.brandDark : Color.brandTint) : Color.brandMuted)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            }
+            .frame(maxWidth: .infinity)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(item.title)
+        .accessibilityAddTraits(isOn ? [.isButton, .isSelected] : .isButton)
+    }
+
+    /// Тумблер режима: книга — «Чтение», шапочка — «Обучение»; тёмный бегунок под выбранным, одно нажатие — другой режим
+    private var modeToggle: some View {
+        let isLearning = mode == .learning
+        return Button {
+            Haptics.tap()
+            mode = isLearning ? .reading : .learning
+        } label: {
+            VStack(spacing: 3) {
+                ZStack(alignment: isLearning ? .trailing : .leading) {
+                    toggleTrack
+                    toggleKnob.padding(2.5)
+                    HStack(spacing: 0) {
+                        toggleIcon("book", isOn: !isLearning)
+                        toggleIcon("graduationcap", isOn: isLearning)
+                    }
+                }
+                .frame(width: 72, height: 32)
+                Text(isLearning ? "Обучение" : "Чтение")
+                    .scaledFont(size: 11, weight: .bold)
+                    .foregroundStyle(Color.brandDark)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            }
+            .frame(width: 80)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(isLearning ? "Режим: Обучение" : "Режим: Чтение")
+        .accessibilityHint(isLearning ? "Перейти в Чтение" : "Перейти в Обучение")
+    }
+
+    @ViewBuilder
+    private var toggleTrack: some View {
+        if isSketch {
+            RoughRoundedRect(radius: 16, seed: 21).fill(Color.brandInputBg)
+                .overlay(RoughRoundedRect(radius: 16, seed: 21).stroke(NewStyle.outline, style: NewStyle.stroke))
+        } else {
+            Capsule().fill(Color.brandInputBg)
+        }
+    }
+
+    @ViewBuilder
+    private var toggleKnob: some View {
+        if isSketch {
+            RoughRoundedRect(radius: 13, seed: 23).fill(Color.brandDark).frame(width: 33)
+        } else {
+            Capsule().fill(Color.brandTint).frame(width: 33)
+        }
+    }
+
+    private func toggleIcon(_ name: String, isOn: Bool) -> some View {
+        Image(systemName: name)
+            .scaledFont(size: 14, weight: .semibold)
+            .foregroundStyle(isOn ? (isSketch ? Color.cardBackground : Color.white) : Color.brandMuted)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .accessibilityHidden(true)
     }
 }
 
 extension View {
-    /// Своя нижняя панель «Скетча» внизу корневого экрана вкладки (рядом с `modeSwitcherInset`)
+    /// Своя нижняя панель с тумблером режима внизу корневого экрана вкладки (оба вида)
     func sketchTabBarInset() -> some View { modifier(SketchTabBarInset()) }
 }
