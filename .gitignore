@@ -1,6 +1,8 @@
 # Xcode
 build/
 DerivedData/
+# Сборка и индекс Swift Package Manager (VS Code сам создаёт его, например в Vendor/FluidAudio — 446 МБ)
+.build/
 *.xcodeproj/xcuserdata/
 **/*.xcworkspace/xcuserdata/
 *.xcuserstate
