@@ -291,7 +291,11 @@ struct ReaderPagedText: View, Equatable {
             clearSelection()
             if page == -1 { onPrevious(); return }
             if page == pages.count, hasNext { onNext(); return }
-            if let first = pages[safe: page]?.first?.paragraph { onVisible(first) }
+            // Место — первый абзац, который НАЧИНАЕТСЯ на странице: книга открывается на странице, где абзац начинается,
+            // а хвост прошлого абзаца сверху вёл на страницу назад. Абзац во всю страницу — его и запоминаем
+            if let segments = pages[safe: page], let first = segments.first {
+                onVisible(segments.first { $0.range.location == 0 }?.paragraph ?? first.paragraph)
+            }
             reportPageParagraphs()
             if isSettingPage { isSettingPage = false } else { onPageTurn() }
         }

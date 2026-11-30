@@ -191,11 +191,7 @@ struct BookReaderView: View {
                     mark: mark,
                     bookTitle: book.title,
                     language: language,
-                    onVisible: { paragraph in
-                        guard chapterStarts.indices.contains(chapterIndex) else { return }
-                        book.position = chapterStarts[chapterIndex] + paragraph
-                        book.furthest = max(book.furthest, book.position)
-                    },
+                    onVisible: rememberVisiblePlace,
                     onPageParagraphs: { pageParagraphs.range = $0 },
                     passage: bookPassage,
                     bookmarked: chapterBookmarks,
@@ -231,12 +227,7 @@ struct BookReaderView: View {
                     onShiftTranslation: shiftTranslation,
                     bookmarked: chapterBookmarks,
                     onScrollDirection: { setChromeHidden($0) },
-                    onVisible: { paragraph in
-                        // Место чтения — прямо в книгу: у читалки нет состояния, которое менялось бы при прокрутке
-                        guard chapterStarts.indices.contains(chapterIndex) else { return }
-                        book.position = chapterStarts[chapterIndex] + paragraph
-                        book.furthest = max(book.furthest, book.position)
-                    },
+                    onVisible: rememberVisiblePlace,
                     onTap: handleTap,
                     plainParagraphs: chapter?.paragraphs ?? [],
                     uiFont: style.font.uiFont(size: style.fontSize),
@@ -296,8 +287,12 @@ struct BookReaderView: View {
         .onChange(of: playerVoice) { _, voice in
             if voice == .live { loadLiveMarks() } else { liveMarks = [] }
         }
+        // Место чтения — по абзацу, который читает голос: под плеером текст не виден и прокруткой место не запоминается
+        .onChange(of: speech.paragraph) { _, _ in rememberSpeechPlace() }
         .onDisappear {
             sleepTask?.cancel()
+            // Вышли из плеера или посреди чтения вслух — место озвучки; на паузе в тексте место уже по прокрутке
+            if isShowingPlayer || speech.isPlaying { rememberSpeechPlace() }
             speech.stop()
             // Вышли из книги — диктор тоже замолкает, как и нейроголос: звука, которым нечем управлять, не остаётся
             if livePlayer.isCurrent(book.id) { livePlayer.pause() }
@@ -852,6 +847,11 @@ struct BookReaderView: View {
             let local = listenFromFraction.map { AudioPlaceMatch.paragraph(fraction: $0, paragraphs: chapters[target].paragraphs) } ?? 0
             book.position = chapterStarts[target] + local
         }
+        // «Слушать» нейроголосом — всегда с места, где голос остановился, даже если потом листали дальше глазами
+        if listensOnOpen, listenFromChapter == nil, !opensLive, !LiveAudioStore.prefersLive(book: book.id),
+           let place = Self.speechPlace(book: book.id), place < chapterStarts.last.map({ $0 + (chapters.last?.paragraphs.count ?? 0) }) ?? 0 {
+            book.position = place
+        }
         let position = book.position
         chapterIndex = chapterStarts.lastIndex { $0 <= position } ?? 0
         startParagraph = position - (chapterStarts.indices.contains(chapterIndex) ? chapterStarts[chapterIndex] : 0)
@@ -872,6 +872,35 @@ struct BookReaderView: View {
         }
         closesToBook = true
         isShowingPlayer = true
+    }
+
+    /// Верхний видимый абзац — место чтения (прямо в книгу: у читалки нет состояния, которое менялось бы при прокрутке).
+    /// Пока голос читает, место — его: текст листается за голосом, и сверху виден ещё хвост прошлого абзаца — место уезжало на абзац выше.
+    /// На паузе листают сами — место снова по тексту.
+    /// Под плеером текст не виден — его «верхний абзац» тоже не место: при «Слушать» страница открывается с начала той,
+    /// где лежит абзац, и место отъезжало к её первому абзацу ещё до ▶️
+    private func rememberVisiblePlace(_ paragraph: Int) {
+        guard chapterStarts.indices.contains(chapterIndex), !isShowingPlayer else { return }
+        if speech.isPlaying || speech.isPreparing, speech.isLoaded(book: book.id, chapter: chapterIndex) { return }
+        book.position = chapterStarts[chapterIndex] + paragraph
+        book.furthest = max(book.furthest, book.position)
+    }
+
+    /// Абзац, который читает (или где остановился) нейроголос этой главы, — место книги и отдельно место голоса:
+    /// «Слушать» продолжит с него, даже если потом листали дальше («Продолжить» — с места по тексту)
+    private func rememberSpeechPlace() {
+        guard let paragraph = speech.paragraph, speech.isLoaded(book: book.id, chapter: chapterIndex),
+              chapterStarts.indices.contains(chapterIndex) else { return }
+        book.position = chapterStarts[chapterIndex] + paragraph
+        book.furthest = max(book.furthest, book.position)
+        UserDefaults.standard.set(book.position, forKey: Self.speechPlaceKey(book.id))
+    }
+
+    private static func speechPlaceKey(_ book: UUID) -> String { "speech_place_\(book.uuidString)" }
+
+    /// Где нейроголос остановился в этой книге (номер абзаца книги); nil — книгу ещё не слушали
+    static func speechPlace(book: UUID) -> Int? {
+        UserDefaults.standard.object(forKey: speechPlaceKey(book)) as? Int
     }
 
     /// «Вниз» в плеере: вошли послушать — сразу к странице книги; иначе — к тексту
@@ -1657,6 +1686,8 @@ extension BookReaderView {
 /// Текст главы. Отдельно от читалки и сравнивается по содержимому: при прокрутке перерисовывается только он,
 /// а шапка, шторки и вся читалка — нет
 private struct ReaderChapterText<Navigation: View>: View, Equatable {
+    /// Система координат текста главы (внутри прокрутки): в ней — начало каждого абзаца
+    private static var contentSpace: String { "readerChapterContent" }
     let chapterID: Int
     let paragraphs: [AttributedString]
     let font: Font
@@ -1736,6 +1767,10 @@ private struct ReaderChapterText<Navigation: View>: View, Equatable {
                                 }
                             }
                             .id(index)
+                            // Где абзац начинается в тексте главы: по этому место чтения — первый абзац, чьё начало на экране
+                            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.contentSpace)).minY } action: {
+                                visible.tops[index] = $0
+                            }
                     }
                     navigation()
                         .padding(.top, 20)
@@ -1744,11 +1779,20 @@ private struct ReaderChapterText<Navigation: View>: View, Equatable {
                 .padding(.horizontal, 22)
                 .padding(.top, 18)
                 .padding(.bottom, 18 + bottomInset)
+                .coordinateSpace(.named(Self.contentSpace))
             }
             .scrollDisabled(dragMode != nil)
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { textWidth = $0 - 44 }
             .onScrollTargetVisibilityChange(idType: Int.self, threshold: 0.01) { ids in
                 visible.ids = ids
+            }
+            // Верх видимой части текста и высота экрана — для выбора абзаца, с которого читают
+            .onScrollGeometryChange(for: CGRect.self, of: {
+                CGRect(x: 0, y: $0.contentOffset.y + $0.contentInsets.top, width: 0,
+                       height: $0.containerSize.height - $0.contentInsets.top - $0.contentInsets.bottom)
+            }) { _, area in
+                visible.top = area.minY
+                visible.height = area.height
             }
             .onScrollGeometryChange(for: CGFloat.self, of: { $0.contentOffset.y }) { _, offset in
                 // Пока есть выделение, внизу стоит его панель: нижняя строка не показывается и не прячется от прокрутки
@@ -1774,7 +1818,7 @@ private struct ReaderChapterText<Navigation: View>: View, Equatable {
             }
             // Место чтения запоминаем, когда прокрутка остановилась, а не на каждом абзаце
             .onScrollPhaseChange { _, phase in
-                guard phase == .idle, let top = visible.ids.min() else { return }
+                guard phase == .idle, let top = visible.readingParagraph else { return }
                 onVisible(top)
             }
             // Чтение вслух ведёт за собой: читаемый абзац — у верха экрана
@@ -1791,6 +1835,9 @@ private struct ReaderChapterText<Navigation: View>: View, Equatable {
                 // Прокрутка к месту — после того как глава отрисовалась
                 guard startParagraph > 0 else { return }
                 try? await Task.sleep(for: .milliseconds(80))
+                proxy.scrollTo(startParagraph, anchor: .top)
+                // Абзацы выше ещё не были измерены — высоты оценочные, и первый переход промахивается; второй — по настоящим
+                try? await Task.sleep(for: .milliseconds(300))
                 proxy.scrollTo(startParagraph, anchor: .top)
             }
         }
@@ -2042,6 +2089,20 @@ private final class TouchState {
 /// Какие абзацы сейчас на экране. Класс без наблюдения: запись не вызывает перерисовку
 private final class VisibleParagraphs {
     var ids: [Int] = []
+    /// Начало абзаца в тексте главы (по номеру) и верх видимой части текста с её высотой
+    var tops: [Int: CGFloat] = [:]
+    var top: CGFloat = 0
+    var height: CGFloat = 0
+
+    /// С какого абзаца читают: первый, чьё начало на экране. Сверху виден только хвост абзаца — он уже прочитан,
+    /// иначе при открытии книга показывала его начало, на страницу выше. Хвост занимает больше трети экрана — остаёмся на нём, чтобы не проскочить текст
+    var readingParagraph: Int? {
+        let sorted = ids.sorted()
+        guard let first = sorted.first else { return nil }
+        guard let firstTop = tops[first], firstTop < top - 4 else { return first }
+        guard sorted.count > 1, let nextTop = tops[sorted[1]] else { return first }
+        return nextTop - top > height / 3 ? first : sorted[1]
+    }
 }
 
 /// Прокрутка для шапки: где началось движение и в какую сторону. Без наблюдения — прокрутка не перерисовывает главу
