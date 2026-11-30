@@ -18,10 +18,11 @@ struct WordDetailView: View {
     @State private var isConfirmingReset = false
     private let fsrs = FSRSCalculator()
 
-    /// Толкование — в словаре iPhone, он есть не для каждого слова
-    private var hasDefinition: Bool {
-        UIReferenceLibraryViewController.dictionaryHasDefinition(forTerm: word.english)
-    }
+    /// Толкование — в словаре iPhone, он есть не для каждого слова. Вопрос к системе стоит ~0,15 с:
+    /// задаём его один раз, когда карточка уже на экране, ответ запоминаем (раньше — при каждой перерисовке, 2–3 с ожидания)
+    @State private var hasDefinition = false
+    /// Ответы системы на «есть ли толкование» — на время работы приложения
+    private static var definitionCache: [String: Bool] = [:]
 
     var body: some View {
         VStack(spacing: 0) {
@@ -58,6 +59,18 @@ struct WordDetailView: View {
         }
         .background(Color.brandBackground.ignoresSafeArea())
         .onAppear { others = Homographs.others(of: word, in: modelContext) }
+        .task(id: word.english) {
+            if let known = Self.definitionCache[word.english] {
+                hasDefinition = known
+                return
+            }
+            // Дать карточке показаться, потом спросить систему
+            try? await Task.sleep(for: .milliseconds(350))
+            guard !Task.isCancelled else { return }
+            let found = UIReferenceLibraryViewController.dictionaryHasDefinition(forTerm: word.english)
+            Self.definitionCache[word.english] = found
+            hasDefinition = found
+        }
         .task(id: word.persistentModelID) {
             guard showWordImages else { return }
             await WordImageLoader.loadIfNeeded(word)
