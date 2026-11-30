@@ -508,6 +508,39 @@ do {
     expect(WordStretch.slowedDown(samples, rate: 1) == nil, "обычная скорость — замедлять нечего")
 }
 
+// MARK: - Сокращения с n't: «Don't» — «не», а не «делать» (do)
+
+for (tapped, lemma) in [("Don't", "don't"), ("didn’t", "didn't"), ("couldn't", "couldn't"), ("isn't", "isn't"),
+                        ("mustn't", "mustn't"), ("can't", "can't"), ("won't", "won't"), ("shan't", "shall")] {
+    expectEqual(TextWordExtractor.contractionLemma(tapped), lemma, "«\(tapped)» распознаётся целиком")
+}
+expect(TextWordExtractor.contractionLemma("do") == nil, "обычное «do» — не сокращение")
+expect(TextWordExtractor.contractionLemma("ain't") == nil, "ain't пока не трогаем")
+
+// MARK: - «Как читать»: выражения по словам и запасной разбор без ложных «ч» и «з»
+
+do {
+    // Без знаков ударения: «фё́:ст» → «фё:ст»
+    func plain(_ word: String) -> String? {
+        ReadingRules.reading(for: word).map { ReadingRules.russian($0.phones).replacingOccurrences(of: "\u{301}", with: "") }
+    }
+    expect(ReadingRules.reading(for: "first")?.isGuess == false, "словарь произношения загружен (cmudict.txt рядом с тестами)")
+    // «At first» читается по словам, а не как «atfirst»
+    expectEqual(plain("at"), "эт", "at → эт")
+    expectEqual(plain("first"), "фё:ст", "first → фё:ст")
+    expectEqual(plain("front"), "франт", "front → франт")
+    expectEqual(plain("nature"), "нэйчэ", "nature из словаря → нэйчэ")
+    expectEqual(plain("talk"), "то:к", "talk из словаря → то:к")
+    // Слова нет в словаре — запасной разбор: «t» и «s» без своего контекста не становятся «ч» и «з»
+    if let guess = ReadingRules.reading(for: "atfirst") {
+        let text = ReadingRules.russian(guess.phones)
+        expect(guess.isGuess, "atfirst нет в словаре — разбор по правилам")
+        expect(!text.contains("ч") && !text.contains("з"), "запасной разбор atfirst без «ч» и «з»: \(text)")
+    } else {
+        expect(false, "atfirst не разобрано")
+    }
+}
+
 // MARK: - Итог
 
 if failures.isEmpty {
