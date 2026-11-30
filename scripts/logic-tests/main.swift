@@ -472,6 +472,42 @@ do {
     expect(LiveAlignment.time(paragraph: 9, location: 0, in: marks) == nil, "места нет в разметке — nil, остаётся расчёт по доле")
 }
 
+// MARK: - Медленное слово: замедление готового звука без смены высоты (хрип на 0,75×)
+
+do {
+    expectEqual(WordStretch.modelSpeed(for: 0.75), 1, "слово на 0,75× — модель на обычной скорости")
+    expectEqual(WordStretch.modelSpeed(for: 1.25), 1.25, "быстрее обычного — модель сама")
+    let rate = 24_000.0
+    // 1 с тона 200 Гц + 0,3 с тишины, как у слова от модели
+    let tone = (0..<24_000).map { Float(0.3 * sin(2 * Double.pi * 200 * Double($0) / rate)) }
+    let samples = tone + [Float](repeating: 0, count: 7_200)
+    if let slowed = WordStretch.slowedDown(samples, rate: 0.75) {
+        let seconds = Double(slowed.count) / rate
+        expect(seconds > 1.6 && seconds < 1.95, "длина после замедления 0,75×: \(String(format: "%.2f", seconds)) с (ждём ~1,73)")
+        // Высота: переходы через ноль в середине звука — 200 Гц, а не 150
+        let middle = Array(slowed[12_000..<24_000])
+        let crossings = zip(middle, middle.dropFirst()).filter { ($0 < 0) != ($1 < 0) }.count
+        let hertz = Double(crossings) / 2 / 0.5
+        expect(abs(hertz - 200) < 15, "высота голоса после замедления: \(Int(hertz)) Гц (ждём 200)")
+        let loudness = sqrt(middle.map { $0 * $0 }.reduce(0, +) / Float(middle.count))
+        expect(loudness > 0.15, "громкость после замедления не упала: \(loudness)")
+    } else {
+        expect(false, "замедление звука не сработало")
+    }
+    // Сильное замедление (0,3×): длина ~3,33 с, высота та же
+    if let slow = WordStretch.slowedDown(samples, rate: 0.3) {
+        let seconds = Double(slow.count) / rate
+        expect(seconds > 4.1 && seconds < 4.6, "длина после замедления 0,3×: \(String(format: "%.2f", seconds)) с (ждём ~4,33)")
+        let middle = Array(slow[24_000..<48_000])
+        let crossings = zip(middle, middle.dropFirst()).filter { ($0 < 0) != ($1 < 0) }.count
+        let hertz = Double(crossings) / 2 / 1.0
+        expect(abs(hertz - 200) < 15, "высота голоса на 0,3×: \(Int(hertz)) Гц (ждём 200)")
+    } else {
+        expect(false, "замедление 0,3× не сработало")
+    }
+    expect(WordStretch.slowedDown(samples, rate: 1) == nil, "обычная скорость — замедлять нечего")
+}
+
 // MARK: - Итог
 
 if failures.isEmpty {

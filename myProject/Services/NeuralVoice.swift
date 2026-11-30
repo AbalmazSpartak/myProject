@@ -609,11 +609,12 @@ final class NeuralVoice {
         guard isActive, !SpeechSettings.forcesSystemVoice else { return false }
         let voice = selectedVoice
         // Скорость из «Озвучки» (0,75…1,25); «медленно» — ещё на 30% тише
-        let speed = Float(SpeechSettings.neuralSpeedFactor * (slow ? 0.7 : 1.0))
+        let parts = Self.split(text)
+        let base = parts.count == 1 && SpeechSettings.wordSlowFactor > 0 ? SpeechSettings.wordSlowFactor : SpeechSettings.neuralSpeedFactor
+        let speed = Float(base * (slow ? 0.7 : 1.0))
         let key = "\(voice)|\(speed)|\(text)"
         if pendingKey == key { return true }
         stop()
-        let parts = Self.split(text)
         guard !parts.isEmpty else { return true }
         pendingKey = key
         isPreparing = true
@@ -643,9 +644,7 @@ final class NeuralVoice {
                         // Одиночное слово модель обрывает на последнем звуке — хрип в конце; у фразы такого нет (в конце знак)
                         let single = parts.count == 1
                         let input = single ? Self.speechInput(parts[index]) : parts[index]
-                        let raw = onNeuralEngine
-                            ? try await KokoroML.shared.synthesize(input, voice: Self.kokoroName(voice), speed: speed).audio.samples
-                            : try await engine.generate(input, voice: voice, speed: speed, folder: folder)
+                        let raw = try await sound(input, voice: voice, speed: speed, word: single, onNeuralEngine: onNeuralEngine, folder: folder)
                         samples = single ? Self.polished(raw) : raw
                         generated = ContinuousClock.now - started
                         remember(samples, for: partKey)
@@ -734,7 +733,7 @@ final class NeuralVoice {
         let parts = Self.split(text)
         guard parts.count == 1, let part = parts.first, part.split(whereSeparator: \.isWhitespace).count <= 4 else { return }
         let voice = selectedVoice
-        let speed = Float(SpeechSettings.neuralSpeedFactor)
+        let speed = Float(SpeechSettings.wordSlowFactor > 0 ? SpeechSettings.wordSlowFactor : SpeechSettings.neuralSpeedFactor)
         let key = "\(voice)|\(speed)|\(part)"
         guard cache[key] == nil, prefetching[key] == nil else { return }
         let folder = Self.modelFolder
@@ -742,13 +741,26 @@ final class NeuralVoice {
         prefetching[key] = Task {
             defer { prefetching[key] = nil }
             let input = Self.speechInput(part)
-            let raw = onNeuralEngine
-                ? try await KokoroML.shared.synthesize(input, voice: Self.kokoroName(voice), speed: speed).audio.samples
-                : try await engine.generate(input, voice: voice, speed: speed, folder: folder)
+            let raw = try await sound(input, voice: voice, speed: speed, word: true, onNeuralEngine: onNeuralEngine, folder: folder)
             let samples = Self.polished(raw)
             remember(samples, for: key)
             return samples
         }
+    }
+
+    /// Звук куска текста. Одиночное слово медленнее обычного модель делает на обычной скорости, а замедляется готовый звук:
+    /// на низкой скорости Kokoro растягивает конец слова в хрип (WordStretch). Не вышло замедлить — модель на нужной скорости, как раньше
+    private func sound(_ input: String, voice: Int, speed: Float, word: Bool, onNeuralEngine: Bool, folder: URL) async throws -> [Float] {
+        func run(_ modelSpeed: Float) async throws -> [Float] {
+            onNeuralEngine
+                ? try await KokoroML.shared.synthesize(input, voice: Self.kokoroName(voice), speed: modelSpeed).audio.samples
+                : try await engine.generate(input, voice: voice, speed: modelSpeed, folder: folder)
+        }
+        let modelSpeed = word ? WordStretch.modelSpeed(for: speed) : speed
+        let raw = try await run(modelSpeed)
+        guard modelSpeed != speed else { return raw }
+        if let slowed = WordStretch.slowedDown(raw, rate: speed / modelSpeed) { return slowed }
+        return try await run(speed)
     }
 
     /// Текст для модели: у одиночного слова без знака в конце — точка («Now» → «Now.»). Без неё модель обрывает последний звук

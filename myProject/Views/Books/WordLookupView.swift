@@ -17,6 +17,8 @@ struct WordLookupView: View {
     @State private var partOfSpeech = ""
     /// Это слово в основной базе — перевод и уровень оттуда
     @State private var baseWord: Word?
+    /// Своя запись для формы из текста («was» рядом с «be»): из неё — перевод и подпись; в словарь и в список книги идёт начальная форма
+    @State private var formWord: Word?
     @State private var translation = ""
     @State private var config: TranslationSession.Configuration?
     @State private var isTranslating = false
@@ -34,6 +36,8 @@ struct WordLookupView: View {
     @AppStorage(CloudContext.enabledKey) private var aiHints = false
     /// Скорость слов — та же, что в «Озвучке»
     @AppStorage(SpeechSettings.rateKey) private var speechRate = SpeechSettings.defaultRate
+    /// 0 — обычные три скорости; иначе очень медленное слово (0,3× или 0,5×)
+    @AppStorage(SpeechSettings.wordSlowKey) private var slowFactor = 0.0
     @AppStorage(AppMode.storageKey) private var mode = AppMode.learning
     /// Разговорная форма старой книги (knowed, a-going, de) — плашка с обычной формой и урок
     @State private var colloquial: ColloquialForm?
@@ -57,8 +61,9 @@ struct WordLookupView: View {
                 if let colloquial {
                     colloquialBanner(colloquial)
                 }
-                ReadingBreakdownView(word: tapped.word, lemma: lemma, transcription: baseWord?.transcription,
-                                     translation: baseWord?.russian ?? translation)
+                // «Как читать» — по слову из текста, как и заголовок и звук карточки (транскрипция из правил, не словарная форма)
+                ReadingBreakdownView(word: tapped.word, lemma: tapped.word, transcription: nil,
+                                     translation: (formWord ?? baseWord)?.russian ?? translation)
                 translationBlock
                 if let passage {
                     bookTranslationBlock(passage)
@@ -135,15 +140,14 @@ struct WordLookupView: View {
     private var wordHeader: some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(lemma.isEmpty ? tapped.word : lemma)
+                // Заголовок, транскрипция, звук и «Как читать» — всё про слово из текста («was»), а не про словарную форму («be»).
+                // Словарная форма нужна только для перевода и кнопок «В словарь»
+                Text(tapped.word)
                     .scaledFont(size: 28, weight: .semibold, design: .serif)
                     .foregroundColor(.brandDark)
                 HStack(spacing: 8) {
-                    if let transcription = baseWord?.displayTranscription, !transcription.isEmpty {
-                        Text(transcription)
-                    }
-                    if !lemma.isEmpty, lemma.caseInsensitiveCompare(tapped.word) != .orderedSame {
-                        Text("в тексте: \(tapped.word)")
+                    if let ipa = formTranscription {
+                        Text("/\(ipa)/")
                     }
                     if !partOfSpeech.isEmpty {
                         Text(partOfSpeech).italic()
@@ -156,7 +160,7 @@ struct WordLookupView: View {
             }
             Spacer()
             Button {
-                TextToSpeechManager.shared.speak(lemma.isEmpty ? tapped.word : lemma)
+                TextToSpeechManager.shared.speak(tapped.word)
             } label: {
                 // Значок остаётся на месте (невидимым), кружок — поверх него: иначе строка меняет высоту и карточка дёргается
                 Image(systemName: "speaker.wave.2")
@@ -171,26 +175,26 @@ struct WordLookupView: View {
             .buttonStyle(.plain)
             .accessibilityLabel("Озвучить")
             // Звук слова готовится, пока карточка открыта: нажатие звучит сразу
-            .task(id: "\(lemma)|\(speechRate)") {
-                // Словарная форма находится в первые мгновения; до неё не готовим, чтобы не делать звук дважды
-                guard !lemma.isEmpty else { return }
-                NeuralVoice.shared.prefetch(lemma)
+            .task(id: "\(tapped.word)|\(speechRate)|\(slowFactor)") {
+                NeuralVoice.shared.prefetch(tapped.word)
             }
         }
     }
 
-    /// Скорость слова: крайние и обычная точки ползунка «Озвучки» (0,75× · 1× · 1,25× для нейроголоса)
-    private static let speeds: [(rate: Double, title: String)] = [
-        (SpeechSettings.rateRange.lowerBound, "0,75×"), (SpeechSettings.defaultRate, "1×"), (SpeechSettings.rateRange.upperBound, "1,25×")
+    /// Скорость слова: опыт 0,3× и 0,5× (только слово), дальше крайние и обычная точки ползунка «Озвучки» (0,75× · 1× · 1,25×)
+    private static let speeds: [(slow: Double?, rate: Double, title: String)] = [
+        (0.3, SpeechSettings.defaultRate, "0,3×"), (0.5, SpeechSettings.defaultRate, "0,5×"),
+        (nil, SpeechSettings.rateRange.lowerBound, "0,75×"), (nil, SpeechSettings.defaultRate, "1×"), (nil, SpeechSettings.rateRange.upperBound, "1,25×")
     ]
 
     private var speedChips: some View {
-        let nearest = Self.speeds.min { abs($0.rate - speechRate) < abs($1.rate - speechRate) }?.rate
+        let nearest = slowFactor > 0 ? Self.speeds.first { $0.slow == slowFactor }?.title
+            : Self.speeds.filter { $0.slow == nil }.min { abs($0.rate - speechRate) < abs($1.rate - speechRate) }?.title
         return HStack(spacing: 6) {
-            ForEach(Self.speeds, id: \.rate) { option in
-                let selected = option.rate == nearest
+            ForEach(Self.speeds, id: \.title) { option in
+                let selected = option.title == nearest
                 Button {
-                    setSpeed(option.rate)
+                    setSpeed(option.rate, slow: option.slow)
                 } label: {
                     Text(option.title)
                         .scaledFont(size: 13, weight: .semibold)
@@ -211,28 +215,48 @@ struct WordLookupView: View {
 
     /// Новая скорость слов (общая с «Озвучкой») и сразу слово этой скоростью.
     /// Скорость чтения книги вслух, пока она не выбрана отдельно, повторяет скорость слов — закрепляем её, чтобы книга не ускорилась
-    private func setSpeed(_ rate: Double) {
+    private func setSpeed(_ rate: Double, slow: Double?) {
         Haptics.tap()
         if UserDefaults.standard.object(forKey: SpeechSettings.bookRateKey) == nil {
             UserDefaults.standard.set(SpeechSettings.bookRate, forKey: SpeechSettings.bookRateKey)
         }
-        speechRate = rate
-        TextToSpeechManager.shared.speak(lemma.isEmpty ? tapped.word : lemma)
+        // 0,3× и 0,5× — только для слова: общую скорость «Озвучки» и книгу не трогают
+        slowFactor = slow ?? 0
+        if slow == nil { speechRate = rate }
+        TextToSpeechManager.shared.speak(tapped.word)
+    }
+
+    /// Транскрипция слова из текста — по тем же правилам, что и «Как читать»; для слов вне словаря произношения не показываем
+    /// (словарная транскрипция относится к другой форме: у «was» была бы /bi/ от «be»)
+    private var formTranscription: String? {
+        guard let reading = ReadingRules.reading(for: tapped.word), !reading.isGuess else { return nil }
+        let ipa = ReadingRules.ipa(reading.phones)
+        return ipa.isEmpty ? nil : ipa
+    }
+
+    /// Слово из текста — не начальная форма (was → be, went → go); у слов с разговорной формой пояснение уже в плашке
+    private var isOtherForm: Bool {
+        colloquial == nil && !lemma.isEmpty && lemma.caseInsensitiveCompare(tapped.word) != .orderedSame
     }
 
     @ViewBuilder
     private var translationBlock: some View {
         VStack(alignment: .leading, spacing: 6) {
-            if let baseWord {
+            if let shown = formWord ?? baseWord {
                 HStack(spacing: 8) {
                     Text("Из базы")
-                    Text(baseWord.cefrLevel).bold().foregroundColor(Color.brandTint)
+                    Text(shown.cefrLevel).bold().foregroundColor(Color.brandTint)
                 }
                 .scaledFont(size: 12, weight: .semibold)
                 .foregroundColor(Color.brandMuted)
-                Text(baseWord.russian)
+                Text(shown.russian)
                     .scaledFont(size: 20, design: .serif)
                     .foregroundColor(.brandDark)
+                if isOtherForm {
+                    Text("«\(tapped.word)» — форма слова «\(lemma)»")
+                        .scaledFont(size: 13)
+                        .foregroundColor(Color.brandMuted)
+                }
             } else {
                 Text(isTranslating ? "Перевожу…" : translationFailed ? "Переводчик недоступен — впишите перевод"
                      : translationDoubtful ? "Перевод под вопросом — проверьте" : "Перевод")
@@ -417,6 +441,12 @@ struct WordLookupView: View {
         partOfSpeech = found.partOfSpeech
         let matches = modelContext.words(spelled: [found.lemma, tapped.word])
         baseWord = matches.first { $0.partOfSpeech == found.partOfSpeech } ?? matches.first
+        // Своя запись формы («was») — только для перевода и подписи; «В словарь» по-прежнему кладёт начальную форму
+        formWord = matches.first {
+            $0.english.caseInsensitiveCompare(tapped.word) == .orderedSame && $0.english.caseInsensitiveCompare(found.lemma) != .orderedSame
+                && $0.partOfSpeech == found.partOfSpeech
+        }
+        if let formWord, baseWord === formWord { baseWord = matches.first { $0.english.caseInsensitiveCompare(found.lemma) == .orderedSame } }
         if baseWord == nil { requestTranslation() }
         refinePassageHighlights()
         findContextMeaning()

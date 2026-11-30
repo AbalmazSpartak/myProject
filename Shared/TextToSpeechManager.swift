@@ -24,6 +24,10 @@ enum SpeechSettings {
     static var neuralSpeedFactor: Double {
         neuralSpeedFactor(rate: UserDefaults.standard.object(forKey: rateKey) as? Double ?? defaultRate)
     }
+    /// Очень медленное слово в карточке (0,3× и 0,5×) — опыт: только для одиночных слов, общую «Озвучку» и книгу не трогает; 0 — не задано
+    static let wordSlowKey = "speech_word_slow"
+    static var wordSlowFactor: Double { UserDefaults.standard.double(forKey: wordSlowKey) }
+
     /// Скорость чтения книг вслух — своя; пока не выбрана, такая же, как у слов
     static let bookRateKey = "book_speech_rate"
     static var bookRate: Double {

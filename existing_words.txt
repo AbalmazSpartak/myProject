@@ -1,6 +1,6 @@
 # Слова мастер-базы (myProject/Resources/words.csv) — для сверки новых слов
 # Обновить: python3 scripts/export_word_list.py
-# Значений: 6522, разных слов: 5732; A1 1069, A2 1178, B1 1118, B2 1682, C1 1475
+# Значений: 6528, разных слов: 5738; A1 1075, A2 1178, B1 1118, B2 1682, C1 1475
 # слово | часть речи | уровень | перевод
 
 a | det. | A1 | неопределенный артикль
@@ -214,6 +214,7 @@ although | conj. | A2 | хотя, несмотря на то что
 altogether | adv. | B2 | в целом, полностью
 aluminum | n. | C1 | алюминий
 always | adv. | A1 | всегда
+am | v. | A1 | есть, являюсь
 amateur | adj. | C1 | любительский
 amateur | n. | C1 | любитель
 amazed | adj. | B1 | пораженный, изумленный
@@ -309,6 +310,7 @@ architect | n. | A2 | архитектор
 architectural | adj. | C1 | архитектурный
 architecture | n. | A2 | архитектура
 archive | n. | C1 | архив
+are | v. | A1 | есть, являются
 area | n. | A1 | площадь, область, район
 aren't | modal v. | A1 | не являются, нет
 arena | n. | C1 | арена
@@ -527,6 +529,7 @@ bedroom | n. | A1 | спальня
 bedside table | n. | A2 | прикроватная тумбочка
 bee | n. | B1 | пчела
 beef | n. | A2 | говядина
+been | v. | A1 | был, была, были (в сложных временах)
 beer | n. | A1 | пиво
 before | prep. | A1 | до, перед
 beg | v. | B2 | умолять, просить
@@ -3116,6 +3119,7 @@ ironically | adv. | C1 | по иронии судьбы
 ironing board | n. | B1 | гладильная доска
 irony | n. | C1 | ирония
 irrelevant | adj. | C1 | неуместный, не имеющий отношения
+is | v. | A1 | есть, является
 island | n. | A1 | остров
 isn't | modal v. | A1 | не является, нет
 isolate | v. | B2 | изолировать
@@ -6314,6 +6318,7 @@ warning | n. | B1 | предупреждение
 warrant | n. | C1 | ордер
 warrant | v. | C1 | оправдывать, заслуживать
 warrior | n. | C1 | воин
+was | v. | A1 | был, была, было
 wash | n. | A2 | мытьё, стирка
 wash | v. | A1 | мыть
 washbasin | n. | B2 | умывальник
@@ -6365,6 +6370,7 @@ well | adv. | A1 | хорошо
 well | excl. | A1 | ну
 well | n. | C1 | колодец
 well-being | n. | B2 | благополучие
+were | v. | A1 | были, был
 weren't | modal v. | A1 | не были
 west | n. | A1 | запад
 western | adj. | B1 | западный
