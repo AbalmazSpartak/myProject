@@ -12,6 +12,8 @@ struct ProfileAccountTab: View {
     /// Блок режима — по переключателю сверху, без своих вкладок: один переключатель на экране
     @AppStorage(AppMode.storageKey) private var mode = AppMode.learning
     @State private var showSettings = false
+    /// Шторка оформления книг — та же, что в читалке
+    @State private var showBookAppearance = false
     @State private var askSignOut = false
     @State private var openedBook: Book?
 
@@ -36,6 +38,11 @@ struct ProfileAccountTab: View {
         }
         .sheet(isPresented: $showSettings) {
             SettingsView(profile: profile).appThemedColorScheme()
+        }
+        .sheet(isPresented: $showBookAppearance) {
+            ReaderAppearanceSheet()
+                .presentationDetents([.medium, .large])
+                .appThemedColorScheme()
         }
         .lxDialog("Выйти из аккаунта?", isPresented: $askSignOut, titleVisibility: .visible) {
             Button("Выйти", role: .destructive) { Task { await account.signOut() } }
@@ -85,7 +92,7 @@ struct ProfileAccountTab: View {
             VStack(spacing: 0) {
                 NavigationLink { SpeechSettingsView(mode: .reading) } label: { row("speaker.wave.2", "Озвучка и голос") }
                 divider
-                Button { showSettings = true } label: { row("textformat.size", "Шрифт, размер и страница") }
+                Button { showBookAppearance = true } label: { row("textformat.size", "Шрифт, размер и страница") }
             }
             .buttonStyle(.plain)
             .card()
@@ -114,18 +121,8 @@ struct ProfileAccountTab: View {
 
     private var general: some View {
         VStack(spacing: 0) {
-            HStack(spacing: 14) {
-                Image(systemName: "moon").scaledFont(size: 20).foregroundColor(.brandTint).frame(width: 26)
-                Text("Тема").scaledFont(size: 15).foregroundColor(.brandDark)
-                Spacer()
-                Picker("Тема", selection: $theme) {
-                    Text("Как в системе").tag("system")
-                    Text("Светлая").tag("light")
-                    Text("Тёмная").tag("dark")
-                }
-                .tint(.brandMuted)
-            }
-            .padding(.horizontal, 16).frame(minHeight: 52)
+            // Стиль, тема, цвета, книги — всё про внешний вид на одном экране
+            NavigationLink { AppearanceSettingsView() } label: { row("paintpalette", "Оформление", value: themeTitle) }
             divider
             NavigationLink { AccountView() } label: {
                 row("arrow.triangle.2.circlepath.icloud", "Синхронизация", value: account.isSignedIn ? "Включена" : "Войдите")
@@ -135,6 +132,14 @@ struct ProfileAccountTab: View {
         }
         .buttonStyle(.plain)
         .card()
+    }
+
+    private var themeTitle: String {
+        switch theme {
+        case "light": "Светлая"
+        case "dark": "Тёмная"
+        default: "Как в системе"
+        }
     }
 
     private var signOutButton: some View {

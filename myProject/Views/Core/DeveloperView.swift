@@ -16,6 +16,8 @@ struct DeveloperView: View {
     @State private var showConfirmFSRSReset = false
     @State private var lastActionMessage: String?
     @AppStorage(Subscription.simulateMissingKey) private var simulateNoSubscription = false
+    /// После «Применить» шрифты приложение перестраивается — снова открыть «Оформление»
+    @State private var showAppearance = false
     
     var body: some View {
         NavigationStack {
@@ -23,6 +25,12 @@ struct DeveloperView: View {
                 Group {
                     Section(footer: Text("Показывает, как выглядят закрытые места: создание тем и поле комментария.")) {
                         Toggle("Изобразить «без подписки»", isOn: $simulateNoSubscription)
+                    }
+
+                    Section(footer: Text("Шрифты-кандидаты с холста (Ф1–Ф5, Ш1–Ш5) — примерить на всём приложении.")) {
+                        NavigationLink("Оформление") {
+                            DevAppearanceView()
+                        }
                     }
 
                     Section(footer: Text("Свои словари (из книг, сканов): новые слова с автопереводом отдельно от слов базы, правка и выгрузка в CSV.")) {
@@ -99,6 +107,13 @@ struct DeveloperView: View {
             .brandListBackground()
             .navigationTitle("Раздел разработчика")
             .navigationBarTitleDisplayMode(.inline)
+            .navigationDestination(isPresented: $showAppearance) { DevAppearanceView() }
+            .onAppear {
+                if SettingsReturn.opensDevAppearance {
+                    SettingsReturn.opensDevAppearance = false
+                    showAppearance = true
+                }
+            }
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Готово") { dismiss() }

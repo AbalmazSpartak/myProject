@@ -274,9 +274,9 @@ extension View {
 enum SketchChrome {
     @MainActor
     static func apply(_ sketch: Bool) {
-        // Заголовки экранов (навигация): PT Sans Bold в «Скетче», системные иначе
+        // Заголовки экранов (навигация): PT Sans Bold (или вариант из раздела разработчика) в «Скетче», системные иначе
         UINavigationBar.appearance().titleTextAttributes = sketch
-            ? [.font: UIFont(name: "PTSans-Bold", size: 17) ?? UIFont.boldSystemFont(ofSize: 17)] : nil
+            ? [.font: AppFonts.sketchUIFont(size: 17, bold: true) ?? UIFont.boldSystemFont(ofSize: 17)] : nil
         applySegmented(sketch)
         let tabBar = UITabBar.appearance()
         guard sketch else {
@@ -291,7 +291,7 @@ enum SketchChrome {
         appearance.backgroundColor = UIColor(Color.cardBackground)
         appearance.shadowColor = ink
         appearance.selectionIndicatorImage = pill(itemWidth: UIScreen.main.bounds.width / 4)
-        let titleFont = UIFont(name: "PTSans-Bold", size: 11) ?? .systemFont(ofSize: 11, weight: .semibold)
+        let titleFont = AppFonts.sketchUIFont(size: 11, bold: true) ?? .systemFont(ofSize: 11, weight: .semibold)
         for item in [appearance.stackedLayoutAppearance, appearance.inlineLayoutAppearance, appearance.compactInlineLayoutAppearance] {
             item.normal.iconColor = muted
             item.normal.titleTextAttributes = [.foregroundColor: muted, .font: titleFont]
@@ -366,7 +366,7 @@ enum SketchChrome {
         control.setDividerImage(UIImage(), forLeftSegmentState: .normal, rightSegmentState: .normal, barMetrics: .default)
         control.setDividerImage(UIImage(), forLeftSegmentState: .selected, rightSegmentState: .normal, barMetrics: .default)
         control.setDividerImage(UIImage(), forLeftSegmentState: .normal, rightSegmentState: .selected, barMetrics: .default)
-        let font = UIFont(name: "PTSans-Bold", size: 14) ?? .systemFont(ofSize: 14, weight: .semibold)
+        let font = AppFonts.sketchUIFont(size: 14, bold: true) ?? .systemFont(ofSize: 14, weight: .semibold)
         control.setTitleTextAttributes([.font: font, .foregroundColor: ink.resolvedColor(with: traits)], for: .normal)
         control.setTitleTextAttributes([.font: font, .foregroundColor: UIColor(NewStyle.onYellow).resolvedColor(with: traits)], for: .selected)
     }
