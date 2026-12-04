@@ -541,6 +541,95 @@ do {
     }
 }
 
+// MARK: - Язык книги: длинное начало (титульный лист, главы римскими цифрами) не сбивает определение
+
+do {
+    let englishProse = [
+        "It is a truth universally acknowledged, that a single man in possession of a good fortune must be in want of a wife.",
+        "However little known the feelings or views of such a man may be on his first entering a neighbourhood, this truth is so well fixed in the minds of the surrounding families.",
+        "Mr. Bennet was so odd a mixture of quick parts, sarcastic humour, reserve, and caprice, that the experience of three-and-twenty years had been insufficient to make his wife understand his character.",
+        "Elizabeth Bennet had been obliged, by the scarcity of gentlemen, to sit down for two dances; and during part of that time Mr. Darcy had been standing near enough for her to overhear a conversation.",
+    ]
+    // Как у иллюстрированной «Гордости и предубеждения»: длинное начало без связного текста — раньше выходило «hu»/«pl»
+    let numerals = "Chapter: " + (1...61).map { number in
+        let romans = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX"]
+        let tens = ["", "X", "XX", "XXX", "XL", "L", "LX"]
+        return tens[number / 10] + romans[number % 10] + "."
+    }.joined(separator: ", ")
+    let frontMatter = ["PREFACE.", "List of Illustrations.", numerals, "[Colophon: GEORGE ALLEN PUBLISHER 156 CHARING CROSS ROAD LONDON]",
+                       "PRIDE.", "and", "PREJUDICE", "by", "George Saintsbury", "Hugh Thomson", "Ruskin", "House. 156. Charing"]
+    let book = [BookChapter(title: "Front", paragraphs: Array(repeating: frontMatter, count: 8).flatMap { $0 }),
+                BookChapter(title: "CHAPTER I.", paragraphs: Array(repeating: englishProse, count: 6).flatMap { $0 })]
+    expectEqual(BookLanguage.detect(book), "en", "длинное начало из римских цифр и титульного листа — книга всё равно английская")
+
+    let russianProse = [
+        "Мистер Джонс, владелец Барской фермы, запер на ночь курятники, но был слишком пьян, чтобы не забыть про лазы.",
+        "Как только в спальне погас свет, по всем службам фермы началось шевеление и хлопанье крыльев.",
+        "Днём прошёл слух, что старому Майору, призовому хряку средней белой породы, приснился странный сон.",
+    ]
+    let russian = [BookChapter(title: "Глава 1", paragraphs: ["ГЛАВА I", "1945"] + Array(repeating: russianProse, count: 6).flatMap { $0 })]
+    expectEqual(BookLanguage.detect(russian), "ru", "русская книга — русский")
+}
+
+// MARK: - Многоголосая запись: реплики в кавычках — другим голосом
+
+do {
+    /// Как SpokenText: кавычки не читаются, апостроф внутри слова остаётся; starts — место каждого знака в абзаце
+    func spoken(_ paragraph: String) -> (units: [UInt16], starts: [Int]) {
+        let source = Array(paragraph.utf16)
+        let quotes = try! NSRegularExpression(pattern: #"[“”„«»"]|(?<!\p{L})['‘’]|['‘’](?!\p{L})"#)
+        let removed = Set(quotes.matches(in: paragraph, range: NSRange(location: 0, length: source.count)).map(\.range.location))
+        var units: [UInt16] = []
+        var starts: [Int] = []
+        for (index, unit) in source.enumerated() where !removed.contains(index) {
+            units.append(unit)
+            starts.append(index)
+        }
+        return (units, starts)
+    }
+    /// Абзац — куски «Р: реплика» и «А: слова автора»
+    func voiced(_ paragraph: String, style: DialogueSpans.Style? = nil) -> [String] {
+        let spans = DialogueSpans.ranges(in: paragraph, style: style ?? DialogueSpans.style(of: [paragraph]))
+        let text = spoken(paragraph)
+        return DialogueSpans.parts(units: text.units, starts: text.starts, spans: spans).map { part in
+            (part.span != nil ? "Р: " : "А: ") + String(utf16CodeUnits: Array(text.units[part.range]), count: part.range.count)
+        }
+    }
+    /// Номера реплик у кусков абзаца (nil — слова автора) — по ним разметка говорящих находит голос героя
+    func quoteNumbers(_ paragraph: String) -> [Int?] {
+        let spans = DialogueSpans.ranges(in: paragraph, style: .double)
+        let text = spoken(paragraph)
+        return DialogueSpans.parts(units: text.units, starts: text.starts, spans: spans).map(\.span)
+    }
+
+    expectEqual(quoteNumbers("“My dear Mr. Bennet,” replied his wife, “how can you be so tiresome?”"), [0, nil, 1],
+                "реплика разорвана словами автора — номера 0 и 1")
+    expectEqual(quoteNumbers("“Yes.” “No.”"), [0, 1], "две реплики подряд — разные номера")
+    expectEqual(DialogueSpans.letters("“My dear Mr. Bennet,”"), "mydearmrbennet", "сверка реплики с разметкой — только буквы")
+
+    expectEqual(voiced("“I’m tired,” said Harry. “Let’s go home.”"), ["Р: I’m tired,", "А: said Harry.", "Р: Let’s go home."],
+                "реплика — слова автора — реплика, апостроф внутри слова не мешает")
+    expectEqual(voiced("\"Run!\" he shouted. \"Now!\""), ["Р: Run!", "А: he shouted.", "Р: Now!"], "прямые кавычки \"…\"")
+    expectEqual(voiced("‘Come here’, she said. ‘Don’t be silly.’"), ["Р: Come here", "А: she said.", "Р: Don’t be silly."],
+                "британские ‘…’: запятая после кавычки не начинает слова автора, don’t — не конец реплики")
+    expectEqual(voiced("‘I saw ’em at the inn,’ he said.", style: .single), ["Р: I saw em at the inn,", "А: he said."],
+                "’em внутри реплики её не закрывает")
+    expectEqual(voiced("‘He said “stop” to me,’ she whispered.", style: .single), ["Р: He said stop to me,", "А: she whispered."],
+                "кавычки внутри британской реплики — та же реплика")
+    expectEqual(voiced("She called out, “Wait for me!”"), ["А: She called out,", "Р: Wait for me!"], "реплика после запятой")
+    expectEqual(voiced("“It was a long night. We walked for hours"), ["Р: It was a long night. We walked for hours"],
+                "кавычка не закрыта — реплика до конца абзаца (речь в несколько абзацев)")
+    expect(DialogueSpans.ranges(in: "The so-called “expert” left early.", style: .double).isEmpty,
+           "короткие кавычки посреди фразы — не реплика (so-called “expert”)")
+    expect(DialogueSpans.ranges(in: "She read “The Raven” aloud.", style: .double).isEmpty, "название в кавычках — не реплика")
+    expect(DialogueSpans.ranges(in: "He didn’t know. It was ’em again, the boys’ dogs.", style: .single).isEmpty,
+           "апострофы без реплик — ничего не найдено")
+    expectEqual(voiced("No dialogue here at all."), ["А: No dialogue here at all."], "без кавычек — весь абзац рассказчику")
+    expectEqual(DialogueSpans.style(of: ["“Hello,” he said.", "“Yes.”", "It’s fine."]), .double, "глава с “…” — двойные кавычки")
+    expectEqual(DialogueSpans.style(of: ["‘Hello,’ he said.", "‘Yes,’ she said, ‘I know “that”.’", "It’s fine."]), .single,
+                "глава с ‘…’ — одинарные кавычки, даже если внутри бывают “…”")
+}
+
 // MARK: - Итог
 
 if failures.isEmpty {
