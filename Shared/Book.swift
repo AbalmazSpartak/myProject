@@ -27,6 +27,10 @@ final class Book {
     var bookmarksData: Data?
     /// Заметки — JSON массива BookNote: выделенная фраза и описание
     var notesData: Data?
+    /// Рисунки поверх текста и рукописные заметки — BookInk (BookInk.swift); у книг без рисунков пусто
+    @Attribute(.externalStorage) var inkData: Data?
+    /// Есть ли рисунки — для выборки книг во вкладке «Закладки» (по внешнему хранилищу не фильтруем)
+    var hasInk: Bool = false
     /// Вместо текста — заглушка: книгу добавили ради живой озвучки, пока Project Gutenberg не отвечал
     var isTextPending: Bool = false
     /// Формат файла, из которого добавлена книга («EPUB», «PDF»…); у книг, добавленных до 2026-11-28, пусто

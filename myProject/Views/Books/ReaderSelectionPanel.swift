@@ -24,6 +24,8 @@ struct ReaderSelectionPanel: View {
     var onOpenCard: (() -> Void)?
     /// «Заметка» к выделенному месту: читалка спрашивает описание и сохраняет
     var onNote: (() -> Void)?
+    /// «От руки» — рукописная заметка к выделенному месту: лист для рисования
+    var onSketch: (() -> Void)?
     let onClose: () -> Void
 
     @AppStorage(ReaderSelectionPanel.systemTranslatorKey) private var usesSystemTranslator = false
@@ -317,6 +319,9 @@ struct ReaderSelectionPanel: View {
                 if let onNote {
                     miniButton("Заметка", icon: "note.text.badge.plus", action: onNote)
                 }
+                if let onSketch {
+                    miniButton("От руки", icon: "scribble", action: onSketch)
+                }
                 if isEnglish && fitsDictionary {
                     miniButton(isAdded ? "В словаре" : "В словарь", icon: isAdded ? "checkmark.circle.fill" : "plus.circle",
                                disabled: isAdded || (isSingleWord && usesSystemTranslator && translation == nil && !rudeHidden && baseWord == nil && bookSuggestion == nil)) {
@@ -431,6 +436,8 @@ struct ReaderLookupPanel: View {
     let onOpenCard: () -> Void
     /// «Заметка»: выделенный текст, абзац главы и место в нём
     let onNote: (String, Int, NSRange) -> Void
+    /// «От руки»: выделенный текст, абзац главы и место в нём
+    var onSketch: ((String, Int, NSRange) -> Void)?
     let onClose: () -> Void
 
     var body: some View {
@@ -455,6 +462,15 @@ struct ReaderLookupPanel: View {
                                      onNote(layout.string(selected), part.paragraph, part.range)
                                  }
                                  onClose()
-                             }, onClose: onClose)
+                             },
+                             onSketch: onSketch.map { sketch in
+                                 {
+                                     if let part = layout.firstParagraphPart(of: selected) {
+                                         sketch(layout.string(selected), part.paragraph, part.range)
+                                     }
+                                     onClose()
+                                 }
+                             },
+                             onClose: onClose)
     }
 }

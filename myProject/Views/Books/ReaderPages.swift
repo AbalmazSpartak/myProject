@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import PencilKit
 
 /// Деление главы на страницы под экран и оформление: TextKit раскладывает текст по «листам» нужного размера.
 /// Абзац может начаться на одной странице и закончиться на следующей — страница хранит куски абзацев
@@ -204,6 +205,18 @@ struct ReaderPagedText: View, Equatable {
     let onNext: () -> Void
     /// Нижний слой читалки (мини-плеер озвучки) перекрывает страницу: панель выделения встаёт над ним
     var bottomInset: CGFloat = 0
+    /// Рисунки поверх текста главы (абзацы — номера в главе) и рукописные заметки главы
+    var ink: [InkStroke] = []
+    var sketches: [BookSketch] = []
+    /// Режим рисования: свайп не листает, нажатия по тексту выключены, внизу — цвета и стрелки листания
+    var isDrawing = false
+    var inkController: InkController?
+    /// Нарисованное на странице: номер главы, куски абзацев страницы и все штрихи, что теперь на ней
+    var onInkChange: (Int, [ReaderPaginator.Segment], [InkStroke]) -> Void = { _, _, _ in }
+    /// «От руки» из панели выделения: выделенный текст, абзац главы и место в нём
+    var onSketch: (String, Int, NSRange) -> Void = { _, _, _ in }
+    /// Нажали значок рукописной заметки на полях
+    var onOpenSketch: (UUID) -> Void = { _ in }
 
     @State private var pages: [[ReaderPaginator.Segment]] = []
     @State private var page = 0
@@ -222,6 +235,8 @@ struct ReaderPagedText: View, Equatable {
     @State private var isSettingPage = false
     /// Ширина, под которую страницы разбиты в последний раз
     @State private var paginatedWidth: CGFloat = 0
+    /// Раскладки страниц с рисунками — чтобы не считать TextKit заново при каждой перерисовке
+    @State private var inkLayouts = InkLayoutCache()
 
     private enum DragMode { case extend, start, end }
 
@@ -237,6 +252,7 @@ struct ReaderPagedText: View, Equatable {
             && lhs.fontSize == rhs.fontSize && lhs.textColor == rhs.textColor && lhs.lineSpacing == rhs.lineSpacing
             && lhs.curl == rhs.curl && lhs.animated == rhs.animated && lhs.background == rhs.background && lhs.bookTitle == rhs.bookTitle
             && lhs.bottomInset == rhs.bottomInset && lhs.language == rhs.language && lhs.bookmarked == rhs.bookmarked && lhs.noted == rhs.noted
+            && lhs.isDrawing == rhs.isDrawing && lhs.ink == rhs.ink && lhs.sketches == rhs.sketches
     }
 
     var body: some View {
@@ -250,15 +266,19 @@ struct ReaderPagedText: View, Equatable {
                     // Сдвиг и загиб — системный UIPageViewController: только у него листание надёжно выключается,
                     // пока выделяют текст (у TabView .scrollDisabled страницу не держал — проверено на iPhone)
                     PageCurlView(page: $page, range: (hasPrevious ? -1 : 0)...(hasNext ? pages.count : pages.count - 1),
-                                 curl: curl, animated: animated, background: UIColor(background), isLocked: selection != nil) { index in
+                                 curl: curl, animated: animated, background: UIColor(background), isLocked: selection != nil || isDrawing) { index in
                         AnyView(pageContent(index, width: proxy.size.width, textWidth: textSize.width))
                     }
                     .id("\(curl)-\(animated)")
-                    Text("\(min(max(page, 0), pages.count - 1) + 1) из \(pages.count)")
-                        .font(.system(size: 12, weight: .medium))
-                        .foregroundColor(textColor.opacity(0.5))
-                        .frame(height: Self.footerHeight)
-                        .allowsHitTesting(false)
+                    if isDrawing, let inkController {
+                        drawingFooter(inkController)
+                    } else {
+                        Text("\(min(max(page, 0), pages.count - 1) + 1) из \(pages.count)")
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundColor(textColor.opacity(0.5))
+                            .frame(height: Self.footerHeight)
+                            .allowsHitTesting(false)
+                    }
                     // Палец отпустили — панель с выделенным: перевод, озвучка, копирование, в словарь
                     if let selection, press == nil, let layout = selectionLayout {
                         let selected = selection.range
@@ -269,6 +289,7 @@ struct ReaderPagedText: View, Equatable {
                                               clearSelection()
                                           },
                                           onNote: onNote,
+                                          onSketch: onSketch,
                                           onClose: { clearSelection() })
                             .padding(.horizontal, 12)
                             .padding(.bottom, 8 + bottomInset)
@@ -344,6 +365,12 @@ struct ReaderPagedText: View, Equatable {
                     }
                 }
                 .overlay(alignment: .topLeading) {
+                    sketchMarks(segments, page: index, width: width, textWidth: textWidth)
+                }
+                .overlay {
+                    inkLayer(segments, page: index, textWidth: textWidth)
+                }
+                .overlay(alignment: .topLeading) {
                     if let fingerLocation, selection?.page == index {
                         GeometryReader { proxy in
                             lens(segments, page: index, at: fingerLocation, pageSize: proxy.size)
@@ -353,8 +380,123 @@ struct ReaderPagedText: View, Equatable {
                 }
                 .contentShape(Rectangle())
                 // Вместе со свайпом, а не вместо: сдвиг пальца — листание свайпом
-                .simultaneousGesture(pressGesture(page: index, width: width, textWidth: textWidth))
+                // Пока рисуют — нажатия и свайпы забирает лист для рисования
+                .simultaneousGesture(pressGesture(page: index, width: width, textWidth: textWidth), including: isDrawing ? .subviews : .all)
         }
+    }
+
+    // MARK: - Рисунки
+
+    /// Где на странице начинается текст — от этого угла считаются места символов
+    private static let textOrigin = CGPoint(x: horizontalPadding, y: topPadding)
+
+    /// Штрихи, которые держатся за символы этой страницы
+    private func pageStrokes(_ segments: [ReaderPaginator.Segment]) -> [InkStroke] {
+        guard !ink.isEmpty else { return [] }
+        return ink.filter { stroke in
+            segments.contains { $0.paragraph == stroke.paragraph && stroke.location >= $0.range.location && stroke.location < NSMaxRange($0.range) }
+        }
+    }
+
+    private func pageSketches(_ segments: [ReaderPaginator.Segment]) -> [BookSketch] {
+        guard !sketches.isEmpty else { return [] }
+        return sketches.filter { sketch in
+            segments.contains { $0.paragraph == sketch.paragraph && sketch.location >= $0.range.location && sketch.location < NSMaxRange($0.range) }
+        }
+    }
+
+    private func inkLayout(page index: Int, textWidth: CGFloat) -> ReaderPageLayout? {
+        if let cached = inkLayouts.layouts[index] { return cached }
+        guard let layout = layout(page: index, textWidth: textWidth) else { return nil }
+        inkLayouts.layouts[index] = layout
+        return layout
+    }
+
+    /// Лист для рисования поверх страницы: показывает рисунки, а в режиме рисования на открытой странице — принимает штрихи
+    @ViewBuilder
+    private func inkLayer(_ segments: [ReaderPaginator.Segment], page index: Int, textWidth: CGFloat) -> some View {
+        let strokes = pageStrokes(segments)
+        let isEditing = isDrawing && index == page
+        if let inkController, isEditing || !strokes.isEmpty, let layout = inkLayout(page: index, textWidth: textWidth) {
+            let chapter = chapterID
+            InkCanvasView(drawing: InkPlacement.pageDrawing(strokes, layout: layout, origin: Self.textOrigin, fontSize: fontSize),
+                          key: "\(index)-\(pages.count)-\(Int(textWidth))-\(fontSize)-\(lineSpacing)",
+                          isEditing: isEditing,
+                          controller: inkController) { drawing in
+                let placed = InkPlacement.strokes(from: drawing, layout: layout, origin: Self.textOrigin, fontSize: fontSize)
+                onInkChange(chapter, segments, placed)
+            }
+            .allowsHitTesting(isEditing)
+        }
+    }
+
+    private static let sketchMarkSize: CGFloat = 22
+
+    /// Где на странице значки рукописных заметок: на правом поле, у строки, к которой привязан лист
+    private func sketchPlaces(_ segments: [ReaderPaginator.Segment], page index: Int, width: CGFloat, textWidth: CGFloat) -> [(id: UUID, center: CGPoint)] {
+        let list = pageSketches(segments)
+        guard !list.isEmpty, let layout = inkLayout(page: index, textWidth: textWidth) else { return [] }
+        return list.compactMap { sketch in
+            guard let character = layout.pageIndex(paragraph: sketch.paragraph, location: sketch.location) else { return nil }
+            let rect = layout.rect(of: character)
+            return (sketch.id, CGPoint(x: width - Self.horizontalPadding / 2, y: Self.topPadding + rect.midY))
+        }
+    }
+
+    @ViewBuilder
+    private func sketchMarks(_ segments: [ReaderPaginator.Segment], page index: Int, width: CGFloat, textWidth: CGFloat) -> some View {
+        let places = sketchPlaces(segments, page: index, width: width, textWidth: textWidth)
+        if !places.isEmpty {
+            ZStack(alignment: .topLeading) {
+                ForEach(places, id: \.id) { place in
+                    Image(systemName: "scribble")
+                        .font(.system(size: 11, weight: .bold))
+                        .foregroundStyle(Color.brandOnSoft)
+                        .frame(width: Self.sketchMarkSize, height: Self.sketchMarkSize)
+                        .background(Circle().fill(Color.brandAccent))
+                        .offset(x: place.center.x - Self.sketchMarkSize / 2, y: place.center.y - Self.sketchMarkSize / 2)
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .allowsHitTesting(false)
+        }
+    }
+
+    /// Нажатие пришлось на значок рукописной заметки
+    private func sketchHit(at location: CGPoint, page index: Int, width: CGFloat, textWidth: CGFloat) -> UUID? {
+        guard let segments = pages[safe: index] else { return nil }
+        return sketchPlaces(segments, page: index, width: width, textWidth: textWidth)
+            .first { hypot($0.center.x - location.x, $0.center.y - location.y) < 24 }?.id
+    }
+
+    /// Низ страницы в режиме рисования: листание стрелками (свайп рисует) и цвета пера
+    private func drawingFooter(_ controller: InkController) -> some View {
+        HStack(spacing: 0) {
+            drawingArrow("chevron.left", label: "Предыдущая страница") { turnWhileDrawing(-1) }
+            Spacer(minLength: 0)
+            InkColorRow(controller: controller, textColor: textColor)
+            Spacer(minLength: 0)
+            drawingArrow("chevron.right", label: "Следующая страница") { turnWhileDrawing(1) }
+        }
+        .padding(.horizontal, 10)
+        .frame(height: Self.footerHeight)
+    }
+
+    private func drawingArrow(_ icon: String, label: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: icon)
+                .font(.system(size: 17, weight: .semibold))
+                .foregroundStyle(textColor)
+                .frame(width: 44, height: Self.footerHeight)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
+    }
+
+    private func turnWhileDrawing(_ step: Int) {
+        inkController?.flush()
+        turn(step)
     }
 
     /// Текст страницы с выделением и «ручками», с полями — и на странице, и в лупе
@@ -493,6 +635,11 @@ struct ReaderPagedText: View, Equatable {
                     clearSelection()
                     return
                 }
+                // Значок рукописной заметки на полях — открыть её, а не листать
+                if let sketch = sketchHit(at: value.location, page: index, width: width, textWidth: textWidth) {
+                    onOpenSketch(sketch)
+                    return
+                }
                 let x = value.location.x
                 if x < width * Self.edgeZone {
                     turn(-1)
@@ -605,6 +752,7 @@ struct ReaderPagedText: View, Equatable {
         let opening = pages.isEmpty
         isSettingPage = true
         paginatedWidth = size.width
+        inkLayouts.layouts.removeAll()
         pages = result
         defer { reportPageParagraphs() }
         // Глава открыта поиском — сразу страница с найденным словом, а не начало абзаца
@@ -717,6 +865,11 @@ private struct ReaderPageSegment: View {
 
 private extension Array {
     subscript(safe index: Int) -> Element? { indices.contains(index) ? self[index] : nil }
+}
+
+/// Раскладки страниц для рисунков: класс, а не словарь в @State — заполняется во время отрисовки
+final class InkLayoutCache {
+    var layouts: [Int: ReaderPageLayout] = [:]
 }
 
 /// Листание страниц системным UIPageViewController: сдвигом или с загибом, как в бумажной книге.

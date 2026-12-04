@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import PencilKit
 import UniformTypeIdentifiers
 
 /// Слово, на которое нажали в книге, и предложение вокруг него
@@ -83,10 +84,28 @@ struct BookReaderView: View {
     @State private var isShowingContents = false
     /// Заметка к выделенному месту: фраза уже выбрана, ждём описание
     private struct NoteDraft { let text: String; let paragraph: Int; let range: NSRange }
+    /// Рукописная заметка: новая (id новый) или сохранённая; абзац — от начала книги
+    private struct SketchDraft: Identifiable {
+        var id = UUID()
+        let paragraph: Int
+        let location: Int
+        let quote: String
+        var drawing: Data?
+        var isSaved = false
+    }
     @State private var notes: [BookNote] = []
     @State private var noteDraft: NoteDraft?
     @State private var noteText = ""
     @State private var noteColor = NoteColor.yellow
+    /// Рисунки поверх текста и рукописные заметки книги
+    @State private var bookInk = BookInk()
+    /// Рисование на страницах: инструменты, «Отменить» / «Повторить»
+    @State private var inkController = InkController()
+    /// Открытый лист рукописной заметки
+    @State private var sketchDraft: SketchDraft?
+    /// Подсказка при первом рисовании
+    @State private var isShowingInkHint = false
+    @AppStorage("ink_hint_shown") private var inkHintShown = false
     /// «Меню чтения» — лист снизу; что открывает другой экран, делается после его закрытия
     @State private var isShowingMenu = false
     @State private var pendingMenuAction: (() -> Void)?
@@ -157,7 +176,10 @@ struct BookReaderView: View {
         VStack(spacing: 0) {
             // Место под шапку — всегда одной высоты: свёрнута она или нет, текст не перекрывается и страница не прыгает
             ZStack {
-                if isChromeHidden {
+                if inkController.isDrawing {
+                    InkToolsBar(controller: inkController, textColor: style.text, onDone: finishDrawing)
+                        .transition(.opacity)
+                } else if isChromeHidden {
                     compactTitle
                         .transition(.opacity)
                 } else {
@@ -208,7 +230,14 @@ struct BookReaderView: View {
                     noted: chapterNotedRanges,
                     onPrevious: { go(to: chapterIndex - 1, atEnd: true) },
                     onNext: { go(to: chapterIndex + 1) },
-                    bottomInset: bottomOverlayHeight
+                    bottomInset: bottomOverlayHeight,
+                    ink: chapterInk,
+                    sketches: chapterSketches,
+                    isDrawing: inkController.isDrawing,
+                    inkController: inkController,
+                    onInkChange: replaceInk,
+                    onSketch: { text, paragraph, range in newSketch(text: text, paragraph: paragraph, location: range.location) },
+                    onOpenSketch: openSketch
                 )
                 .equatable()
                 .id("\(chapterIndex)-\(style.phonicsID)-\(themeSwitchID)-\(contentVersion)")
@@ -242,6 +271,7 @@ struct BookReaderView: View {
                         noteColor = .last
                         noteDraft = NoteDraft(text: text, paragraph: chapterStarts[chapterIndex] + paragraph, range: range)
                     },
+                    onSketch: { text, paragraph, range in newSketch(text: text, paragraph: paragraph, location: range.location) },
                     noted: chapterNotedRanges,
                     bottomInset: scrollBottomInset,
                     panelInset: scrollBottomInset - bottomBarHeight
@@ -290,6 +320,11 @@ struct BookReaderView: View {
         // Место чтения — по абзацу, который читает голос: под плеером текст не виден и прокруткой место не запоминается
         .onChange(of: speech.paragraph) { _, _ in rememberSpeechPlace() }
         .onDisappear {
+            // Вышли из книги посреди рисования — нарисованное сохраняем
+            if inkController.isDrawing {
+                inkController.flush()
+                inkController.isDrawing = false
+            }
             sleepTask?.cancel()
             // Вышли из плеера или посреди чтения вслух — место озвучки; на паузе в тексте место уже по прокрутке
             if isShowingPlayer || speech.isPlaying { rememberSpeechPlace() }
@@ -401,7 +436,7 @@ struct BookReaderView: View {
                             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { if $0 > 0 { miniPlayerHeight = $0 } }
                             .transition(.move(edge: .bottom).combined(with: .opacity))
                     }
-                    if !isChromeHidden {
+                    if !isChromeHidden, !inkController.isDrawing {
                         bottomBar
                             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { if $0 > 0 { bottomBarHeight = $0 } }
                             .transition(.move(edge: .bottom).combined(with: .opacity))
@@ -463,6 +498,35 @@ struct BookReaderView: View {
                           onSelect: { open($0.paragraph) }, onDelete: removeBookmark)
                 .appThemedColorScheme()
         }
+        .sheet(item: $sketchDraft) { draft in
+            SketchEditorSheet(quote: draft.quote, initial: draft.drawing,
+                              onSave: { saveSketch(draft, drawing: $0) },
+                              onDelete: draft.isSaved ? { deleteSketch(draft.id) } : nil)
+                .appThemedColorScheme()
+        }
+        // Первое рисование — коротко о том, как рисунки ведут себя при смене шрифта
+        .overlay(alignment: .bottom) {
+            if isShowingInkHint {
+                Text("Рисунки держатся за слова: если сменить шрифт, они переедут вместе с текстом.")
+                    .scaledFont(size: 14)
+                    .foregroundColor(.white)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 10)
+                    .background(Color.black.opacity(0.8), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .padding(.horizontal, 20)
+                    .padding(.bottom, 56)
+                    .onTapGesture { isShowingInkHint = false }
+                    .transition(.opacity)
+                    .task {
+                        try? await Task.sleep(for: .seconds(6))
+                        isShowingInkHint = false
+                    }
+            }
+        }
+        .animation(.easeInOut, value: isShowingInkHint)
+        // Перешли на прокрутку — рисование только на страницах
+        .onChange(of: style.layout == .pages) { _, isPages in if !isPages { finishDrawing() } }
         .sheet(isPresented: Binding(get: { noteDraft != nil }, set: { if !$0 { noteDraft = nil } })) {
             NoteEditorSheet(title: "Заметка", quote: noteDraft?.text ?? "", text: $noteText, color: $noteColor, onSave: saveNote)
                 .appThemedColorScheme()
@@ -562,6 +626,15 @@ struct BookReaderView: View {
             }
             .accessibilityLabel(listeningIsPlaying ? "Пауза" : "Слушать")
             Spacer()
+            // Рисование — только на страницах: в прокрутке нет постоянных мест для рисунков
+            if style.layout == .pages {
+                Button(action: startDrawing) {
+                    Image(systemName: "pencil.tip.crop.circle")
+                        .scaledFont(size: 22)
+                        .foregroundColor(style.text)
+                }
+                .accessibilityLabel("Рисовать на странице")
+            }
             Button { isShowingAppearance = true } label: {
                 Image(systemName: "textformat.size")
                     .scaledFont(size: 22)
@@ -843,6 +916,7 @@ struct BookReaderView: View {
         loadTranslation()
         bookmarks = book.bookmarks
         notes = book.notes
+        bookInk = book.ink
         if let target = listenFromChapter, chapterStarts.indices.contains(target) {
             let local = listenFromFraction.map { AudioPlaceMatch.paragraph(fraction: $0, paragraphs: chapters[target].paragraphs) } ?? 0
             book.position = chapterStarts[target] + local
@@ -1301,6 +1375,99 @@ struct BookReaderView: View {
         return bookmarks.first { range?.contains($0.paragraph) ?? ($0.paragraph == book.position) }
     }
 
+    // MARK: - Рисунки
+
+    /// Штрихи открытой главы: абзацы — номера в главе
+    private var chapterInk: [InkStroke] {
+        guard chapterStarts.indices.contains(chapterIndex), let chapter, !bookInk.strokes.isEmpty else { return [] }
+        let start = chapterStarts[chapterIndex], range = start..<(start + chapter.paragraphs.count)
+        return bookInk.strokes.filter { range.contains($0.paragraph) }.map { stroke in
+            var local = stroke
+            local.paragraph -= start
+            return local
+        }
+    }
+
+    /// Рукописные заметки открытой главы: абзацы — номера в главе
+    private var chapterSketches: [BookSketch] {
+        guard chapterStarts.indices.contains(chapterIndex), let chapter, !bookInk.sketches.isEmpty else { return [] }
+        let start = chapterStarts[chapterIndex], range = start..<(start + chapter.paragraphs.count)
+        return bookInk.sketches.filter { range.contains($0.paragraph) }.map { sketch in
+            var local = sketch
+            local.paragraph -= start
+            return local
+        }
+    }
+
+    private func startDrawing() {
+        Haptics.tap()
+        withAnimation(.easeInOut(duration: 0.2)) { inkController.isDrawing = true }
+        if !inkHintShown {
+            inkHintShown = true
+            isShowingInkHint = true
+        }
+    }
+
+    private func finishDrawing() {
+        guard inkController.isDrawing else { return }
+        inkController.flush()
+        withAnimation(.easeInOut(duration: 0.2)) { inkController.isDrawing = false }
+        isShowingInkHint = false
+    }
+
+    /// Нарисованное на странице главы `chapter`: штрихи, что держались за её символы, заменяются новыми
+    private func replaceInk(chapter: Int, segments: [ReaderPaginator.Segment], strokes: [InkStroke]) {
+        guard chapterStarts.indices.contains(chapter) else { return }
+        let start = chapterStarts[chapter]
+        var ink = bookInk
+        ink.strokes.removeAll { stroke in
+            segments.contains { start + $0.paragraph == stroke.paragraph && stroke.location >= $0.range.location && stroke.location < NSMaxRange($0.range) }
+        }
+        ink.strokes += strokes.map { stroke in
+            var placed = stroke
+            placed.paragraph += start
+            return placed
+        }
+        bookInk = ink
+        book.ink = ink
+    }
+
+    /// «От руки» из панели выделения: абзац — номер в главе
+    private func newSketch(text: String, paragraph: Int, location: Int) {
+        guard chapterStarts.indices.contains(chapterIndex) else { return }
+        sketchDraft = SketchDraft(paragraph: chapterStarts[chapterIndex] + paragraph, location: location, quote: text)
+    }
+
+    private func openSketch(_ id: UUID) {
+        guard let sketch = bookInk.sketches.first(where: { $0.id == id }) else { return }
+        sketchDraft = SketchDraft(id: sketch.id, paragraph: sketch.paragraph, location: sketch.location, quote: sketch.quote,
+                                  drawing: sketch.drawing, isSaved: true)
+    }
+
+    private func saveSketch(_ draft: SketchDraft, drawing: PKDrawing) {
+        var ink = bookInk
+        if drawing.strokes.isEmpty {
+            // Лист стёрли целиком — заметки больше нет
+            ink.sketches.removeAll { $0.id == draft.id }
+        } else if let index = ink.sketches.firstIndex(where: { $0.id == draft.id }) {
+            ink.sketches[index].drawing = drawing.dataRepresentation()
+            ink.sketches[index].edited = Date()
+        } else {
+            ink.sketches.append(BookSketch(id: draft.id, paragraph: draft.paragraph, location: draft.location,
+                                           quote: draft.quote, drawing: drawing.dataRepresentation()))
+            Haptics.tap()
+        }
+        bookInk = ink
+        book.ink = ink
+    }
+
+    private func deleteSketch(_ id: UUID) {
+        var ink = bookInk
+        ink.sketches.removeAll { $0.id == id }
+        bookInk = ink
+        book.ink = ink
+    }
+
     private func saveNote() {
         guard let draft = noteDraft else { return }
         var list = book.notes
@@ -1715,6 +1882,8 @@ private struct ReaderChapterText<Navigation: View>: View, Equatable {
     /// Выделение снято — читалка возвращает нижнюю панель
     var onSelectionEnd: () -> Void = {}
     let onNote: (String, Int, NSRange) -> Void
+    /// «От руки» из панели выделения
+    var onSketch: ((String, Int, NSRange) -> Void)?
     /// Заметки в абзацах главы: абзац → места и цвета маркера
     var noted: [Int: [NoteMark]] = [:]
     /// Мини-плеер и нижняя строка лежат поверх списка: конец главы с кнопками не должен оказаться под ними
@@ -1860,6 +2029,7 @@ private struct ReaderChapterText<Navigation: View>: View, Equatable {
                                       clearSelection()
                                   },
                                   onNote: onNote,
+                                  onSketch: onSketch,
                                   onClose: { clearSelection() })
                     .padding(.horizontal, 12)
                     .padding(.bottom, 8 + panelInset)
