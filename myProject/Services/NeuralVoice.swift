@@ -33,7 +33,9 @@ final class NeuralVoice {
         var accentCode: String { accent == "брит." ? "en-GB" : "en-US" }
     }
 
-    /// Голоса модели kokoro-en-v0_19 по номерам
+    /// Голоса Kokoro по номерам. 0–10 — модель kokoro-en-v0_19 (Kokoro на процессоре) и Kokoro на нейроядре;
+    /// 11–27 — только Kokoro на нейроядре (скачиваются при первом чтении, ~0,5 МБ). Номера сохранены в настройках — не менять.
+    /// Внутри групп 11–27 — от лучших к слабым по оценке авторов Kokoro (VOICES.md)
     static let voices: [Voice] = [
         Voice(id: 0, name: "Default", accent: "амер.", female: true),
         Voice(id: 1, name: "Bella", accent: "амер.", female: true),
@@ -46,11 +48,48 @@ final class NeuralVoice {
         Voice(id: 8, name: "Isabella", accent: "брит.", female: true),
         Voice(id: 9, name: "George", accent: "брит.", female: false),
         Voice(id: 10, name: "Lewis", accent: "брит.", female: false),
+        // Только нейроядро. Замена на процессоре — cpuSpeaker
+        Voice(id: 11, name: "Aoede", accent: "амер.", female: true),
+        Voice(id: 12, name: "Kore", accent: "амер.", female: true),
+        Voice(id: 13, name: "Alloy", accent: "амер.", female: true),
+        Voice(id: 14, name: "Nova", accent: "амер.", female: true),
+        Voice(id: 15, name: "Jessica", accent: "амер.", female: true),
+        Voice(id: 16, name: "River", accent: "амер.", female: true),
+        Voice(id: 17, name: "Fenrir", accent: "амер.", female: false),
+        Voice(id: 18, name: "Puck", accent: "амер.", female: false),
+        Voice(id: 19, name: "Echo", accent: "амер.", female: false),
+        Voice(id: 20, name: "Eric", accent: "амер.", female: false),
+        Voice(id: 21, name: "Liam", accent: "амер.", female: false),
+        Voice(id: 22, name: "Onyx", accent: "амер.", female: false),
+        Voice(id: 23, name: "Santa", accent: "амер.", female: false),
+        Voice(id: 24, name: "Alice", accent: "брит.", female: true),
+        Voice(id: 25, name: "Lily", accent: "брит.", female: true),
+        Voice(id: 26, name: "Fable", accent: "брит.", female: false),
+        Voice(id: 27, name: "Daniel", accent: "брит.", female: false),
     ]
 
-    /// Голоса Kokoro выбранного акцента ("en-GB" — британские, иначе американские)
+    /// Сколько голосов у Kokoro на процессоре (kokoro-en-v0_19): номера 0–10
+    static let cpuVoiceCount = 11
+
+    /// Голоса, которые есть у обеих моделей, — для слов и тренировок (там часто читает Kokoro на процессоре)
+    static var cpuVoices: [Voice] { Array(voices.prefix(cpuVoiceCount)) }
+
+    /// Голос для Kokoro на процессоре: 0–10 как есть, у голосов только нейроядра — похожий того же акцента и пола
+    /// (амер. жен. → Bella, амер. муж. → Michael, брит. жен. → Emma, брит. муж. → George). Номера — как в `voices`
+    nonisolated static func cpuSpeaker(_ id: Int) -> Int {
+        switch id {
+        case 0..<11: id
+        case 11...16: 1
+        case 17...23: 6
+        case 24...25: 7
+        case 26...27: 9
+        default: 1
+        }
+    }
+
+    /// Голоса Kokoro выбранного акцента ("en-GB" — британские, иначе американские) — для слов: только общие с процессором
     static func voices(accent: String) -> [Voice] {
-        voices.filter { $0.accentCode == accent }
+        cpuVoices.filter { $0.accentCode == accent }
     }
 
     /// Голос Kokoro не того акцента, что выбран в «Озвучке», — берём первый голос этого акцента
@@ -166,8 +205,64 @@ final class NeuralVoice {
     /// Голос Kokoro по номеру из настроек — имя у Kokoro на нейроядре (у «Default» — af_heart)
     static func kokoroName(_ id: Int) -> String {
         let names = ["af_heart", "af_bella", "af_nicole", "af_sarah", "af_sky", "am_adam", "am_michael",
-                     "bf_emma", "bf_isabella", "bm_george", "bm_lewis"]
+                     "bf_emma", "bf_isabella", "bm_george", "bm_lewis",
+                     "af_aoede", "af_kore", "af_alloy", "af_nova", "af_jessica", "af_river",
+                     "am_fenrir", "am_puck", "am_echo", "am_eric", "am_liam", "am_onyx", "am_santa",
+                     "bf_alice", "bf_lily", "bm_fable", "bm_daniel"]
         return names.indices.contains(id) ? names[id] : names[1]
+    }
+
+    // MARK: - Многоголосая запись
+
+    /// Запись озвучки книги: реплики героев (текст в кавычках) — другим голосом. Только Kokoro: у Piper один голос
+    static let multiVoiceKey = "audiobook_multivoice"
+    /// Голос реплик — номер из `voices`; не выбран (или совпал с рассказчиком) — подбирается сам
+    static let dialogueVoiceKey = "audiobook_dialogue_voice"
+
+    /// Номер голоса Kokoro из `voices`, которым читает рассказчик; nil — не Kokoro (многоголосой записи нет)
+    static func kokoroID(of voice: BookVoice) -> Int? {
+        switch voice.engine {
+        case .kokoroML(let name): voices.indices.first { kokoroName($0) == name }
+        case .sherpa(.kokoro): voices.indices.contains(voice.speaker) ? voice.speaker : nil
+        case .sherpa(.piper): nil
+        }
+    }
+
+    /// Голос реплик к рассказчику: выбранный или другого пола с тем же акцентом — реплики сразу отличаются на слух
+    static func dialogueVoiceID(narrator: Int) -> Int {
+        if let chosen = UserDefaults.standard.object(forKey: dialogueVoiceKey) as? Int,
+           voices.indices.contains(chosen), chosen != narrator { return chosen }
+        let voice = voices[narrator]
+        switch (voice.accentCode, voice.female) {
+        case ("en-GB", true): return 9   // George
+        case ("en-GB", false): return 7  // Emma
+        case (_, true): return 6         // Michael
+        case (_, false): return 1        // Bella
+        }
+    }
+
+    /// Голос Kokoro по имени («bf_emma») тем же движком, что у рассказчика; nil — этим движком такого голоса нет
+    /// (на нейроядре — любой из 28 английских, скачивается сам; на процессоре — только 11 из `voices`)
+    static func kokoroVoice(named name: String, like narrator: BookVoice) -> BookVoice? {
+        switch narrator.engine {
+        case .kokoroML:
+            return BookVoice(engine: .kokoroML(name), speaker: 0)
+        case .sherpa(.kokoro(let model)):
+            guard let id = voices.indices.first(where: { kokoroName($0) == name }) else { return nil }
+            return BookVoice(engine: .sherpa(.kokoro(model)), speaker: cpuSpeaker(id))
+        case .sherpa(.piper):
+            return nil
+        }
+    }
+
+    /// Чем читать реплики при записи этим голосом; nil — многоголосая запись выключена или голос не Kokoro
+    static func dialogueVoice(for narrator: BookVoice) -> BookVoice? {
+        guard UserDefaults.standard.bool(forKey: multiVoiceKey), let narratorID = kokoroID(of: narrator) else { return nil }
+        let id = dialogueVoiceID(narrator: narratorID)
+        switch narrator.engine {
+        case .kokoroML: return BookVoice(engine: .kokoroML(kokoroName(id)), speaker: 0)
+        case .sherpa(let model): return BookVoice(engine: .sherpa(model), speaker: cpuSpeaker(id))
+        }
     }
 
     static let voiceKey = "neural_voice_id"
@@ -466,7 +561,7 @@ final class NeuralVoice {
         let id = Int(choice.dropFirst(7)) ?? selectedVoice
         // Kokoro: на нейроядре — если скачан и iOS подходит, иначе на процессоре (если успевает)
         if KokoroML.shared.isReady { return BookVoice(engine: .kokoroML(Self.kokoroName(id)), speaker: 0) }
-        if phase == .ready, !kokoroTooSlow { return BookVoice(engine: .sherpa(.kokoro(Self.modelFolder)), speaker: id) }
+        if phase == .ready, !kokoroTooSlow { return BookVoice(engine: .sherpa(.kokoro(Self.modelFolder)), speaker: Self.cpuSpeaker(id)) }
         return piperBookVoice(language: language)
     }
 
@@ -897,6 +992,9 @@ actor NeuralVoiceEngine {
         try Task.checkCancellation()
         let clean = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !clean.isEmpty else { return Audio(samples: [], sampleRate: Self.sampleRate) }
+        // Голоса 11–27 есть только у Kokoro на нейроядре; модель на процессоре знает 0–10 — похожий голос
+        var speaker = speaker
+        if case .kokoro = model { speaker = NeuralVoice.cpuSpeaker(speaker) }
         var lang = Self.lang(for: model, speaker: speaker)
         if lang == Self.britishLang, britishUnsupported { lang = "en-us" }
         var generated = try load(model, lang: lang).generate(text: clean, sid: speaker, speed: speed)
@@ -913,7 +1011,7 @@ actor NeuralVoiceEngine {
     }
 
     func warmUp(_ folder: URL, speaker: Int) throws {
-        _ = try load(.kokoro(folder), lang: Self.lang(for: .kokoro(folder), speaker: speaker))
+        _ = try load(.kokoro(folder), lang: Self.lang(for: .kokoro(folder), speaker: NeuralVoice.cpuSpeaker(speaker)))
         scheduleUnload()
     }
 

@@ -139,6 +139,10 @@ final class KokoroML {
         isLoaded = false
     }
 
+    /// Без видеоядра: Noise и Tail на процессоре, быстрый вокодер выключен, остальное — нейроядро (штатный вариант FluidAudio
+    /// для iOS 27; на iOS 26 и старше по умолчанию Noise и Tail шли бы на видеоядро, которого нет при заблокированном экране)
+    nonisolated static let computeUnits = KokoroAneComputeUnits.aneTailCpu
+
     private func loaded() async throws -> KokoroAneManager {
         if let manager { return manager }
         if let loadTask { return try await loadTask.value }
@@ -151,12 +155,12 @@ final class KokoroML {
         // Без моделей видеоядра (быстрый вокодер с декодерами, Noise и Tail на видеоядре): фразы идут путём
         // нейроядро + процессор. Замер на iPhone 12 (2026-11-29): так даже быстрее — фраза 7 с звука за 0,93 с
         // против 1,09 с, короткая 3,4 с — 0,42 с против 1,26 с; свободной памяти ~1540 МБ вместо ~1040 МБ;
-        // первая загрузка после обновления ~20 с вместо ~34 с. И работает при заблокированном экране
-        KokoroAneGPUPolicy.loadsGPUModels = false
+        // первая загрузка после обновления ~20 с вместо ~34 с. И работает при заблокированном экране.
+        // С FluidAudio 0.18.5 — штатной настройкой computeUnits (Self.computeUnits), Tail и большой стек — наши (Vendor/FluidAudio)
         let task = Task { () throws -> KokoroAneManager in
             // Kokoro на процессоре — из памяти: обе модели вместе не помещаются (на iPhone 12 iOS закрывала приложение)
             await NeuralVoice.shared.unloadEngine()
-            let manager = KokoroAneManager(version: .v3)
+            let manager = KokoroAneManager(computeUnits: Self.computeUnits, version: .v3)
             try await manager.initialize()
             return manager
         }

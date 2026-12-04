@@ -30,8 +30,9 @@ struct NeuralVoiceSettingsView: View {
                 // Один раздел: выбор голоса, прослушать, удалить — или «Скачать голос», пока не скачан
                 Section {
                     if voice.phase == .ready {
+                        // Слова часто читает Kokoro на процессоре — здесь только голоса, которые есть у него
                         Picker("Голос", selection: $voiceID) {
-                            ForEach(NeuralVoice.voices) { item in
+                            ForEach(NeuralVoice.cpuVoices) { item in
                                 Text(item.title).tag(item.id)
                             }
                         }

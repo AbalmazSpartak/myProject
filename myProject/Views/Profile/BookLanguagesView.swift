@@ -159,11 +159,25 @@ struct BookVoicePickerView: View {
 
             if code == "en", hasKokoro {
                 Section("Kokoro") {
-                    ForEach(NeuralVoice.voices) { item in
+                    ForEach(NeuralVoice.cpuVoices) { item in
                         row(item.title, choice: "kokoro:\(item.id)")
                     }
                 }
                 .listRowBackground(Color.cardBackground)
+                // Ещё 17 голосов — только у Kokoro на нейроядре
+                if kokoroML.isReady {
+                    Section {
+                        ForEach(NeuralVoice.voices.dropFirst(NeuralVoice.cpuVoiceCount)) { item in
+                            row(item.title, choice: "kokoro:\(item.id)")
+                        }
+                    } header: {
+                        Text("Kokoro · ещё голоса")
+                    } footer: {
+                        Text("Только для Kokoro на нейроядре; голос скачивается при первом чтении (~0,5 МБ). По оценке авторов Kokoro лучше всех звучат Default, Bella, Nicole и Emma, из этих — Aoede, Kore, Fenrir и Puck.")
+                            .textSelection(.enabled)
+                    }
+                    .listRowBackground(Color.cardBackground)
+                }
             }
 
             Section {

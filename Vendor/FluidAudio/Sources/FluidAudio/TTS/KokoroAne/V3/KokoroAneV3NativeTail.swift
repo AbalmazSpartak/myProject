@@ -1,3 +1,4 @@
+#if TTS
 import Accelerate
 import Foundation
 
@@ -160,3 +161,4 @@ final class KokoroAneV3NativeTail: @unchecked Sendable {
         }
     }
 }
+#endif

@@ -1,10 +1,12 @@
+#if TTS
 @preconcurrency import CoreML
 import Foundation
 
 /// ANE-v3 runtime. Owned and called synchronously by KokoroAneModelStore.
 /// Supply the selected language's pinned base assets,
 /// export-fast-pipeline assets, and the masked split-decoder assets separately.
-/// Uses original models for requests outside available static buckets.
+/// Uses original models for requests outside available static buckets, and for
+/// every request on a Metal-free routing (see ``usesFastVocoder(_:)``).
 /// A pipeline serializes calls; create separate instances for independent streams.
 final class KokoroAneV3Pipeline {
     struct Result: Sendable {
@@ -16,17 +18,21 @@ final class KokoroAneV3Pipeline {
     }
     private let models: [String: MLModel]
     private let albertBuckets: [Int]
+    /// Empty when the fast vocoder is off.
     private let decoderBuckets: [Int]
-    private let source: KokoroAneV3NativeSource
-    /// LexiStream: Tail без видеоядра (nil — веса не прочитались: тогда путь без видеоядра недоступен)
+    private let source: KokoroAneV3NativeSource?
+    /// LexiStream: Tail своими силами (vDSP) вместо Core ML на процессоре, где iSTFT падает в libBNNS (#667);
+    /// nil — Tail на видеоядре или веса не прочитались (тогда Tail Core ML, как в оригинале)
     private let nativeTail: KokoroAneV3NativeTail?
-    /// LexiStream: модели видеоядра загружены (false — только путь без видеоядра)
-    private let hasGPUModels: Bool
+    /// LexiStream: ни один шаг не на видеоядре — для журнала замеров (KokoroAneGPUPolicy.lastPath)
+    private let metalFree: Bool
     private let lock = NSLock()
     private typealias Arrays = KokoroAneV3Arrays
 
-    init(baseDirectory: URL, fastDirectory: URL, decoderDirectory: URL) throws {
-        source = try KokoroAneV3NativeSource(parametersURL: fastDirectory.appendingPathComponent("native-source.json"))
+    init(
+        baseDirectory: URL, fastDirectory: URL, decoderDirectory: URL,
+        computeUnits: KokoroAneComputeUnits
+    ) throws {
         func open(
             _ directory: URL, _ name: String, _ units: MLComputeUnits, lowPrecision: Bool = false
         ) throws -> MLModel {
@@ -35,8 +41,21 @@ final class KokoroAneV3Pipeline {
             let configuration = MLModelConfiguration()
             configuration.computeUnits = units
             configuration.allowLowPrecisionAccumulationOnGPU = lowPrecision
-            if FileManager.default.fileExists(atPath: compiled.path) {
-                return try MLModel(contentsOf: compiled, configuration: configuration)
+            // Same "compiled" test KokoroAneV3Assets.ensure uses to skip the
+            // source package (#1043), so the two never disagree about a bundle.
+            if KokoroAneV3Assets.isCompiledBundle(at: compiled) {
+                do {
+                    return try MLModel(contentsOf: compiled, configuration: configuration)
+                } catch {
+                    // Corrupt or no-longer-loadable compiled bundle. Drop it so
+                    // the verified source is recompiled now, or, when the app
+                    // deleted the source, re-fetched by the next ensure().
+                    try? FileManager.default.removeItem(at: compiled)
+                    guard FileManager.default.fileExists(atPath: package.path) else { throw error }
+                }
+            } else if FileManager.default.fileExists(atPath: compiled.path) {
+                // Directory without coremldata.bin: never loadable, recompile.
+                try? FileManager.default.removeItem(at: compiled)
             }
             guard FileManager.default.fileExists(atPath: package.path) else {
                 throw KokoroAneV3Error.missingModel(name)
@@ -65,43 +84,54 @@ final class KokoroAneV3Pipeline {
                     })
             ).sorted()
         }
-        // LexiStream: без моделей видеоядра (loadsGPUModels = false) — ни быстрого вокодера с декодерами, ни Noise/Tail
-        // на видеоядре: фразы идут только путём без него (нейроядро + процессор)
-        let withGPU = KokoroAneGPUPolicy.loadsGPUModels
         albertBuckets = try buckets(fastDirectory, "KokoroAlbert_")
-        decoderBuckets = withGPU ? try buckets(decoderDirectory, "KokoroDecoderPre_") : []
-        guard !albertBuckets.isEmpty, !decoderBuckets.isEmpty || !withGPU else {
-            throw KokoroAneV3Error.missingModel("Static buckets")
-        }
+        guard !albertBuckets.isEmpty else { throw KokoroAneV3Error.missingModel("Static buckets") }
         var loaded: [String: MLModel] = [:]
-        for stage in ["Albert", "PostAlbert", "Alignment", "Prosody", "Noise", "Vocoder", "Tail"]
-        where withGPU || !["Noise", "Tail"].contains(stage) {
-            let suffix = ["Noise", "Prosody", "Tail"].contains(stage) ? "_v2" : ""
-            let units: MLComputeUnits = ["Noise", "Tail"].contains(stage) ? .cpuAndGPU : .cpuAndNeuralEngine
-            loaded[stage] = try open(baseDirectory, "Kokoro" + stage + suffix, units, lowPrecision: true)
+        // Base stages follow the caller's routing, so the OS 27 default
+        // (`aneTailCpu`) keeps Noise and Tail off Metal like the legacy chain (#1103).
+        // Alignment runs natively (`KokoroAneV3Alignment`, #1172), so its graph is not loaded.
+        for stage in KokoroAneStage.allCases where stage != .alignment {
+            let name = stage.rawValue.prefix(1).uppercased() + stage.rawValue.dropFirst()
+            let suffix = [.noise, .prosody, .tail].contains(stage) ? "_v2" : ""
+            loaded[name] = try open(
+                baseDirectory, "Kokoro" + name + suffix, computeUnits.units(for: stage), lowPrecision: true)
         }
         for bucket in albertBuckets {
             loaded["Albert_\(bucket)"] = try open(fastDirectory, "KokoroAlbert_\(bucket)", .cpuAndNeuralEngine)
         }
-        for bucket in decoderBuckets {
-            loaded["Decoder_\(bucket)"] = try open(decoderDirectory, "KokoroDecoderPre_\(bucket)", .cpuAndNeuralEngine)
-        }
-        if withGPU {
-            loaded["SourceGenerator"] = try open(fastDirectory, "KokoroSourceGenerator", .cpuAndGPU)
-        }
-        // LexiStream: путь без видеоядра — Noise на процессоре (4,5 МБ) и свой Tail
-        loaded["Noise_cpu"] = try open(baseDirectory, "KokoroNoise_v2", .cpuOnly)
-        let tailDirectory = baseDirectory.appendingPathComponent("KokoroTail_v2.mlmodelc")
-        if withGPU {
-            nativeTail = try? KokoroAneV3NativeTail(modelDirectory: tailDirectory)
+        if Self.usesFastVocoder(computeUnits) {
+            source = try KokoroAneV3NativeSource(
+                parametersURL: fastDirectory.appendingPathComponent("native-source.json"))
+            decoderBuckets = try buckets(decoderDirectory, "KokoroDecoderPre_")
+            guard !decoderBuckets.isEmpty else { throw KokoroAneV3Error.missingModel("Static buckets") }
+            for bucket in decoderBuckets {
+                loaded["Decoder_\(bucket)"] = try open(
+                    decoderDirectory, "KokoroDecoderPre_\(bucket)", .cpuAndNeuralEngine)
+            }
+            loaded["SourceGenerator"] = try open(fastDirectory, "KokoroSourceGenerator", computeUnits.tail)
         } else {
-            nativeTail = try KokoroAneV3NativeTail(modelDirectory: tailDirectory)
+            source = nil
+            decoderBuckets = []
         }
-        hasGPUModels = withGPU
         models = loaded
+        // LexiStream: Tail не на видеоядре — считаем его сами (веса — из только что открытого KokoroTail_v2.mlmodelc)
+        nativeTail = computeUnits.tail == .cpuAndGPU || computeUnits.tail == .all
+            ? nil
+            : try? KokoroAneV3NativeTail(modelDirectory: baseDirectory.appendingPathComponent("KokoroTail_v2.mlmodelc"))
+        metalFree = KokoroAneStage.allCases.allSatisfy { ![.cpuAndGPU, .all].contains(computeUnits.units(for: $0)) }
     }
 
-    func synthesize(inputIds: [Int32], style: [Float], speed: Float = 1) throws -> Result {
+    /// The fast vocoder (masked decoder + SourceGenerator) only pays off when
+    /// SourceGenerator, a dynamic-shape fp32 graph, runs on the GPU. On CPU it
+    /// is ~4x slower than the base Vocoder/Noise/Tail chain (M5 Pro, #1103),
+    /// so a Metal-free routing uses the base chain at every length.
+    static func usesFastVocoder(_ computeUnits: KokoroAneComputeUnits) -> Bool {
+        computeUnits.tail == .cpuAndGPU
+    }
+
+    func synthesize(
+        inputIds: [Int32], style: [Float], speed: Float = 1, pauses: [KokoroAnePauses.Span] = []
+    ) throws -> Result {
         guard (2...512).contains(inputIds.count), inputIds.allSatisfy({ (0..<178).contains($0) }),
             style.count == 256, style.allSatisfy(\.isFinite), speed.isFinite, speed > 0,
             (Float(0x1p-24)...65504).contains(speed)
@@ -111,27 +141,17 @@ final class KokoroAneV3Pipeline {
         }
         lock.lock()
         defer { lock.unlock() }
-        // LexiStream: видеоядро нельзя (экран заблокирован) — сразу путь без него; видеоядро отказало посреди
-        // фразы (заблокировали во время расчёта) — та же фраза ещё раз без него
-        let gpu = hasGPUModels && (KokoroAneGPUPolicy.isAllowed || nativeTail == nil)
+        // LexiStream: фраза — на своём потоке с большим стеком (см. onLargeStack)
         let pipeline = UncheckedBox(self)
-        do {
-            return try Self.onLargeStack {
-                try autoreleasepool { try pipeline.value.run(inputIds: inputIds, style: style, speed: speed, gpu: gpu) }
-            }
-        } catch {
-            guard gpu, nativeTail != nil, !(error is CancellationError) else { throw error }
-            let result = try Self.onLargeStack {
-                try autoreleasepool { try pipeline.value.run(inputIds: inputIds, style: style, speed: speed, gpu: false) }
-            }
-            KokoroAneGPUPolicy.lastPath = "без видеоядра (повтор после ошибки видеоядра: \(error))"
-            return result
+        return try Self.onLargeStack {
+            try autoreleasepool { try pipeline.value.run(inputIds: inputIds, style: style, speed: speed, pauses: pauses) }
         }
     }
 
     /// LexiStream: Core ML на процессоре (BNNS) кладёт на стек большие буферы, а у потоков Swift Concurrency стек
-    /// всего 512 КБ — переполнение (EXC_BAD_ACCESS в ___chkstk_darwin ← libBNNS, проверено на iPhone 12).
-    /// Поэтому фраза считается на своём потоке со стеком 128 МБ (резерв адресов; память тратится по мере надобности)
+    /// всего 512 КБ — переполнение (EXC_BAD_ACCESS в ___chkstk_darwin ← libBNNS, проверено на iPhone 12 с 0.17.7).
+    /// Без видеоядра на процессоре идут PostAlbert и Noise, поэтому фраза считается на своём потоке со стеком 128 МБ
+    /// (резерв адресов; память тратится по мере надобности)
     private static func onLargeStack<T>(_ body: @escaping () throws -> T) throws -> T {
         let work = UncheckedBox(body)
         let outcome = OutcomeBox<T>()
@@ -149,7 +169,9 @@ final class KokoroAneV3Pipeline {
         return try result.get()
     }
 
-    private func run(inputIds: [Int32], style voice: [Float], speed: Float, gpu: Bool) throws -> Result {
+    private func run(
+        inputIds: [Int32], style voice: [Float], speed: Float, pauses: [KokoroAnePauses.Span]
+    ) throws -> Result {
         var timings: [String: Double] = [:]
         func time() -> Double { Double(DispatchTime.now().uptimeNanoseconds) / 1e6 }
         func predict(_ stage: String, _ input: [String: MLMultiArray]) throws -> MLFeatureProvider {
@@ -161,6 +183,7 @@ final class KokoroAneV3Pipeline {
                 if expected == .float32 && value.dataType != .float32 { prepared[name] = try Self.single(value) }
                 if expected == .float16 && value.dataType != .float16 { prepared[name] = try Self.half(value) }
             }
+            KokoroAneArrays.assertOverreadSafe(prepared, stage: stage)
             try Task.checkCancellation()
             let output = try model.prediction(
                 from: MLDictionaryFeatureProvider(dictionary: prepared.mapValues { MLFeatureValue(multiArray: $0) }))
@@ -192,26 +215,33 @@ final class KokoroAneV3Pipeline {
         guard values.allSatisfy({ $0.isFinite && $0 >= 0 && $0 <= 2000 }) else {
             throw KokoroAneV3Error.invalidInput("Invalid predicted durations")
         }
-        let durations = values.map { max(1, Int32($0.rounded())) }
+        var durations = values.map { max(1, Int32($0.rounded())) }
+        let silentFrames = KokoroAnePauses.apply(pauses, to: &durations)
         let frames = durations.reduce(0) { $0 + Int($1) }
-        guard frames >= 2, frames <= 2000 else { throw KokoroAneV3Error.invalidInput("Audio exceeds 2000-frame limit") }
-        let alignment = try predict(
-            "Alignment",
-            [
-                "pred_dur": Arrays.int32Array(shape: [1, count], from: durations),
-                "d": Self.half(Self.array(post, "d")), "t_en": Self.half(Self.array(post, "t_en")),
-            ])
-        let asr = try Self.half(Self.array(alignment, "asr"))
-        let prosody = try predict("Prosody", ["en": Self.half(Self.array(alignment, "en")), "style_s": style])
-        let f0 = try Self.array(prosody, "F0")
-        let noise = try Self.array(prosody, "N")
+        guard frames <= KokoroAneConstants.maxAcousticFrames else {
+            throw KokoroAneError.acousticFramesExceedCap(have: frames, cap: KokoroAneConstants.maxAcousticFrames)
+        }
+        guard frames >= 2 else { throw KokoroAneV3Error.invalidInput("Expected at least 2 acoustic frames") }
+        let alignmentStart = time()
+        let (en, asr) = try KokoroAneV3Alignment.expand(
+            d: Self.half(Self.array(post, "d")), tEn: Self.half(Self.array(post, "t_en")), durations: durations)
+        timings["Alignment"] = time() - alignmentStart
+        let prosody = try predict("Prosody", ["en": en, "style_s": style])
+        var f0 = try Self.array(prosody, "F0")
+        var noise = try Self.array(prosody, "N")
+        if !silentFrames.isEmpty {
+            var f0Values = Arrays.readFloats(f0)
+            var noiseValues = Arrays.readFloats(noise)
+            try KokoroAnePauses.silence(f0: &f0Values, n: &noiseValues, frames: silentFrames, durations: durations)
+            f0 = try Arrays.float32Array(shape: f0.shape.map(\.intValue), from: f0Values)
+            noise = try Arrays.float32Array(shape: noise.shape.map(\.intValue), from: noiseValues)
+        }
         let f16 = try Self.half(f0)
         let n16 = try Self.half(noise)
         var xPre: MLMultiArray?
         var generatedAudio: MLMultiArray?
-        // LexiStream: быстрый вокодер (SourceGenerator) — только на видеоядре
-        let bucket = gpu ? decoderBuckets.first(where: { $0 >= frames }) : nil
-        if let bucket {
+        let bucket = decoderBuckets.first(where: { $0 >= frames })
+        if let bucket, let source {
             let start = time()
             let har = try source.build(f0: Arrays.readFloats(f0))
             let spectrum = try Arrays.float32Array(shape: [1, 22, frames * 120 + 1], from: har)
@@ -259,7 +289,7 @@ final class KokoroAneV3Pipeline {
             }
         } else {
             let timbre32 = try Arrays.float32Array(shape: [1, 128], from: Array(voice.prefix(128)))
-            let source = try predict(gpu ? "Noise" : "Noise_cpu", ["F0_curve": Self.single(f0), "style_timbre": timbre32])
+            let source = try predict("Noise", ["F0_curve": Self.single(f0), "style_timbre": timbre32])
             let generated = try predict(
                 "Vocoder",
                 [
@@ -271,8 +301,11 @@ final class KokoroAneV3Pipeline {
         }
         let audio: [Float]
         if let generatedAudio {
-            audio = Arrays.readFloats(generatedAudio)
-        } else if let xPre, !gpu, let nativeTail {
+            // The generator's own iSTFT lacks the COLA correction `KokoroTail_v2` applies, so its
+            // output was 1.5x the base chain and the PyTorch reference, +3.5 dB (#1182).
+            audio = Arrays.readFloats(generatedAudio).map { $0 * Self.generatorColaGain }
+        } else if let xPre, let nativeTail {
+            // LexiStream: Tail своими силами — та же математика, что у KokoroTail_v2 (совпадает до 7·10⁻⁷)
             let start = time()
             let input = try Self.single(xPre)
             let length = input.shape.last?.intValue ?? 0
@@ -287,11 +320,18 @@ final class KokoroAneV3Pipeline {
         guard audio.count == frames * 600, audio.allSatisfy(\.isFinite) else {
             throw KokoroAneV3Error.invalidInput("Invalid audio output")
         }
-        KokoroAneGPUPolicy.lastPath = bucket != nil ? "видеоядро, быстрый вокодер" : (gpu ? "видеоядро" : "без видеоядра")
+        // LexiStream: путь фразы — в журнал замеров приложения
+        KokoroAneGPUPolicy.lastPath = bucket != nil
+            ? "видеоядро, быстрый вокодер"
+            : metalFree ? (nativeTail != nil ? "без видеоядра" : "без видеоядра, Tail Core ML") : "видеоядро"
         return Result(
             samples: audio, acousticFrames: frames, durationFrames: durations, stageMilliseconds: timings,
             usedFastVocoder: bucket != nil)
     }
+    /// `KokoroTail_v2`'s COLA correction: a Hann window's squared overlap sums to 1.5 at
+    /// n_fft 20 and hop 5.
+    static let generatorColaGain: Float = 2 / 3
+
     private static func array(_ output: MLFeatureProvider, _ name: String) throws -> MLMultiArray {
         guard let value = output.featureValue(for: name)?.multiArrayValue else {
             throw KokoroAneV3Error.missingOutput(name)
@@ -312,8 +352,7 @@ final class KokoroAneV3Pipeline {
         }
         var newShape = shape
         newShape[newShape.count - 1] = target
-        let result = try MLMultiArray(shape: newShape.map(NSNumber.init), dataType: .float16)
-        memset(result.dataPointer, 0, result.count * 2)
+        let result = try KokoroAneArrays.makeArray(shape: newShape, dataType: .float16)
         let rows = shape.count == 3 ? shape[1] : 1
         let source = a.dataPointer.assumingMemoryBound(to: UInt16.self)
         let dest = result.dataPointer.assumingMemoryBound(to: UInt16.self)
@@ -336,3 +375,4 @@ private struct UncheckedBox<T>: @unchecked Sendable {
 private final class OutcomeBox<T>: @unchecked Sendable {
     var result: Swift.Result<T, Error>?
 }
+#endif
