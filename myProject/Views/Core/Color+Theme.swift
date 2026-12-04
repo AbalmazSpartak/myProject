@@ -11,37 +11,51 @@ extension Color {
         Color(UIColor { $0.userInterfaceStyle == .dark ? dark : light })
     }
 
-    /// Поверхность фона: ночью при «Чёрном фоне» — свой чёрный оттенок вместо цвета выбранного фона
-    nonisolated private static func surface(_ pair: AppPalette.Pair, black: UInt32) -> Color {
-        themed(light: rgb(pair.0), dark: rgb(AppPalette.isBlack ? black : pair.1))
+    /// Поверхность фона: цвет палитры (К1–К3) или выбранного фона; ночью при «Чёрном фоне» — свой чёрный оттенок
+    nonisolated private static func surface(_ pair: AppPalette.Pair, black: UInt32, scheme own: AppPalette.Pair? = nil) -> Color {
+        let colors = own ?? pair
+        return themed(light: rgb(colors.0), dark: rgb(AppPalette.isBlack ? black : colors.1))
     }
+
+    /// Пара «день, ночь»: из палитры, если выбрана, иначе прежняя
+    nonisolated private static func paired(_ own: AppPalette.Pair?, _ fallback: AppPalette.Pair) -> Color {
+        let colors = own ?? fallback
+        return themed(light: rgb(colors.0), dark: rgb(colors.1))
+    }
+
+    /// Палитра включённого стиля (К1–К3 или Ш1–Ш3) или nil — цвета как раньше
+    nonisolated private static var scheme: StylePalette? { StylePalette.current }
+    // Ручной цвет из «Цветов приложения» — поправка поверх палитры: выбран — палитра его не перекрывает
+    nonisolated private static var schemeAccent: StylePalette? { AppPalette.hasAccent ? nil : scheme }
+    nonisolated private static var schemeButton: StylePalette? { AppPalette.hasButton || AppPalette.hasAccent ? nil : scheme }
+    nonisolated private static var schemeSurface: StylePalette? { AppPalette.hasBackground ? nil : scheme }
 
     // LexiStream: палитра с холста агента-дизайнера — тёплая бумага и один тёмно-бирюзовый акцент.
     // Основной цвет, цвет кнопок и фон выбираются в Настройках (AppPalette); по умолчанию — как на холсте.
 
     /// Основной текст
-    nonisolated static var brandDark: Color { themed(light: rgb(0x1F2421), dark: rgb(0xE9E6DD)) }
+    nonisolated static var brandDark: Color { paired(scheme?.text, (0x1F2421, 0xE9E6DD)) }
 
     /// Фон экранов
-    nonisolated static var brandBackground: Color { surface(AppPalette.background.bg, black: 0x000000) }
+    nonisolated static var brandBackground: Color { surface(AppPalette.background.bg, black: 0x000000, scheme: schemeSurface?.bg) }
 
     /// Фон полей ввода и переключателей
-    nonisolated static var brandInputBg: Color { surface(AppPalette.background.fill, black: 0x1E1E1E) }
+    nonisolated static var brandInputBg: Color { surface(AppPalette.background.fill, black: 0x1E1E1E, scheme: schemeSurface?.fill) }
 
     /// Фон карточек
-    nonisolated static var cardBackground: Color { surface(AppPalette.background.card, black: 0x141414) }
+    nonisolated static var cardBackground: Color { surface(AppPalette.background.card, black: 0x141414, scheme: schemeSurface?.card) }
 
     /// Подложки: блоки групп, плашки иконок, полосы прогресса
-    nonisolated static var brandFill: Color { surface(AppPalette.background.fill, black: 0x1E1E1E) }
+    nonisolated static var brandFill: Color { surface(AppPalette.background.fill, black: 0x1E1E1E, scheme: schemeSurface?.fill) }
 
     /// Цвет элементов управления (переключатели, выбранная вкладка, иконки)
-    nonisolated static var brandTint: Color { themed(light: rgb(AppPalette.accent.tint.0), dark: rgb(AppPalette.accent.tint.1)) }
+    nonisolated static var brandTint: Color { paired(schemeAccent?.accent, AppPalette.accent.tint) }
 
     /// Цвет кнопок: по умолчанию совпадает с основным
-    nonisolated static var brandButton: Color { themed(light: rgb(AppPalette.button.tint.0), dark: rgb(AppPalette.button.tint.1)) }
+    nonisolated static var brandButton: Color { paired(schemeButton?.accent, AppPalette.button.tint) }
 
     /// Текст и значки на кнопках: днём белый, ночью тёмный — иначе на светлом цвете плохо читается
-    nonisolated static var brandOnButton: Color { themed(light: rgb(0xFFFFFF), dark: rgb(0x0E1A18)) }
+    nonisolated static var brandOnButton: Color { paired(schemeButton?.onAccent, (0xFFFFFF, 0x0E1A18)) }
     nonisolated static var brandOnTint: Color { brandOnButton }
 
     /// Шкала для статистики (песочный → тёмная бирюза): состояния слов и ответы, без красного и тревожных цветов
@@ -51,21 +65,82 @@ extension Color {
     nonisolated static let brandScale4 = themed(light: rgb(0x1F6F63), dark: rgb(0xA6E0D3))
 
     /// Линии-разделители
-    nonisolated static var brandBorder: Color { surface(AppPalette.background.border, black: 0x2A2A2A) }
+    nonisolated static var brandBorder: Color { surface(AppPalette.background.border, black: 0x2A2A2A, scheme: schemeSurface?.line) }
 
     /// Приглушённый текст подписей
-    nonisolated static let brandMuted = themed(light: rgb(0x5F6560), dark: rgb(0xA4A9A5))
+    nonisolated static var brandMuted: Color { paired(scheme?.text2, (0x5F6560, 0xA4A9A5)) }
 
     /// Мягкий акцентный фон: плашки, подсветка
-    nonisolated static var brandAccent: Color { themed(light: rgb(AppPalette.accent.soft.0), dark: rgb(AppPalette.accent.soft.1)) }
+    nonisolated static var brandAccent: Color { paired(schemeAccent?.soft, AppPalette.accent.soft) }
 
     /// Текст и значки на мягком акцентном фоне (выбранные чипы, плашки)
-    nonisolated static var brandOnSoft: Color { themed(light: rgb(AppPalette.accent.onSoft.0), dark: rgb(AppPalette.accent.onSoft.1)) }
+    nonisolated static var brandOnSoft: Color { paired(schemeAccent?.onSoft, AppPalette.accent.onSoft) }
 
     /// Состояния слова в словаре (холст «Словарь»): новое — синее, учу — янтарное, знаю — основной цвет; значки ещё и разной формы
     nonisolated static let statusNew = themed(light: rgb(0x2F5D8A), dark: rgb(0x8DB6E0))
     nonisolated static let statusLearning = themed(light: rgb(0x8A4F05), dark: rgb(0xE3A857))
     nonisolated static var statusKnown: Color { brandTint }
+}
+
+/// Палитры с холста — пара «день + ночь», заменяют цвета целиком: фон, карточки, линии, акцент, текст.
+/// У «Классики» К1–К3, у «Скетча» Ш1–Ш3 (у них ещё главная заливка вместо жёлтой и цветные тени).
+/// Выбор — Оформление → «Палитра», у каждого стиля свой; пусто — прежние цвета (тогда работают ручные
+/// «Основной цвет», «Цвет кнопок», «Цвет фона»)
+nonisolated struct StylePalette: Identifiable, Sendable {
+    typealias Pair = AppPalette.Pair
+
+    let id: String
+    let title: String
+    // (день, ночь)
+    let bg: Pair, card: Pair, fill: Pair, line: Pair, accent: Pair
+    let soft: Pair, onSoft: Pair, onAccent: Pair, text: Pair, text2: Pair
+    /// Только «Скетч»: главная заливка (вместо жёлтой), текст на ней, её тень; голубая и персиковая тени карточек
+    var main: Pair? = nil
+    var onMain: Pair? = nil
+    var mainShadow: Pair? = nil
+    var shadow: Pair? = nil
+    var shadow2: Pair? = nil
+
+    /// Ключ «Классики» остался от «Ночных цветов» — выбор, сделанный тогда, сохраняется
+    static let classicKey = "palette_night_scheme"
+    static let sketchKey = "palette_sketch_scheme"
+
+    static let classic: [StylePalette] = [
+        StylePalette(id: "ink", title: "К1 · Чернила и туман",
+                     bg: (0xF4F6F8, 0x141920), card: (0xFFFFFF, 0x1C232D), fill: (0xE4E9EF, 0x27303C), line: (0xDAE0E8, 0x333D4B), accent: (0x2C4E85, 0x8EB1E8),
+                     soft: (0xDEE7F4, 0x1D2B42), onSoft: (0x213F70, 0xC2D5F4), onAccent: (0xFFFFFF, 0x0E1828), text: (0x1B2230, 0xE3E8EF), text2: (0x566173, 0x9DA8B8)),
+        StylePalette(id: "clay", title: "К2 · Глина и песок",
+                     bg: (0xF7F0E6, 0x1D1713), card: (0xFFFCF7, 0x28201B), fill: (0xEEE2D0, 0x352B24), line: (0xE6D9C6, 0x473A31), accent: (0xA2482C, 0xE39A7B),
+                     soft: (0xF4DFD3, 0x3D2920), onSoft: (0x7B3519, 0xF2C8B5), onAccent: (0xFFFFFF, 0x231109), text: (0x2A201A, 0xEEE5DA), text2: (0x6B5D52, 0xB3A597)),
+        StylePalette(id: "plum", title: "К3 · Графит и слива",
+                     bg: (0xF4F4F3, 0x161617), card: (0xFFFFFF, 0x202022), fill: (0xE7E7E6, 0x2B2B2E), line: (0xDDDDDB, 0x3A3A3D), accent: (0x6A3E62, 0xD2A5CA),
+                     soft: (0xEEE2EC, 0x392735), onSoft: (0x552F4E, 0xEBCEE4), onAccent: (0xFFFFFF, 0x231521), text: (0x1D1D1F, 0xE6E6E4), text2: (0x5D5E62, 0xA2A2A6)),
+    ]
+
+    static let sketch: [StylePalette] = [
+        StylePalette(id: "apricot", title: "Ш1 · Абрикос и какао",
+                     bg: (0xFBF4EA, 0x1E1814), card: (0xFFFDF8, 0x29211B), fill: (0xF2E6D6, 0x362B23), line: (0xEADCC9, 0x4A3C31), accent: (0x8E4220, 0xE79A70),
+                     soft: (0xF7E2D3, 0x3F2A1F), onSoft: (0x773616, 0xF4C9B0), onAccent: (0xFFFFFF, 0x231208), text: (0x2A1F18, 0xF0E6DA), text2: (0x6C5B4F, 0xB5A596),
+                     main: (0xF2A25C, 0xE8975A), onMain: (0x2A1F18, 0x1E140E), mainShadow: (0xA97140, 0x805332),
+                     shadow: (0xB98A6E, 0x6E4F3D), shadow2: (0xF0CF7E, 0x7A6430)),
+        StylePalette(id: "mint", title: "Ш2 · Мята и черника",
+                     bg: (0xF3F7F6, 0x131A1C), card: (0xFFFFFF, 0x1B2427), fill: (0xE1EAE8, 0x253033), line: (0xD5DFDD, 0x324044), accent: (0x2F4A8C, 0x9DB3EE),
+                     soft: (0xDFE6F4, 0x1E2A44), onSoft: (0x263E76, 0xC9D5F6), onAccent: (0xFFFFFF, 0x0F1830), text: (0x1A2228, 0xE2EAEA), text2: (0x55616A, 0x9AA9AC),
+                     main: (0x8CD2B8, 0x6FC3A6), onMain: (0x1A2228, 0x0F1A16), mainShadow: (0x629381, 0x3D6B5B),
+                     shadow: (0x8E9DE2, 0x3B4C8C), shadow2: (0xC6B7EA, 0x564779)),
+        StylePalette(id: "lavender", title: "Ш3 · Лаванда и графит",
+                     bg: (0xF5F5F4, 0x171719), card: (0xFFFFFF, 0x212125), fill: (0xE8E7EA, 0x2C2C31), line: (0xDEDDE1, 0x3B3B41), accent: (0x3B3A45, 0xD6D3E2),
+                     soft: (0xE9E6F3, 0x2F2B40), onSoft: (0x3A3450, 0xDCD6F2), onAccent: (0xFFFFFF, 0x18181C), text: (0x1C1C20, 0xE7E6EA), text2: (0x5E5E66, 0xA3A2AB),
+                     main: (0xC2B5EB, 0xB2A2E6), onMain: (0x1C1C20, 0x16141E), mainShadow: (0x887FA4, 0x62597F),
+                     shadow: (0x9EA0A8, 0x50525C), shadow2: (0xE8BFC9, 0x6E4652)),
+    ]
+
+    /// Палитра включённого стиля или nil — цвета как раньше
+    static var current: StylePalette? {
+        let isSketch = AppDesign.isSketch
+        guard let id = UserDefaults.standard.string(forKey: isSketch ? sketchKey : classicKey), !id.isEmpty else { return nil }
+        return (isSketch ? sketch : classic).first { $0.id == id }
+    }
 }
 
 /// Готовые цвета приложения: основной, кнопок и фон. Выбор — Настройки → «Цвета приложения»; тёмные варианты подобраны заранее
@@ -177,6 +252,12 @@ nonisolated enum AppPalette {
     nonisolated static var button: Accent { stored(buttonKey).flatMap(Accent.init(rawValue:)) ?? accent }
     nonisolated static var isBlack: Bool { UserDefaults.standard.bool(forKey: blackKey) }
     nonisolated static var background: Background { stored(backgroundKey).flatMap(Background.init(rawValue:)) ?? .paper }
+
+    /// Цвет выбран вручную (после «Вернуть по умолчанию» ключ хранит пустую строку — это «не выбран»)
+    nonisolated private static func isChosen(_ key: String) -> Bool { !(stored(key) ?? "").isEmpty }
+    nonisolated static var hasAccent: Bool { isChosen(accentKey) }
+    nonisolated static var hasButton: Bool { isChosen(buttonKey) }
+    nonisolated static var hasBackground: Bool { isChosen(backgroundKey) }
 }
 
 extension View {

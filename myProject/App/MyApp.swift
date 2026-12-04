@@ -15,6 +15,8 @@ struct MyApp: App {
     @AppStorage(AppPalette.buttonKey) private var paletteButton = ""
     @AppStorage(AppPalette.backgroundKey) private var paletteBackground = ""
     @AppStorage(AppPalette.blackKey) private var paletteBlack = false
+    @AppStorage(StylePalette.classicKey) private var classicPalette = ""
+    @AppStorage(StylePalette.sketchKey) private var sketchPalette = ""
     /// Шрифты-кандидаты из раздела разработчика
     @AppStorage(DevFontSet.classicKey) private var devFontsClassic = ""
     @AppStorage(DevFontSet.sketchKey) private var devFontsSketch = ""
@@ -64,7 +66,7 @@ struct MyApp: App {
             if let container {
                 ContentView()
                     // Цвета читаются при отрисовке — после «Применить» в Настройках корень строится заново
-                    .id("\(paletteAccent)|\(paletteButton)|\(paletteBackground)|\(paletteBlack)|\(appDesign)|\(devFontsClassic)|\(devFontsSketch)")
+                    .id("\(paletteAccent)|\(paletteButton)|\(paletteBackground)|\(paletteBlack)|\(classicPalette)|\(sketchPalette)|\(appDesign)|\(devFontsClassic)|\(devFontsSketch)")
                     .modelContext(container.mainContext)
                     .appThemedColorScheme()
                     // Текст растёт по «Размеру текста» iPhone, но не до самых огромных размеров, где ломаются шапки и карточки

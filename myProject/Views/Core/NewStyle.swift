@@ -11,20 +11,31 @@ nonisolated enum NewStyle {
     }
 
     /// Выбран ли в «Цветах приложения» свой цвет кнопок: тогда главные кнопки «Скетча» берут его, а не жёлтый
-    private static var hasCustomButton: Bool { UserDefaults.standard.string(forKey: AppPalette.buttonKey) != nil }
+    private static var hasCustomButton: Bool { AppPalette.hasButton }
 
-    /// Главная заливка: жёлтая, пока не выбран цвет кнопок
-    static var yellow: Color { hasCustomButton ? Color.brandButton : themed(0xEBBF47, 0xE0B040) }
+    /// Палитра «Скетча» (Ш1–Ш3) из Оформления: своя главная заливка и тени; nil — как раньше
+    private static var palette: StylePalette? { AppDesign.isSketch ? StylePalette.current : nil }
+
+    /// Главная заливка: свой цвет кнопок, иначе из палитры, иначе жёлтая
+    static var yellow: Color {
+        if !hasCustomButton, let main = palette?.main { return themed(main.0, main.1) }
+        return hasCustomButton ? Color.brandButton : themed(0xEBBF47, 0xE0B040)
+    }
     /// Текст на главной заливке
-    static var onYellow: Color { hasCustomButton ? Color.brandOnButton : Color.black }
+    static var onYellow: Color {
+        if !hasCustomButton, let on = palette?.onMain { return themed(on.0, on.1) }
+        return hasCustomButton ? Color.brandOnButton : Color.black
+    }
     /// Смещённая тень главной заливки
     static var yellowShadow: Color {
-        hasCustomButton ? Color(UIColor { trait in
+        if !hasCustomButton, let shadow = palette?.mainShadow { return themed(shadow.0, shadow.1) }
+        return hasCustomButton ? Color(UIColor { trait in
             UIColor(Color.brandButton).resolvedColor(with: trait).blended(0.35)
         }) : themed(0xB58A1E, 0x8A6A14)
     }
-    static let blue = themed(0x72AFE3, 0x2F5278)
-    static let peach = themed(0xEFB59E, 0x7A4A3A)
+    /// Цветные тени карточек: голубая и персиковая (или из палитры)
+    static var blue: Color { palette?.shadow.map { themed($0.0, $0.1) } ?? themed(0x72AFE3, 0x2F5278) }
+    static var peach: Color { palette?.shadow2.map { themed($0.0, $0.1) } ?? themed(0xEFB59E, 0x7A4A3A) }
     static var outline: Color { Color.brandDark }
     static let lineWidth: CGFloat = 1.5
 
