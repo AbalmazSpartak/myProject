@@ -88,6 +88,8 @@ struct MyApp: App {
                     Self.benchStarted = true
                     Task { await KokoroML.shared.benchmark() }
                 }
+                // ВРЕМЕННО: запись глав с компьютера (-debug_record_book …), см. DebugRecording.swift
+                if let context = container?.mainContext { DebugRecording.startIfAsked(in: context) }
                 #endif
                 if mode == .learning { NeuralVoice.shared.warmUp() }
                 // Сообщения об ошибках и сигналы словаря, сохранённые без интернета; новые правки словаря

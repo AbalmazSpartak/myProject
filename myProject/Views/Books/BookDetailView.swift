@@ -23,6 +23,10 @@ struct BookDetailView: View {
     @State private var audioSize: Int64 = 0
     @State private var isConfirmingDelete = false
     @State private var isShowingChapters = false
+    @AppStorage(NeuralVoice.multiVoiceKey) private var multiVoice = false
+    @AppStorage(NeuralVoice.dialogueVoiceKey) private var dialogueVoiceID = -1
+    /// Разметка говорящих для этой книги (тест «голоса по героям»); nil — нет
+    @State private var speakerScript: SpeakerScript?
     @State private var didAutoListen = false
     @State private var isLoadingText = false
     @State private var textError: String?
@@ -354,7 +358,93 @@ struct BookDetailView: View {
         details.flatMap { NeuralVoice.shared.bookVoice(language: $0.language) }
     }
 
-    private var audiobookKey: String? { audiobookVoice.map(AudiobookStore.voiceKey) }
+    /// Ключ записи: у многоголосой — вместе с голосом реплик (это отдельная запись)
+    private var audiobookKey: String? {
+        audiobookVoice.map { AudiobookStore.currentKey($0, title: book.title) }
+    }
+
+    /// Голос рассказчика среди голосов Kokoro; nil — многоголосой записи нет (Piper)
+    private var narratorKokoroID: Int? { audiobookVoice.flatMap(NeuralVoice.kokoroID) }
+
+    /// «Голоса по героям (тест): размечены главы 0–3. Mr. Bennet — George, …»
+    private func castDescription(_ script: SpeakerScript) -> String {
+        let chapters = script.chapters.sorted()
+        let range = chapters.count > 1 ? "главы \(chapters.first ?? 0)–\(chapters.last ?? 0)" : "глава \(chapters.first ?? 0)"
+        let heroes = script.voices.sorted { $0.key < $1.key }.map { hero, voice in
+            let name = voice.split(separator: "_").last.map { $0.prefix(1).uppercased() + $0.dropFirst() } ?? voice
+            return "\(hero) — \(name)"
+        }
+        return "Голоса по героям (тест): размечены \(range) (номера с нуля). " + heroes.joined(separator: ", ")
+            + ". Реплики без разметки читает голос реплик."
+    }
+
+    /// Голоса для реплик: у Kokoro на нейроядре — все 28, на процессоре — 11, которые у него есть
+    private var dialogueChoices: [NeuralVoice.Voice] {
+        if case .kokoroML = audiobookVoice?.engine { return NeuralVoice.voices }
+        return NeuralVoice.cpuVoices
+    }
+
+    /// Голос реплик: выбранный или подобранный к рассказчику
+    private func dialogueVoice(narrator: Int) -> NeuralVoice.Voice {
+        let id = NeuralVoice.voices.indices.contains(dialogueVoiceID) && dialogueVoiceID != narrator
+            ? dialogueVoiceID : NeuralVoice.dialogueVoiceID(narrator: narrator)
+        // Kokoro на процессоре вместо голоса только нейроядра читает похожий из своих 11 — показываем тот, что звучит
+        let heard = dialogueChoices.contains { $0.id == id } ? id : NeuralVoice.cpuSpeaker(id)
+        return NeuralVoice.voices[heard]
+    }
+
+    /// «Реплики героев — другим голосом» и выбор этого голоса; только у Kokoro
+    @ViewBuilder
+    private var multiVoiceControls: some View {
+        if let narrator = narratorKokoroID {
+            VStack(alignment: .leading, spacing: 4) {
+                Toggle(isOn: $multiVoice) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Многоголосая озвучка")
+                            .scaledFont(size: 15, weight: .semibold)
+                            .foregroundColor(.brandDark)
+                        Text("Реплики героев читают другие голоса")
+                            .scaledFont(size: 13)
+                            .foregroundColor(Color.brandMuted)
+                    }
+                }
+                .tint(.brandTint)
+                .frame(minHeight: 44)
+                if multiVoice {
+                    let current = dialogueVoice(narrator: narrator)
+                    LXMenu {
+                        ForEach(dialogueChoices.filter { $0.id != narrator }) { voice in
+                            Button { dialogueVoiceID = voice.id } label: {
+                                if voice.id == current.id {
+                                    Label(voice.title, systemImage: "checkmark")
+                                } else {
+                                    Text(voice.title)
+                                }
+                            }
+                        }
+                    } label: {
+                        HStack(spacing: 4) {
+                            Text("Голос реплик: \(current.name)")
+                            Image(systemName: "chevron.up.chevron.down")
+                                .scaledFont(size: 11, weight: .semibold)
+                        }
+                        .scaledFont(size: 15, weight: .medium)
+                        .foregroundColor(.brandTint)
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                    }
+                    Text("Текст в кавычках читает второй голос. Это отдельная запись: обычная остаётся, а главы без многоголосой записи читаются как раньше.")
+                        .scaledFont(size: 13)
+                        .foregroundColor(Color.brandMuted)
+                    if let speakerScript {
+                        Text(castDescription(speakerScript))
+                            .scaledFont(size: 13)
+                            .foregroundColor(.brandDark)
+                    }
+                }
+            }
+        }
+    }
 
     private var audiobookCard: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -382,6 +472,7 @@ struct BookDetailView: View {
                             .scaledFont(size: 13)
                             .foregroundStyle(Color.statusLearning)
                     }
+                    multiVoiceControls
                     if !complete {
                         audiobookButton(recordedChapters == 0 ? "Записать озвучку" : "Продолжить запись", systemImage: "arrow.down.circle") {
                             recorder.start(bookID: book.id, title: book.title, chaptersData: book.chaptersData, language: details.language)
@@ -413,6 +504,9 @@ struct BookDetailView: View {
         .onChange(of: recorder.job?.chapter) { _, _ in refreshAudiobook() }
         .onChange(of: recorder.job == nil) { _, _ in refreshAudiobook() }
         .onChange(of: details?.chapters) { _, _ in refreshAudiobook() }
+        // Многоголосая запись — другая запись: список записанных глав меняется
+        .onChange(of: multiVoice) { _, _ in refreshAudiobook() }
+        .onChange(of: dialogueVoiceID) { _, _ in refreshAudiobook() }
     }
 
     /// Главы: у записанной справа ▶ (слушать с этой главы), у незаписанной — ⬇ (записать её)
@@ -471,6 +565,16 @@ struct BookDetailView: View {
                     .lineLimit(1)
                     .foregroundColor(.brandDark)
                 Spacer()
+                // Многоголосая озвучка включена — записанные главы записаны ею (обычные в этом режиме не отмечаются как записанные)
+                if isRecorded, multiVoice, narratorKokoroID != nil {
+                    Text("многоголосая")
+                        .scaledFont(size: 11, weight: .semibold)
+                        .foregroundStyle(Color.brandMuted)
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 2)
+                        .background(Color.brandFill, in: Capsule())
+                        .fixedSize()
+                }
                 // Одна ширина и один размер: значки ▶ и ⬇ стоят ровно друг под другом
                 Group {
                     if isRecordingThis {
@@ -489,7 +593,8 @@ struct BookDetailView: View {
         }
         .buttonStyle(.plain)
         .disabled(!isRecorded && (isBusy || audiobookVoice == nil))
-        .accessibilityLabel(isRecorded ? "Слушать с главы \(index + 1): \(title)" : "Записать главу \(index + 1): \(title)")
+        .accessibilityLabel(isRecorded ? "Слушать с главы \(index + 1): \(title)" + (multiVoice && narratorKokoroID != nil ? ", многоголосая" : "")
+                                       : "Записать главу \(index + 1): \(title)")
     }
 
     private func audiobookStatus(_ details: Details, complete: Bool) -> String {
@@ -498,7 +603,8 @@ struct BookDetailView: View {
         if recordedChapters > 0 { return "Записано \(recordedChapters) из \(details.chapters) глав · \(megabytes)" }
         // ~150 слов в минуту речи
         let estimate = Double(details.words) / 150 * AudiobookStore.megabytesPerMinute
-        return "Не записана. Размер около \(Int(estimate.rounded())) МБ, запись идёт, пока приложение открыто. Голос: \(NeuralVoice.shared.bookVoiceTitle(details.language))."
+        let dialogue = multiVoice ? narratorKokoroID.map { ", реплики — \(dialogueVoice(narrator: $0).name)" } ?? "" : ""
+        return "Не записана. Размер около \(Int(estimate.rounded())) МБ, запись идёт, пока приложение открыто. Голос: \(NeuralVoice.shared.bookVoiceTitle(details.language))\(dialogue)."
     }
 
     private func audiobookButton(_ title: String, systemImage: String, role: ButtonRole? = nil, action: @escaping () -> Void) -> some View {
@@ -513,6 +619,7 @@ struct BookDetailView: View {
     }
 
     private func refreshAudiobook() {
+        speakerScript = multiVoice && narratorKokoroID != nil ? SpeakerScript.find(title: book.title) : nil
         guard let details, let key = audiobookKey else {
             recordedChapters = 0
             recordedSet = []

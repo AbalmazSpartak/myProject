@@ -44,6 +44,26 @@ nonisolated enum AudiobookStore {
         }
     }
 
+    /// Ключ многоголосой записи — рассказчик и голос реплик («kokoro-ml-af_heart+dlg-kokoro-ml-am_michael»):
+    /// хранится отдельно от обычной записи тем же голосом. dialogue nil — обычная запись
+    static func voiceKey(_ voice: NeuralVoice.BookVoice, dialogue: NeuralVoice.BookVoice?) -> String {
+        guard let dialogue else { return voiceKey(voice) }
+        return voiceKey(voice) + "+dlg-" + voiceKey(dialogue)
+    }
+
+    /// Ключ записи «по героям» (разметка говорящих, SpeakerScript): своя для каждой разметки
+    static func castKey(_ voice: NeuralVoice.BookVoice, script id: String) -> String {
+        voiceKey(voice) + "+cast-" + id.filter { $0.isLetter || $0.isNumber || $0 == "-" }
+    }
+
+    /// Ключ записи, которой сейчас пишется и читается книга: по героям (есть разметка), одним голосом реплик или обычная
+    @MainActor
+    static func currentKey(_ voice: NeuralVoice.BookVoice, title: String) -> String {
+        guard let dialogue = NeuralVoice.dialogueVoice(for: voice) else { return voiceKey(voice) }
+        if let script = SpeakerScript.find(title: title) { return castKey(voice, script: script.id) }
+        return voiceKey(voice, dialogue: dialogue)
+    }
+
     private static var root: URL {
         URL.applicationSupportDirectory.appending(path: "Audiobooks", directoryHint: .isDirectory)
     }
@@ -178,7 +198,10 @@ final class AudiobookRecorder {
     func start(bookID: UUID, title: String, chaptersData: Data, language: String, only: Set<Int>? = nil) {
         guard job == nil, let voice = NeuralVoice.shared.bookVoice(language: language) else { return }
         failure = nil
-        let key = AudiobookStore.voiceKey(voice)
+        // Многоголосая запись: реплики — вторым голосом или (есть разметка говорящих) голосами героев; хранится отдельно от обычной
+        let dialogue = NeuralVoice.dialogueVoice(for: voice)
+        let script = dialogue == nil ? nil : SpeakerScript.find(title: title)
+        let key = AudiobookStore.currentKey(voice, title: title)
         let isKokoroML = if case .kokoroML = voice.engine { true } else { false }
         let speed = Float(SpeechSettings.bookNeuralSpeedFactor)
         job = Job(bookID: bookID, title: title, voiceKey: key, fraction: 0, chapter: 0, total: 0, only: only)
@@ -211,8 +234,8 @@ final class AudiobookRecorder {
                 }
                 if job?.startFraction == nil { job?.startFraction = Double(done) / Double(totalParagraphs) }
                 do {
-                    try await record(chapter, index: index, bookID: bookID, key: key, voice: voice, isKokoroML: isKokoroML,
-                                     language: language, speed: speed) { paragraph in
+                    try await record(chapter, index: index, bookID: bookID, key: key, voice: voice, dialogue: dialogue,
+                                     script: script, isKokoroML: isKokoroML, language: language, speed: speed) { paragraph in
                         self.job?.fraction = Double(done + paragraph) / Double(totalParagraphs)
                     }
                 } catch is CancellationError {
@@ -231,22 +254,41 @@ final class AudiobookRecorder {
         task?.cancel()
     }
 
+    /// dialogue — голос реплик (многоголосая запись); nil — всё читает voice.
+    /// script — разметка говорящих: у размеченной реплики голос её героя, у остальных — dialogue
     private func record(_ chapter: BookChapter, index: Int, bookID: UUID, key: String, voice: NeuralVoice.BookVoice,
-                        isKokoroML: Bool, language: String, speed: Float, progress: (Int) -> Void) async throws {
+                        dialogue: NeuralVoice.BookVoice?, script: SpeakerScript?, isKokoroML: Bool, language: String,
+                        speed: Float, progress: (Int) -> Void) async throws {
         let temporary = AudiobookStore.audioURL(book: bookID, key: key, chapter: index, temporary: true)
         try? FileManager.default.removeItem(at: temporary)
         var file: AVAudioFile?
         var rate = 0.0
         var frames = 0
         var segments: [AudiobookChapter.Segment] = []
+        // Какими кавычками в этой главе обозначена речь — по всей главе сразу
+        let style = dialogue == nil ? nil : DialogueSpans.style(of: chapter.paragraphs)
+        let cast = DialogueCast(narrator: voice, dialogue: dialogue, script: script)
+        defer { cast.log(chapter: index) }
         do {
             for (paragraphIndex, text) in chapter.paragraphs.enumerated() {
                 progress(paragraphIndex)
                 let sentences = SpokenText.pieces(of: text, from: 0, language: language)
-                let pieces = isKokoroML ? sentences.flatMap { ReaderSpeech.limited($0) } : sentences
-                for (number, piece) in pieces.enumerated() {
+                // Предложение режется на реплики и слова автора: «"I'm tired," said Harry.» — два куска, два голоса
+                let spans = style.map { DialogueSpans.ranges(in: text, style: $0) } ?? []
+                let parts = sentences.flatMap { $0.split(byDialogue: spans) }
+                let pieces = isKokoroML
+                    ? parts.flatMap { part in ReaderSpeech.limited(part.piece).map { (piece: $0, span: part.span) } }
+                    : parts
+                // Голос каждой реплики абзаца — один раз на абзац
+                var voices: [Int: NeuralVoice.BookVoice] = [:]
+                for span in spans.indices {
+                    voices[span] = cast.voice(chapter: index, paragraph: paragraphIndex, quote: span,
+                                              text: (text as NSString).substring(with: spans[span]))
+                }
+                for (number, (piece, span)) in pieces.enumerated() {
                     try Task.checkCancellation()
-                    let generated = try await NeuralVoice.shared.bookAudio(piece.text, voice: voice, speed: speed)
+                    let speaker = span.flatMap { voices[$0] } ?? voice
+                    let generated = try await NeuralVoice.shared.bookAudio(piece.text, voice: speaker, speed: speed)
                     try Task.checkCancellation()
                     let samples = ReaderSpeech.leveled(generated.audio.samples)
                     let sampleRate = Double(generated.audio.sampleRate)
@@ -294,6 +336,70 @@ final class AudiobookRecorder {
         try FileManager.default.moveItem(at: temporary, to: final)
         try AudiobookStore.save(AudiobookChapter(rate: rate, paragraphCount: chapter.paragraphs.count, segments: segments),
                                 book: bookID, key: key, index: index)
+    }
+}
+
+/// Голоса реплик главы при многоголосой записи: по разметке говорящих (SpeakerScript) или один общий голос реплик
+final class DialogueCast {
+    private let narrator: NeuralVoice.BookVoice
+    private let dialogue: NeuralVoice.BookVoice?
+    private let script: SpeakerScript?
+    private let lines: [SpeakerScript.Key: SpeakerScript.Line]
+    /// Для журнала: реплик по разметке, не совпавших с текстом книги, без разметки
+    private var matched = 0
+    private var mismatched = 0
+    private var unlabeled = 0
+
+    init(narrator: NeuralVoice.BookVoice, dialogue: NeuralVoice.BookVoice?, script: SpeakerScript?) {
+        self.narrator = narrator
+        self.dialogue = dialogue
+        self.script = script
+        lines = script?.index() ?? [:]
+    }
+
+    /// Голос реплики номер quote в абзаце; text — сама реплика (сверка с разметкой).
+    /// Голос героя совпал с рассказчиком или такого голоса нет — общий голос реплик
+    func voice(chapter: Int, paragraph: Int, quote: Int, text: String) -> NeuralVoice.BookVoice {
+        guard let dialogue else { return narrator }
+        guard let script else { return dialogue }
+        guard let line = lines[.init(chapter: chapter, paragraph: paragraph, quote: quote)] else {
+            unlabeled += 1
+            return dialogue
+        }
+        if let expected = line.t {
+            let actual = DialogueSpans.letters(text)
+            let wanted = DialogueSpans.letters(expected)
+            let count = min(actual.count, wanted.count, 12)
+            guard count > 0, actual.prefix(count) == wanted.prefix(count) else {
+                mismatched += 1
+                return dialogue
+            }
+        }
+        matched += 1
+        guard let name = script.voiceName(for: line) else { return line.s == SpeakerScript.narrator ? narrator : dialogue }
+        guard let own = NeuralVoice.kokoroVoice(named: name, like: narrator), own != narrator else { return dialogue }
+        return own
+    }
+
+    /// В журнал отладочной сборки (debug.log): совпала ли разметка с книгой
+    func log(chapter: Int) {
+        guard script != nil, matched + mismatched + unlabeled > 0 else { return }
+        DeviceLog.write("Разметка героев, глава \(chapter): по разметке \(matched), не совпало с текстом \(mismatched), без разметки \(unlabeled)")
+    }
+}
+
+extension SpokenText.Piece {
+    /// Предложение — куски по говорящему: реплики (места абзаца в spans) отдельно от слов автора.
+    /// span — номер реплики в абзаце, nil — слова автора. Без реплик — само предложение целиком, голосом рассказчика
+    func split(byDialogue spans: [NSRange]) -> [(piece: SpokenText.Piece, span: Int?)] {
+        guard !spans.isEmpty else { return [(self, nil)] }
+        let units = Array(text.utf16)
+        return DialogueSpans.parts(units: units, starts: starts, spans: spans).map { part in
+            let range = part.range
+            let piece = SpokenText.Piece(text: String(utf16CodeUnits: Array(units[range]), count: range.count),
+                                         starts: Array(starts[range]), ends: Array(ends[range]))
+            return (piece, part.span)
+        }
     }
 }
 

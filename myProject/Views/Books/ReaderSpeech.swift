@@ -767,12 +767,22 @@ final class ReaderSpeech: NSObject {
         UserDefaults.standard.object(forKey: speedKey) as? Double ?? 1
     }
 
-    /// Записанная озвучка текущей главы тем голосом, которым читает книга сейчас; nil — записи нет
+    /// Записанная озвучка текущей главы тем голосом, которым читает книга сейчас; nil — записи нет.
+    /// Включена многоголосая запись — сначала она (по героям, если есть разметка, иначе одним голосом реплик),
+    /// нет её у главы — обычная запись тем же голосом
     private func recording(_ voice: NeuralVoice.BookVoice? = nil) -> (chapter: AudiobookChapter, url: URL)? {
         guard !neuralFailed, let bookID, !paragraphs.isEmpty,
               let voice = voice ?? NeuralVoice.shared.bookVoice(language: language ?? BookLanguage.english) else { return nil }
-        return AudiobookStore.chapter(book: bookID, key: AudiobookStore.voiceKey(voice), index: chapterIndex,
-                                      paragraphCount: paragraphs.count)
+        var keys = [AudiobookStore.currentKey(voice, title: bookTitle)]
+        if let dialogue = NeuralVoice.dialogueVoice(for: voice) { keys.append(AudiobookStore.voiceKey(voice, dialogue: dialogue)) }
+        keys.append(AudiobookStore.voiceKey(voice))
+        var tried = Set<String>()
+        for key in keys where tried.insert(key).inserted {
+            if let found = AudiobookStore.chapter(book: bookID, key: key, index: chapterIndex, paragraphCount: paragraphs.count) {
+                return found
+            }
+        }
+        return nil
     }
 
     /// Вместо голоса — звук из файла: предложение за предложением в тот же плеер, с той же подсветкой и паузами
