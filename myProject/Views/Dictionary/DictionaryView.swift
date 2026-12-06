@@ -112,6 +112,8 @@ struct DictionaryView: View {
     @State private var isShowingAddWord = false
     @State private var isShowingSearch = false
     @State private var isShowingScan = false
+    /// «Выгрузить слова» — таблица CSV или файл для Anki
+    @State private var isShowingExport = false
     @State private var wordToEdit: Word?
     /// Нажали на строку — карточка слова
     @State private var wordToShow: Word?
@@ -148,12 +150,18 @@ struct DictionaryView: View {
         }
     }
 
-    /// Первая часть слов раздела; при перечитывании — столько, сколько уже было загружено, чтобы список не прыгал
-    private func refilter(keepingLoaded: Bool = false) {
+    /// Условие раздела с фильтром уровня (без фильтра состояния)
+    private func sectionPredicate() -> Predicate<Word> {
         var base = scopePredicate()
         if let level = levelFilter {
             base = StudyWords.all(base, #Predicate<Word> { $0.cefrLevel == level })
         }
+        return base
+    }
+
+    /// Первая часть слов раздела; при перечитывании — столько, сколько уже было загружено, чтобы список не прыгал
+    private func refilter(keepingLoaded: Bool = false) {
+        let base = sectionPredicate()
         totalCount = StudyWords.count(base, in: modelContext)
 
         if statusFilter == .learning || statusFilter == .known {
@@ -367,6 +375,41 @@ struct DictionaryView: View {
         return (try? modelContext.fetch(descriptor)) ?? []
     }
 
+    // MARK: - Выгрузка
+
+    /// Открытый раздел для выгрузки: полное название и фильтры — «Pride and Prejudice · B1 · Учу»
+    private var exportSectionTitle: String {
+        var parts: [String] = []
+        if case .list(let list) = filter { parts.append(list.name) } else { parts.append(filterTitle) }
+        if let levelFilter { parts.append(levelFilter) }
+        if let statusFilter { parts.append(statusFilter.title) }
+        return parts.joined(separator: " · ")
+    }
+
+    /// Сколько слов в открытом разделе с фильтрами — как в списке на экране
+    private var exportSectionCount: Int {
+        switch statusFilter {
+        // «Учу» и «Знаю» список загружает целиком
+        case .learning, .known: filteredWords.count
+        case .new: StudyWords.count(StudyWords.all(sectionPredicate(), #Predicate<Word> { $0.reps == 0 }), in: modelContext)
+        case nil: totalCount
+        }
+    }
+
+    /// Все слова открытого раздела с фильтрами, по алфавиту — без частей, как на экране
+    private func sectionWordsForExport() -> [Word] {
+        let base = sectionPredicate()
+        switch statusFilter {
+        case .learning, .known:
+            let target = statusFilter
+            return words(matching: StudyWords.all(base, #Predicate<Word> { $0.reps > 0 })).filter { $0.studyStatus == target }
+        case .new:
+            return words(matching: StudyWords.all(base, #Predicate<Word> { $0.reps == 0 }))
+        case nil:
+            return words(matching: base)
+        }
+    }
+
     // MARK: - Последний набор
 
     /// Запомненный набор; папку или словарь, которых больше нет, не восстанавливаем — откроется «Общий»
@@ -546,6 +589,10 @@ struct DictionaryView: View {
             WordSearchView()
                 .appThemedColorScheme()
         }
+        .sheet(isPresented: $isShowingExport) {
+            WordExportSheet(sectionTitle: exportSectionTitle, sectionCount: exportSectionCount) { sectionWordsForExport() }
+                .appThemedColorScheme()
+        }
         .fullScreenCover(isPresented: $isShowingScan) {
             TextScanView { list in
                 filter = .list(list)
@@ -588,6 +635,10 @@ struct DictionaryView: View {
             Button { tableMode.toggle() } label: {
                 LXIconLabel(systemImage: tableMode ? "list.bullet" : "tablecells",
                             label: tableMode ? "Режим ленты" : "Режим таблицы")
+            }
+            .buttonStyle(.plain)
+            Button { isShowingExport = true } label: {
+                LXIconLabel(systemImage: "square.and.arrow.up", label: "Выгрузить слова")
             }
             .buttonStyle(.plain)
             LXMenu {

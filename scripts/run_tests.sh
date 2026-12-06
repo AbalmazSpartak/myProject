@@ -24,7 +24,7 @@ swiftc -swift-version 6 -default-isolation MainActor -enable-upcoming-feature No
   myProject/Services/ParallelText.swift myProject/Services/ChapterNumbering.swift myProject/Services/AudioPlaceMatch.swift myProject/Services/LiveAlignment.swift \
   myProject/Services/RussianPlural.swift myProject/Services/PageSegments.swift myProject/Views/Books/PhonicsPalette.swift myProject/Models/BookMarks.swift myProject/Models/BookWordOrder.swift myProject/Services/BookWordStatus.swift myProject/Services/BookDuplicates.swift myProject/Services/WordStretch.swift \
   myProject/Services/TextWordExtractor.swift myProject/Services/ColloquialForms.swift myProject/Services/ReadingRules.swift \
-  myProject/Services/ReadingNotes.swift myProject/Services/PronunciationDictionary.swift myProject/Services/DialogueSpans.swift myProject/Services/BookLanguage.swift myProject/Services/BookExample.swift myProject/Services/SentenceStep.swift \
+  myProject/Services/ReadingNotes.swift myProject/Services/PronunciationDictionary.swift myProject/Services/DialogueSpans.swift myProject/Services/BookLanguage.swift myProject/Services/BookExample.swift myProject/Services/SentenceStep.swift myProject/Services/WordExport.swift \
   scripts/logic-tests/main.swift 2>&1 | grep -E "error" | head -20
 # Словарь произношения ищется рядом с программой (Bundle.main) — как в приложении
 cp myProject/Resources/cmudict.txt "$(dirname "$BIN")/"

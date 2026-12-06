@@ -792,6 +792,56 @@ do {
                 "шаг: кусок посреди длинного предложения — начало предложения")
 }
 
+// MARK: - Выгрузка своих слов: таблица CSV и файл для Anki
+
+do {
+    let wooden = WordExport.Row(word: "wooden", translation: "деревянный", transcription: "ˈwʊdn", partOfSpeech: "прил.",
+                                example: "She opened the old <b>wooden</b> door; \"Come in,\" she said.",
+                                exampleSource: "Pride and Prejudice", level: "B1", status: "Учу", lists: ["Pride and Prejudice", "Скан 1"])
+    let plainRow = WordExport.Row(word: "cat", translation: "кошка", transcription: "", partOfSpeech: "", example: "",
+                                  exampleSource: "", level: "A1", status: "Новое", lists: [])
+
+    expectEqual(WordExport.csvField("кошка"), "кошка", "CSV: простое поле без кавычек")
+    expectEqual(WordExport.csvField("лук; репчатый"), "\"лук; репчатый\"", "CSV: точка с запятой — поле в кавычках")
+    expectEqual(WordExport.csvField("лук, репчатый"), "\"лук, репчатый\"", "CSV: запятая — тоже в кавычках (для Numbers)")
+    expectEqual(WordExport.csvField("say \"hi\""), "\"say \"\"hi\"\"\"", "CSV: кавычки внутри удваиваются")
+    expectEqual(WordExport.csvField("две\nстроки"), "\"две\nстроки\"", "CSV: перенос строки — в кавычках")
+
+    let csv = WordExport.csv([wooden, plainRow])
+    let csvLines = csv.components(separatedBy: "\r\n")
+    expectEqual(csvLines.first, "Слово;Перевод;Транскрипция;Часть речи;Пример;Откуда пример;Уровень;Состояние;Словари", "CSV: заголовок")
+    expectEqual(csvLines[1], "wooden;деревянный;ˈwʊdn;прил.;\"She opened the old wooden door; \"\"Come in,\"\" she said.\";Pride and Prejudice;B1;Учу;\"Pride and Prejudice; Скан 1\"",
+                "CSV: строка слова — пример без <b>, кавычки удвоены, словари через «; »")
+    expectEqual(csvLines[2], "cat;кошка;;;;;A1;Новое;", "CSV: пустые поля остаются пустыми")
+    expectEqual(csvLines.count, 4, "CSV: строки заканчиваются переводом строки")
+    let csvData = WordExport.data([plainRow], format: .csv)
+    expect(csvData.starts(with: [0xEF, 0xBB, 0xBF]), "CSV: в начале файла метка UTF-8 для Excel")
+
+    let anki = WordExport.anki([wooden, plainRow])
+    let ankiLines = anki.components(separatedBy: "\n")
+    expectEqual(Array(ankiLines.prefix(4)), ["#separator:tab", "#html:true", "#deck:LexiStream", "#tags column:3"], "Anki: строки-настройки")
+    let fields = ankiLines[4].components(separatedBy: "\t")
+    expectEqual(fields.count, 3, "Anki: в строке три поля через табуляцию")
+    expectEqual(fields.first, "\"wooden\"", "Anki: лицевая сторона — слово")
+    expect(fields[1].contains("<b>wooden</b>") && fields[1].contains("деревянный") && fields[1].contains("/ˈwʊdn/ · прил."),
+           "Anki: обратная — перевод, транскрипция, пример со словом жирным: \(fields[1])")
+    expect(fields[1].contains("\"\"Come in,\"\""), "Anki: кавычки в примере удвоены")
+    expect(fields[1].contains("— Pride and Prejudice"), "Anki: под примером — книга")
+    expectEqual(fields[2], "\"LexiStream B1 учу\"", "Anki: метки — приложение, уровень, состояние")
+    expectEqual(WordExport.ankiBack(plainRow), "кошка", "Anki: без транскрипции и примера — только перевод")
+    expectEqual(WordExport.ankiField("a\tb\nc"), "\"a b c\"", "Anki: табуляция и перенос внутри поля — пробелы")
+    expectEqual(WordExport.exampleHTML("x < y & <b>z</b>"), "x &lt; y &amp; <b>z</b>", "Anki: знаки HTML обезврежены, <b> оставлен")
+    expectEqual(WordExport.ankiTags(WordExport.Row(word: "a", translation: "", transcription: "", partOfSpeech: "", example: "",
+                                                   exampleSource: "", level: "", status: "Знаю", lists: [])),
+                "LexiStream знаю", "Anki: пустой уровень не даёт лишнего пробела")
+
+    var parts = DateComponents()
+    parts.year = 2026; parts.month = 12; parts.day = 4; parts.hour = 23; parts.minute = 30
+    let lateEvening = Calendar.current.date(from: parts)!
+    expectEqual(WordExport.fileName(format: .csv, date: lateEvening), "LexiStream-слова-2026-12-04.csv", "файл: дата по местному времени")
+    expectEqual(WordExport.fileName(format: .anki, date: lateEvening), "LexiStream-Anki-2026-12-04.txt", "файл: для Anki — .txt")
+}
+
 // MARK: - Итог
 
 if failures.isEmpty {
