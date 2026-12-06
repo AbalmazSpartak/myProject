@@ -213,7 +213,7 @@ struct ReaderPagedText: View, Equatable {
     var inkController: InkController?
     /// Нарисованное на странице: номер главы, куски абзацев страницы и все штрихи, что теперь на ней
     var onInkChange: (Int, [ReaderPaginator.Segment], [InkStroke]) -> Void = { _, _, _ in }
-    /// «От руки» из панели выделения: выделенный текст, абзац главы и место в нём
+    /// «Нарисовать» из панели выделения: выделенный текст, абзац главы и место в нём
     var onSketch: (String, Int, NSRange) -> Void = { _, _, _ in }
     /// Нажали значок рукописной заметки на полях
     var onOpenSketch: (UUID) -> Void = { _ in }
@@ -271,7 +271,7 @@ struct ReaderPagedText: View, Equatable {
                     }
                     .id("\(curl)-\(animated)")
                     if isDrawing, let inkController {
-                        drawingFooter(inkController)
+                        drawingPanel(inkController)
                     } else {
                         Text("\(min(max(page, 0), pages.count - 1) + 1) из \(pages.count)")
                             .font(.system(size: 12, weight: .medium))
@@ -334,6 +334,7 @@ struct ReaderPagedText: View, Equatable {
     private func reportPageParagraphs() {
         guard let segments = pages[safe: page], let first = segments.first?.paragraph, let last = segments.last?.paragraph else { return }
         onPageParagraphs(first...last)
+        inkController?.pageText = "стр. \(page + 1) из \(pages.count)"
     }
 
     /// Страница с найденным словом: абзац и место слова в нём
@@ -422,7 +423,8 @@ struct ReaderPagedText: View, Equatable {
             InkCanvasView(drawing: InkPlacement.pageDrawing(strokes, layout: layout, origin: Self.textOrigin, fontSize: fontSize),
                           key: "\(index)-\(pages.count)-\(Int(textWidth))-\(fontSize)-\(lineSpacing)",
                           isEditing: isEditing,
-                          controller: inkController) { drawing in
+                          controller: inkController,
+                          onSwipe: { turnWhileDrawing($0) }) { drawing in
                 let placed = InkPlacement.strokes(from: drawing, layout: layout, origin: Self.textOrigin, fontSize: fontSize)
                 onInkChange(chapter, segments, placed)
             }
@@ -430,7 +432,7 @@ struct ReaderPagedText: View, Equatable {
         }
     }
 
-    private static let sketchMarkSize: CGFloat = 22
+    private static let sketchMarkSize: CGFloat = 24
 
     /// Где на странице значки рукописных заметок: на правом поле, у строки, к которой привязан лист
     private func sketchPlaces(_ segments: [ReaderPaginator.Segment], page index: Int, width: CGFloat, textWidth: CGFloat) -> [(id: UUID, center: CGPoint)] {
@@ -439,7 +441,7 @@ struct ReaderPagedText: View, Equatable {
         return list.compactMap { sketch in
             guard let character = layout.pageIndex(paragraph: sketch.paragraph, location: sketch.location) else { return nil }
             let rect = layout.rect(of: character)
-            return (sketch.id, CGPoint(x: width - Self.horizontalPadding / 2, y: Self.topPadding + rect.midY))
+            return (sketch.id, CGPoint(x: width - 15, y: Self.topPadding + rect.midY))
         }
     }
 
@@ -449,11 +451,12 @@ struct ReaderPagedText: View, Equatable {
         if !places.isEmpty {
             ZStack(alignment: .topLeading) {
                 ForEach(places, id: \.id) { place in
+                    // Маленький квадратик на правом поле; нажимается шире — 44 точки
                     Image(systemName: "scribble")
-                        .font(.system(size: 11, weight: .bold))
-                        .foregroundStyle(Color.brandOnSoft)
+                        .font(.system(size: 12, weight: .bold))
+                        .foregroundStyle(Color.brandScale4)
                         .frame(width: Self.sketchMarkSize, height: Self.sketchMarkSize)
-                        .background(Circle().fill(Color.brandAccent))
+                        .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(Color.brandScale2))
                         .offset(x: place.center.x - Self.sketchMarkSize / 2, y: place.center.y - Self.sketchMarkSize / 2)
                 }
             }
@@ -466,32 +469,21 @@ struct ReaderPagedText: View, Equatable {
     private func sketchHit(at location: CGPoint, page index: Int, width: CGFloat, textWidth: CGFloat) -> UUID? {
         guard let segments = pages[safe: index] else { return nil }
         return sketchPlaces(segments, page: index, width: width, textWidth: textWidth)
-            .first { hypot($0.center.x - location.x, $0.center.y - location.y) < 24 }?.id
+            .first { abs($0.center.x - location.x) < 22 && abs($0.center.y - location.y) < 22 }?.id
     }
 
-    /// Низ страницы в режиме рисования: листание стрелками (свайп рисует) и цвета пера
-    private func drawingFooter(_ controller: InkController) -> some View {
-        HStack(spacing: 0) {
-            drawingArrow("chevron.left", label: "Предыдущая страница") { turnWhileDrawing(-1) }
-            Spacer(minLength: 0)
-            InkColorRow(controller: controller, textColor: textColor)
-            Spacer(minLength: 0)
-            drawingArrow("chevron.right", label: "Следующая страница") { turnWhileDrawing(1) }
+    /// Низ страницы в режиме рисования: плавающая панель инструментов, над ней — подсказка первого включения
+    private func drawingPanel(_ controller: InkController) -> some View {
+        VStack(spacing: 10) {
+            if controller.isShowingHint {
+                InkHintCard { controller.dismissHint() }
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+            InkToolPanel(controller: controller, onTurn: { turnWhileDrawing($0) }, highlightsArrows: controller.isShowingHint)
         }
-        .padding(.horizontal, 10)
-        .frame(height: Self.footerHeight)
-    }
-
-    private func drawingArrow(_ icon: String, label: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: icon)
-                .font(.system(size: 17, weight: .semibold))
-                .foregroundStyle(textColor)
-                .frame(width: 44, height: Self.footerHeight)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(label)
+        .padding(.horizontal, 16)
+        .padding(.bottom, 10)
+        .animation(.easeInOut(duration: 0.25), value: controller.isShowingHint)
     }
 
     private func turnWhileDrawing(_ step: Int) {

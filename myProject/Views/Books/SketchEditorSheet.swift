@@ -1,16 +1,21 @@
 import SwiftUI
 import PencilKit
 
-/// Рукописная заметка: большой лист для рисования пальцем, сверху — фраза из книги, к которой он привязан.
-/// Одно окно и для новой заметки (читалка), и для правки (значок на полях, вкладка «Заметки»)
+/// Рукописная заметка по холсту: сверху — удалить, отменить, повторить, «Готово»; карточка с фразой из книги и «К месту ›»;
+/// лист в точку; внизу — та же панель инструментов, что на страницах (без стрелок листания).
+/// Одно окно и для новой заметки (читалка), и для правки (значок на полях, «Закладки и заметки»)
 struct SketchEditorSheet: View {
     let quote: String
     /// Уже нарисованное (правка); nil — новый лист
     let initial: Data?
+    /// Книга · глава — над фразой
+    var place = ""
     /// Нарисованное; пустой лист у старой заметки — удалить её
     let onSave: (PKDrawing) -> Void
     /// «Удалить» — только у сохранённой заметки
     var onDelete: (() -> Void)?
+    /// «К месту ›» — открыть книгу там, где заметка; лист перед этим сохраняется и закрывается
+    var onGoTo: (() -> Void)?
 
     @Environment(\.dismiss) private var dismiss
     @State private var controller = InkController()
@@ -19,56 +24,17 @@ struct SketchEditorSheet: View {
     @State private var isConfirmingDelete = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            LXNavBar(title: "От руки") {
-                LXTextButton(title: "Отмена", isMuted: true) { dismiss() }
-            } trailing: {
-                LXTextButton(title: "Сохранить") {
-                    // Последний штрих мог ещё не дойти до drawing
-                    controller.flush()
-                    onSave(drawing)
-                    dismiss()
-                }
-            }
-            .padding(.horizontal, -8)
-
-            if !quote.isEmpty {
-                Text(String(quote.prefix(220)))
-                    .scaledFont(size: 16, design: .serif)
-                    .foregroundStyle(Color.brandMuted)
-                    .lineLimit(3)
-            }
-
-            if isLoaded {
-                InkCanvasView(drawing: drawing, key: "sketch", isEditing: true, controller: controller) { drawing = $0 }
-                    .background(Color.cardBackground)
-                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Color.brandBorder, lineWidth: 1))
-            } else {
-                Color.cardBackground
-                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-            }
-
-            InkToolsBar(controller: controller, textColor: .brandDark, onDone: nil)
-                .padding(.horizontal, -12)
-            HStack {
-                InkColorRow(controller: controller, textColor: .brandDark, size: 26)
-                Spacer(minLength: 8)
-                if onDelete != nil {
-                    Button { isConfirmingDelete = true } label: {
-                        Image(systemName: "trash")
-                            .scaledFont(size: 18)
-                            .foregroundStyle(Color.red)
-                            .frame(width: 40, height: 40)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Удалить заметку")
-                }
-            }
-            .padding(.bottom, 8)
+        VStack(spacing: 0) {
+            topBar
+            if !quote.isEmpty || !place.isEmpty { quoteCard }
+            sheet
+                .padding(.horizontal, 16)
+                .padding(.top, 10)
+            InkToolPanel(controller: controller)
+                .padding(.horizontal, 16)
+                .padding(.top, 10)
+                .padding(.bottom, 8)
         }
-        .padding(.horizontal, 20)
-        .padding(.top, 8)
         .background(Color.brandBackground.ignoresSafeArea())
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
@@ -86,6 +52,96 @@ struct SketchEditorSheet: View {
             }
             Button("Отмена", role: .cancel) {}
         }
+    }
+
+    private var topBar: some View {
+        HStack(spacing: 0) {
+            if onDelete != nil {
+                Button { isConfirmingDelete = true } label: {
+                    Image(systemName: "trash")
+                        .font(.system(size: 19))
+                        .foregroundStyle(Color.brandMuted)
+                        .frame(width: 44, height: 44)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Удалить заметку")
+            }
+            Spacer(minLength: 8)
+            InkUndoButtons(controller: controller, color: .brandDark)
+            InkDoneButton { save() }
+                .padding(.leading, 6)
+        }
+        .padding(.leading, 8)
+        .padding(.trailing, 10)
+        .padding(.top, 16)
+    }
+
+    private var quoteCard: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 8) {
+                Text(place)
+                    .scaledFont(size: 12, weight: .medium)
+                    .foregroundStyle(Color.brandMuted)
+                    .lineLimit(1)
+                Spacer(minLength: 0)
+                if onGoTo != nil {
+                    Button {
+                        save()
+                        onGoTo?()
+                    } label: {
+                        Text("К месту ›")
+                            .scaledFont(size: 13, weight: .semibold)
+                            .foregroundStyle(Color.brandScale4)
+                            .frame(minHeight: 28)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityHint("Открыть книгу на месте заметки")
+                }
+            }
+            if !quote.isEmpty {
+                Text(String(quote.prefix(220)))
+                    .italic()
+                    .scaledFont(size: 17, design: .serif)
+                    .foregroundStyle(Color.brandDark)
+                    .lineLimit(3)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.top, 8)
+        .padding(.bottom, 14)
+        .background(Color.brandFill, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .padding(.horizontal, 16)
+        .padding(.top, 8)
+    }
+
+    /// Лист в точку: точки помогают держать строку и размер, но не спорят с рисунком
+    private var sheet: some View {
+        ZStack {
+            Color.cardBackground
+            Canvas { context, size in
+                let dot = Color.brandDark.opacity(0.16)
+                for x in stride(from: 9.0, to: size.width, by: 18) {
+                    for y in stride(from: 9.0, to: size.height, by: 18) {
+                        context.fill(Path(ellipseIn: CGRect(x: x - 1, y: y - 1, width: 2, height: 2)), with: .color(dot))
+                    }
+                }
+            }
+            .allowsHitTesting(false)
+            if isLoaded {
+                InkCanvasView(drawing: drawing, key: "sketch", isEditing: true, controller: controller) { drawing = $0 }
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Color.brandDark.opacity(0.12), lineWidth: 1))
+    }
+
+    private func save() {
+        // Последний штрих мог ещё не дойти до drawing
+        controller.flush()
+        onSave(drawing)
+        dismiss()
     }
 }
 

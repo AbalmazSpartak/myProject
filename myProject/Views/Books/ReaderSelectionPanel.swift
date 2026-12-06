@@ -26,7 +26,7 @@ struct ReaderSelectionPanel: View {
     var onOpenCard: (() -> Void)?
     /// «Заметка» к выделенному месту: читалка спрашивает описание и сохраняет
     var onNote: (() -> Void)?
-    /// «От руки» — рукописная заметка к выделенному месту: лист для рисования
+    /// «Нарисовать» — рукописная заметка к выделенному месту: лист для рисования
     var onSketch: (() -> Void)?
     let onClose: () -> Void
 
@@ -374,7 +374,7 @@ struct ReaderSelectionPanel: View {
                     miniButton("Заметка", icon: "note.text.badge.plus", action: onNote)
                 }
                 if let onSketch {
-                    miniButton("От руки", icon: "scribble", action: onSketch)
+                    miniButton("Нарисовать", icon: "pencil.and.scribble", action: onSketch)
                 }
                 if isEnglish && fitsDictionary {
                     miniButton(isAdded ? "В словаре" : "В словарь", icon: isAdded ? "checkmark.circle.fill" : "plus.circle",
@@ -497,7 +497,7 @@ struct ReaderLookupPanel: View {
     let onOpenCard: () -> Void
     /// «Заметка»: выделенный текст, абзац главы и место в нём
     let onNote: (String, Int, NSRange) -> Void
-    /// «От руки»: выделенный текст, абзац главы и место в нём
+    /// «Нарисовать»: выделенный текст, абзац главы и место в нём
     var onSketch: ((String, Int, NSRange) -> Void)?
     let onClose: () -> Void
 

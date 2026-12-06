@@ -31,19 +31,73 @@ enum InkTool: String, CaseIterable, Identifiable {
     var draws: Bool { self == .pen || self == .marker }
 }
 
-/// Цвет пера: чернила (в тёмной теме — светлые) и цвета маркеров заметок
+/// Цвета пера и маркера: чёрный («чернила», как обычная ручка) и те же 5, что у маркеров текстовых заметок
 enum InkColor: String, CaseIterable, Identifiable {
     case ink, yellow, green, blue, pink, purple
     var id: String { rawValue }
 
     private var note: NoteColor? { NoteColor(rawValue: rawValue) }
 
-    var color: Color { note?.color ?? Color(red: 0.12, green: 0.14, blue: 0.13) }
+    /// Кружок на панели и цвет маркера. Чёрный в тёмной теме — светлый: так его показывает PencilKit
+    var color: Color {
+        if let note { return note.color }
+        let pen = penColor, dark = darkColor
+        return Color(UIColor { $0.userInterfaceStyle == .dark ? dark : pen })
+    }
 
-    /// Для PencilKit: тёмные чернила он сам осветляет в тёмной теме
-    var uiColor: UIColor { UIColor(color) }
+    var name: String { note?.name ?? "Чёрный" }
 
-    var name: String { note?.name ?? "Чернила" }
+    /// Перо на светлой бумаге — темнее, иначе жёлтая и зелёная линии почти не видны.
+    /// В тёмной теме PencilKit сам делает их светлее
+    private var penColor: UIColor {
+        let hex: UInt32 = switch self {
+        case .ink: 0x1F2421
+        case .yellow: 0xB08600
+        case .green: 0x3B8F37
+        case .blue: 0x2A73BF
+        case .pink: 0xC94C86
+        case .purple: 0x7353C9
+        }
+        return UIColor(red: CGFloat(hex >> 16 & 0xFF) / 255, green: CGFloat(hex >> 8 & 0xFF) / 255, blue: CGFloat(hex & 0xFF) / 255, alpha: 1)
+    }
+
+    /// Каким цвет выглядит в тёмной теме
+    private var darkColor: UIColor {
+        guard let note else { return UIColor(red: 0.914, green: 0.902, blue: 0.867, alpha: 1) }
+        return UIColor(note.color)
+    }
+
+    /// Для PencilKit — всегда цвет светлой темы: в тёмной он пересчитывает его сам
+    func uiColor(for tool: InkTool) -> UIColor {
+        if tool == .marker, let note { return UIColor(note.color) }
+        return penColor
+    }
+
+    /// Линия пера вне листа (список заметок): днём — тёмный оттенок, ночью — светлый, как его показывает PencilKit
+    var penSwatch: Color {
+        let pen = penColor, dark = darkColor
+        return Color(UIColor { $0.userInterfaceStyle == .dark ? dark : pen })
+    }
+
+    /// Цвет штриха из рисунка → ближайший из шести; незнакомый цвет — nil
+    static func nearest(to color: UIColor) -> InkColor? {
+        func parts(_ color: UIColor) -> (CGFloat, CGFloat, CGFloat) {
+            var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+            color.getRed(&r, green: &g, blue: &b, alpha: &a)
+            return (r, g, b)
+        }
+        let target = parts(color)
+        var best: (item: InkColor, distance: CGFloat)?
+        for item in allCases {
+            for candidate in [item.penColor] + (item.note.map { [UIColor($0.color)] } ?? []) {
+                let c = parts(candidate)
+                let distance = pow(c.0 - target.0, 2) + pow(c.1 - target.1, 2) + pow(c.2 - target.2, 2)
+                if distance < best?.distance ?? .infinity { best = (item, distance) }
+            }
+        }
+        guard let best, best.distance < 0.12 else { return nil }
+        return best.item
+    }
 }
 
 /// Толщина линии
@@ -58,7 +112,7 @@ enum InkWidth: Int, CaseIterable, Identifiable {
         case (.marker, .thick): 28
         case (_, .thin): 2
         case (_, .medium): 4
-        case (_, .thick): 8
+        case (_, .thick): 7
         }
     }
 
@@ -70,7 +124,10 @@ enum InkWidth: Int, CaseIterable, Identifiable {
         }
     }
 
-    var next: InkWidth { InkWidth(rawValue: (rawValue + 1) % InkWidth.allCases.count) ?? .thin }
+    /// Высота полоски на кнопке толщины
+    func bar(for tool: InkTool) -> CGFloat {
+        tool == .marker ? [6, 10, 14][rawValue] : [2, 4, 7][rawValue]
+    }
 }
 
 /// Режим рисования и выбранный инструмент; «Отменить» и «Повторить» — по изменениям открытого листа.
@@ -78,14 +135,23 @@ enum InkWidth: Int, CaseIterable, Identifiable {
 @Observable
 final class InkController {
     private static let toolKey = "ink_tool"
-    private static let colorKey = "ink_color"
-    private static let widthKey = "ink_width"
+    private static let penColorKey = "ink_pen_color"
+    private static let markerColorKey = "ink_marker_color"
+    private static let penWidthKey = "ink_pen_width"
+    private static let markerWidthKey = "ink_marker_width"
 
     /// Идёт рисование на страницах: листание свайпом и нажатия по тексту выключены
     var isDrawing = false
+    /// Подсказка первого включения — над панелью, стрелки ‹ › подсвечены
+    var isShowingHint = false
+    /// «стр. 2 из 14» — в шапке режима рисования
+    var pageText = ""
     var tool: InkTool { didSet { save(); applyTool() } }
-    var color: InkColor { didSet { save(); applyTool() } }
-    var width: InkWidth { didSet { save(); applyTool() } }
+    /// У пера и маркера свой цвет и своя толщина
+    var penColor: InkColor { didSet { save(); applyTool() } }
+    var markerColor: InkColor { didSet { save(); applyTool() } }
+    var penWidth: InkWidth { didSet { save(); applyTool() } }
+    var markerWidth: InkWidth { didSet { save(); applyTool() } }
     private(set) var canUndo = false
     private(set) var canRedo = false
 
@@ -99,24 +165,52 @@ final class InkController {
         // «Выделить» не запоминаем: открыв рисование, сразу рисуют, а не выбирают
         let stored = defaults.string(forKey: Self.toolKey).flatMap(InkTool.init(rawValue:)) ?? .pen
         tool = stored == .select ? .pen : stored
-        color = defaults.string(forKey: Self.colorKey).flatMap(InkColor.init(rawValue:)) ?? .ink
-        width = InkWidth(rawValue: defaults.integer(forKey: Self.widthKey)) ?? .thin
+        penColor = defaults.string(forKey: Self.penColorKey).flatMap(InkColor.init(rawValue:)) ?? .blue
+        markerColor = defaults.string(forKey: Self.markerColorKey).flatMap(InkColor.init(rawValue:)) ?? .yellow
+        penWidth = (defaults.object(forKey: Self.penWidthKey) as? Int).flatMap(InkWidth.init(rawValue:)) ?? .medium
+        markerWidth = (defaults.object(forKey: Self.markerWidthKey) as? Int).flatMap(InkWidth.init(rawValue:)) ?? .medium
+    }
+
+    /// Цвет и толщина выбранного инструмента (у ластика и выделения — как у пера)
+    var color: InkColor {
+        get { tool == .marker ? markerColor : penColor }
+        set { if tool == .marker { markerColor = newValue } else { penColor = newValue } }
+    }
+
+    var width: InkWidth {
+        get { tool == .marker ? markerWidth : penWidth }
+        set { if tool == .marker { markerWidth = newValue } else { penWidth = newValue } }
+    }
+
+    static let hintShownKey = "ink_hint_shown"
+
+    /// Включили рисование: в первый раз — подсказка над панелью
+    func start() {
+        isDrawing = true
+        isShowingHint = !UserDefaults.standard.bool(forKey: Self.hintShownKey)
+    }
+
+    func dismissHint() {
+        isShowingHint = false
+        UserDefaults.standard.set(true, forKey: Self.hintShownKey)
     }
 
     var pkTool: PKTool {
         switch tool {
         case .eraser: PKEraserTool(.vector)
-        case .marker: PKInkingTool(.marker, color: color.uiColor, width: width.points(for: .marker))
+        case .marker: PKInkingTool(.marker, color: markerColor.uiColor(for: .marker), width: markerWidth.points(for: .marker))
         // У «Выделить» лист не рисует — инструмент любой
-        case .pen, .select: PKInkingTool(.pen, color: color.uiColor, width: width.points(for: .pen))
+        case .pen, .select: PKInkingTool(.pen, color: penColor.uiColor(for: .pen), width: penWidth.points(for: .pen))
         }
     }
 
     private func save() {
         let defaults = UserDefaults.standard
         defaults.set(tool.rawValue, forKey: Self.toolKey)
-        defaults.set(color.rawValue, forKey: Self.colorKey)
-        defaults.set(width.rawValue, forKey: Self.widthKey)
+        defaults.set(penColor.rawValue, forKey: Self.penColorKey)
+        defaults.set(markerColor.rawValue, forKey: Self.markerColorKey)
+        defaults.set(penWidth.rawValue, forKey: Self.penWidthKey)
+        defaults.set(markerWidth.rawValue, forKey: Self.markerWidthKey)
     }
 
     private func applyTool() {
@@ -179,6 +273,8 @@ struct InkCanvasView: UIViewRepresentable {
     let key: String
     let isEditing: Bool
     let controller: InkController
+    /// Свайп двумя пальцами: −1 — назад, 1 — вперёд (листание страниц, пока один палец рисует)
+    var onSwipe: ((Int) -> Void)?
     /// Нарисованное — сохранить; зовётся через полсекунды после последнего штриха и при уходе со страницы
     let onCommit: (PKDrawing) -> Void
 
@@ -209,6 +305,7 @@ struct InkCanvasView: UIViewRepresentable {
         let canvas = host.canvas
         coordinator.parent = self
         host.isUserInteractionEnabled = isEditing
+        host.onSwipe = isEditing ? onSwipe : nil
         if !isEditing || coordinator.key != key {
             // Не редактируют (или сменилась страница) — показываем сохранённое
             if coordinator.key != key || canvas.drawing.strokes.count != drawing.strokes.count
@@ -306,10 +403,12 @@ struct InkCanvasView: UIViewRepresentable {
     }
 }
 
-/// Лист PencilKit и над ним слой выделения
-final class InkHostView: UIView {
+/// Лист PencilKit и над ним слой выделения; свайп двумя пальцами листает
+final class InkHostView: UIView, UIGestureRecognizerDelegate {
     let canvas = PKCanvasView()
     let selection = InkSelectionView()
+    var onSwipe: ((Int) -> Void)?
+    private let twoFingers = UIPanGestureRecognizer()
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -317,7 +416,35 @@ final class InkHostView: UIView {
         isOpaque = false
         addSubview(canvas)
         addSubview(selection)
+        twoFingers.minimumNumberOfTouches = 2
+        twoFingers.maximumNumberOfTouches = 2
+        twoFingers.delegate = self
+        twoFingers.addTarget(self, action: #selector(swiped(_:)))
+        addGestureRecognizer(twoFingers)
     }
+
+    @objc private func swiped(_ gesture: UIPanGestureRecognizer) {
+        switch gesture.state {
+        case .began:
+            // Первый палец мог начать линию — второй палец её отменяет
+            canvas.drawingGestureRecognizer.isEnabled = false
+            canvas.drawingGestureRecognizer.isEnabled = true
+        case .ended:
+            let move = gesture.translation(in: self)
+            if abs(move.x) > 60, abs(move.x) > abs(move.y) * 1.5 { onSwipe?(move.x < 0 ? 1 : -1) }
+        default:
+            break
+        }
+    }
+
+    override func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+        guard gestureRecognizer === twoFingers else { return super.gestureRecognizerShouldBegin(gestureRecognizer) }
+        // Есть выделение — два пальца растягивают его, а не листают
+        return onSwipe != nil && !selection.hasSelection
+    }
+
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
+                           shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) не используется") }
 
@@ -351,6 +478,7 @@ final class InkSelectionView: UIView {
 
     /// Номера выделенных штрихов в рисунке листа (порядок штрихов при растягивании не меняется)
     private var selected: Set<Int> = []
+    var hasSelection: Bool { isActive && !selected.isEmpty }
     private var mode: Mode?
     private var lasso: [CGPoint] = []
     /// Рисунок до начала жеста и то, как его сейчас сдвинули или растянули
@@ -668,6 +796,14 @@ enum InkPlacement {
         return drawing
     }
 
+    /// Как штрих выглядит: цвет (для списка заметок) и маркер ли это
+    static func look(of stroke: InkStroke) -> (color: Color, isMarker: Bool) {
+        guard let ink = drawing(stroke)?.strokes.first?.ink else { return (.brandDark, false) }
+        let isMarker = ink.inkType == .marker
+        guard let item = InkColor.nearest(to: ink.color) else { return (.brandDark, isMarker) }
+        return (isMarker ? item.color : item.penSwatch, isMarker)
+    }
+
     /// Штрихи этой страницы (абзацы — номера в главе) — одним рисунком в точках страницы.
     /// `origin` — где на странице начинается текст (поля)
     static func pageDrawing(_ strokes: [InkStroke], layout: ReaderPageLayout, origin: CGPoint, fontSize: CGFloat) -> PKDrawing {
@@ -714,82 +850,194 @@ extension ReaderPageLayout {
     }
 }
 
-// MARK: - Панели инструментов
+// MARK: - Панель инструментов (по холсту)
 
-/// Инструменты в шапке читалки на время рисования: перо, маркер, ластик, толщина, отменить, повторить, «Готово»
-struct InkToolsBar: View {
+/// Цвета панелей рисования по холсту: белая карточка днём, графитовая ночью
+private struct InkPalette {
+    let dark: Bool
+    var panel: Color { dark ? Color(red: 0.145, green: 0.161, blue: 0.153) : .white }
+    var ink: Color { dark ? Color(red: 0.914, green: 0.902, blue: 0.867) : Color(red: 0.122, green: 0.141, blue: 0.129) }
+    var muted: Color { dark ? Color(red: 0.643, green: 0.663, blue: 0.647) : Color(red: 0.373, green: 0.396, blue: 0.376) }
+    var line: Color { ink.opacity(0.14) }
+    var selected: Color { .brandScale2 }
+    var accent: Color { .brandScale4 }
+    var accentMid: Color { .brandScale3 }
+    var shadow: Color { .black.opacity(dark ? 0.55 : 0.16) }
+}
+
+/// Плавающая панель внизу: перо, маркер, ластик, «Выделить», три толщины; ниже — цвета и (на страницах) стрелки ‹ ›.
+/// Полоска сверху сворачивает панель до строки цветов — чтобы не закрывала нижние строки страницы
+struct InkToolPanel: View {
     @Bindable var controller: InkController
-    let textColor: Color
-    /// «Готово» — выйти из рисования; nil — кнопки нет (в рукописной заметке своя «Сохранить»)
-    let onDone: (() -> Void)?
+    /// Листание стрелками; nil — стрелок нет (лист рукописной заметки)
+    var onTurn: ((Int) -> Void)?
+    /// Подсказка первого включения показывает, где листать
+    var highlightsArrows = false
+    @AppStorage("ink_panel_compact") private var isCompact = false
+    @Environment(\.colorScheme) private var colorScheme
+
+    private var palette: InkPalette { InkPalette(dark: colorScheme == .dark) }
 
     var body: some View {
-        HStack(spacing: 2) {
-            ForEach(InkTool.allCases) { tool in
-                toolButton(tool)
-            }
-            widthButton
-            Spacer(minLength: 4)
-            iconButton("arrow.uturn.backward", "Отменить", enabled: controller.canUndo) { controller.undo() }
-            iconButton("arrow.uturn.forward", "Повторить", enabled: controller.canRedo) { controller.redo() }
-            if let onDone {
-                Button {
-                    Haptics.tap()
-                    onDone()
-                } label: {
-                    Text("Готово")
-                        .scaledFont(size: 15, weight: .semibold)
-                        .foregroundStyle(Color.brandOnButton)
-                        .padding(.horizontal, 14)
-                        .frame(height: 34)
-                        .background(Capsule().fill(Color.brandButton))
-                }
-                .buttonStyle(.plain)
-                .padding(.leading, 4)
-            }
+        VStack(spacing: 2) {
+            if onTurn != nil { grabber }
+            if !isCompact || onTurn == nil { toolsRow }
+            colorsRow
         }
-        .padding(.horizontal, 12)
+        .padding(.horizontal, 8)
+        .padding(.top, onTurn != nil ? 2 : 6)
+        .padding(.bottom, 6)
+        .frame(maxWidth: 358)
+        .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(palette.panel)
+            .shadow(color: palette.shadow, radius: 16, y: 8))
+        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(palette.ink.opacity(colorScheme == .dark ? 0.08 : 0), lineWidth: 1))
+        .animation(.easeInOut(duration: 0.2), value: isCompact)
+    }
+
+    private var grabber: some View {
+        Button {
+            Haptics.tap()
+            isCompact.toggle()
+        } label: {
+            Capsule()
+                .fill(palette.ink.opacity(0.3))
+                .frame(width: 36, height: 5)
+                .frame(maxWidth: .infinity, minHeight: 14)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(isCompact ? "Показать инструменты" : "Свернуть панель")
+    }
+
+    private var toolsRow: some View {
+        HStack(spacing: 3) {
+            ForEach(InkTool.allCases) { tool in toolButton(tool) }
+            Rectangle().fill(palette.line).frame(width: 1, height: 26).padding(.horizontal, 5)
+            ForEach(InkWidth.allCases) { width in widthButton(width) }
+        }
+        .frame(height: 46)
     }
 
     private func toolButton(_ tool: InkTool) -> some View {
         let isOn = controller.tool == tool
+        let bar: Color? = switch tool {
+        case .pen: controller.penColor.color
+        case .marker: controller.markerColor.color.opacity(0.73)
+        default: nil
+        }
         return Button {
             Haptics.tap()
             controller.tool = tool
         } label: {
-            Image(systemName: tool.icon)
-                .scaledFont(size: 18, weight: isOn ? .semibold : .regular)
-                .foregroundStyle(isOn ? Color.brandOnSoft : textColor)
-                .frame(width: 36, height: 34)
-                .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(isOn ? Color.brandAccent : Color.clear))
+            VStack(spacing: 3) {
+                Image(systemName: tool.icon)
+                    .font(.system(size: 19, weight: isOn ? .semibold : .regular))
+                    .frame(height: 22)
+                RoundedRectangle(cornerRadius: 2).fill(bar ?? .clear).frame(width: 16, height: 3)
+            }
+            .foregroundStyle(isOn ? palette.accent : palette.ink)
+            .frame(width: 44, height: 44)
+            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(isOn ? palette.selected : .clear))
         }
         .buttonStyle(.plain)
         .accessibilityLabel(tool.name)
         .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 
-    /// Толщина: нажатие — следующая из трёх; кружок показывает её
-    private var widthButton: some View {
-        Button {
+    private func widthButton(_ width: InkWidth) -> some View {
+        let draws = controller.tool.draws
+        let isOn = draws && controller.width == width
+        let tool = controller.tool == .marker ? InkTool.marker : .pen
+        return Button {
             Haptics.tap()
-            controller.width = controller.width.next
+            controller.width = width
         } label: {
-            Circle()
-                .fill(controller.tool.draws ? textColor : textColor.opacity(0.3))
-                .frame(width: [6, 10, 15][controller.width.rawValue], height: [6, 10, 15][controller.width.rawValue])
-                .frame(width: 34, height: 34)
+            RoundedRectangle(cornerRadius: 8)
+                .fill(tool == .marker ? controller.color.color.opacity(0.73) : controller.color.color)
+                .frame(width: 18, height: width.bar(for: tool))
+                .frame(width: 38, height: 44)
+                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(isOn ? palette.selected : .clear))
         }
         .buttonStyle(.plain)
-        .disabled(!controller.tool.draws)
-        .accessibilityLabel(controller.width.name)
+        .disabled(!draws)
+        .opacity(draws ? 1 : 0.3)
+        .accessibilityLabel(width.name)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 
-    private func iconButton(_ icon: String, _ label: String, enabled: Bool, action: @escaping () -> Void) -> some View {
+    private var colorsRow: some View {
+        HStack(spacing: 0) {
+            if let onTurn {
+                arrow("chevron.left", label: "Предыдущая страница") { onTurn(-1) }
+                Spacer(minLength: 0)
+            }
+            HStack(spacing: 2) {
+                ForEach(InkColor.allCases) { item in colorButton(item) }
+            }
+            if let onTurn {
+                Spacer(minLength: 0)
+                arrow("chevron.right", label: "Следующая страница") { onTurn(1) }
+            }
+        }
+        .frame(height: 40)
+    }
+
+    private func colorButton(_ item: InkColor) -> some View {
+        let draws = controller.tool.draws
+        let isOn = draws && controller.color == item
+        return Button {
+            Haptics.tap()
+            controller.color = item
+        } label: {
+            Circle()
+                .fill(item.color)
+                .frame(width: 24, height: 24)
+                .overlay(Circle().stroke(Color.black.opacity(0.1), lineWidth: 1))
+                .overlay(Circle().stroke(isOn ? palette.ink : .clear, lineWidth: 2).padding(-4))
+                .frame(width: 36, height: 40)
+        }
+        .buttonStyle(.plain)
+        .disabled(!draws)
+        .opacity(draws ? 1 : 0.3)
+        .accessibilityLabel(item.name)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+
+    private func arrow(_ icon: String, label: String, action: @escaping () -> Void) -> some View {
+        Button {
+            Haptics.tap()
+            action()
+        } label: {
+            Image(systemName: icon)
+                .font(.system(size: 19, weight: .semibold))
+                .foregroundStyle(palette.ink)
+                .frame(width: 48, height: 40)
+                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(highlightsArrows ? palette.selected : .clear))
+                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(highlightsArrows ? palette.accentMid : .clear, lineWidth: 2))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
+    }
+}
+
+/// «Отменить» и «Повторить»
+struct InkUndoButtons: View {
+    let controller: InkController
+    let color: Color
+
+    var body: some View {
+        HStack(spacing: 2) {
+            button("arrow.uturn.backward", "Отменить", enabled: controller.canUndo) { controller.undo() }
+            button("arrow.uturn.forward", "Повторить", enabled: controller.canRedo) { controller.redo() }
+        }
+    }
+
+    private func button(_ icon: String, _ label: String, enabled: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: icon)
-                .scaledFont(size: 17)
-                .foregroundStyle(textColor.opacity(enabled ? 1 : 0.3))
-                .frame(width: 34, height: 34)
+                .font(.system(size: 19, weight: .medium))
+                .foregroundStyle(color.opacity(enabled ? 1 : 0.32))
+                .frame(width: 44, height: 44)
         }
         .buttonStyle(.plain)
         .disabled(!enabled)
@@ -797,32 +1045,124 @@ struct InkToolsBar: View {
     }
 }
 
-/// Цвета пера в одну строку
-struct InkColorRow: View {
-    @Bindable var controller: InkController
-    let textColor: Color
-    var size: CGFloat = 22
+/// Кнопка «Готово» — заливкой основного цвета
+struct InkDoneButton: View {
+    let action: () -> Void
 
     var body: some View {
-        HStack(spacing: 10) {
-            ForEach(InkColor.allCases) { item in
-                let isOn = controller.color == item && controller.tool.draws
+        Button {
+            Haptics.tap()
+            action()
+        } label: {
+            Text("Готово")
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(Color.brandOnButton)
+                .padding(.horizontal, 18)
+                .frame(height: 36)
+                .background(Capsule().fill(Color.brandButton))
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/// Шапка читалки в режиме рисования: «Рисование · стр. 2 из 14», отменить, повторить, «Готово»
+struct InkDrawingHeader: View {
+    let controller: InkController
+    let textColor: Color
+    let onDone: () -> Void
+
+    var body: some View {
+        HStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text("Рисование")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(textColor)
+                Text(controller.pageText)
+                    .font(.system(size: 12))
+                    .monospacedDigit()
+                    .foregroundStyle(textColor.opacity(0.6))
+            }
+            Spacer(minLength: 8)
+            InkUndoButtons(controller: controller, color: textColor)
+            InkDoneButton(action: onDone)
+                .padding(.leading, 6)
+        }
+        .padding(.leading, 18)
+        .padding(.trailing, 10)
+    }
+}
+
+/// Подсказка при первом включении рисования: картинка «слово обведено в мелком и крупном шрифте», как листать, «Понятно»
+struct InkHintCard: View {
+    let onDismiss: () -> Void
+    @Environment(\.colorScheme) private var colorScheme
+
+    private var palette: InkPalette { InkPalette(dark: colorScheme == .dark) }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 12) {
+                sample(size: 13)
+                VStack(spacing: 1) {
+                    Text("Аа").font(.system(size: 12, weight: .semibold))
+                    Image(systemName: "arrow.right").font(.system(size: 11, weight: .semibold))
+                }
+                .foregroundStyle(palette.muted)
+                sample(size: 19)
+            }
+            .frame(maxWidth: .infinity, minHeight: 70)
+            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.brandBackground))
+            .accessibilityHidden(true)
+            Text("Рисуйте прямо на странице")
+                .font(.system(size: 17, weight: .semibold))
+                .padding(.top, 14)
+            Text("Рисунки держатся за слова: если сменить шрифт, они переедут вместе с текстом.")
+                .font(.system(size: 15))
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 6)
+            HStack(alignment: .top, spacing: 10) {
+                Image(systemName: "hand.point.up.left").font(.system(size: 17))
+                Text("Один палец рисует, поэтому свайп не листает. Листать — кнопками ‹ › на панели или свайпом двумя пальцами.")
+                    .font(.system(size: 14))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .foregroundStyle(palette.muted)
+            .padding(.top, 10)
+            HStack {
+                Spacer()
                 Button {
                     Haptics.tap()
-                    controller.color = item
-                    // Цвет у ластика и выделения ни к чему — нажали цвет, значит, хотят рисовать
-                    if !controller.tool.draws { controller.tool = .pen }
+                    onDismiss()
                 } label: {
-                    Circle()
-                        .fill(item == .ink ? textColor : item.color)
-                        .frame(width: size, height: size)
-                        .padding(2)
-                        .overlay(Circle().stroke(isOn ? textColor : Color.clear, lineWidth: 1.5))
+                    Text("Понятно")
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundStyle(Color.brandOnButton)
+                        .padding(.horizontal, 24)
+                        .frame(height: 44)
+                        .background(Capsule().fill(Color.brandButton))
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(item.name)
-                .accessibilityAddTraits(isOn ? .isSelected : [])
             }
+            .padding(.top, 16)
         }
+        .foregroundStyle(palette.ink)
+        .padding(.horizontal, 18)
+        .padding(.top, 16)
+        .padding(.bottom, 18)
+        .frame(maxWidth: 358)
+        .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(palette.panel)
+            .shadow(color: palette.shadow, radius: 18, y: 10))
+    }
+
+    /// «a chaise and four» с обведённым словом
+    private func sample(size: CGFloat) -> some View {
+        HStack(spacing: size * 0.3) {
+            Text("a")
+            Text("chaise")
+                .overlay(Ellipse().stroke(Color(red: 0.165, green: 0.451, blue: 0.749), lineWidth: size > 15 ? 2 : 1.6).padding(-size * 0.3))
+            Text("and four")
+        }
+        .font(.custom("Georgia", size: size))
+        .foregroundStyle(palette.ink)
     }
 }

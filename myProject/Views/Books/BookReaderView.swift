@@ -105,9 +105,10 @@ struct BookReaderView: View {
     @State private var inkController = InkController()
     /// Открытый лист рукописной заметки
     @State private var sketchDraft: SketchDraft?
-    /// Подсказка при первом рисовании
-    @State private var isShowingInkHint = false
-    @AppStorage("ink_hint_shown") private var inkHintShown = false
+    /// «Скрыть рисунки» из меню: страницы без рисунков и значков рукописных заметок
+    @AppStorage("ink_hidden") private var inkHidden = false
+    /// «Закладки и заметки»: переход к месту или открыть лист — после того, как шторка закрылась
+    @State private var pendingMarksAction: (() -> Void)?
     /// «Меню чтения» — лист снизу; что открывает другой экран, делается после его закрытия
     @State private var isShowingMenu = false
     @State private var pendingMenuAction: (() -> Void)?
@@ -179,7 +180,7 @@ struct BookReaderView: View {
             // Место под шапку — всегда одной высоты: свёрнута она или нет, текст не перекрывается и страница не прыгает
             ZStack {
                 if inkController.isDrawing {
-                    InkToolsBar(controller: inkController, textColor: style.text, onDone: finishDrawing)
+                    InkDrawingHeader(controller: inkController, textColor: style.text, onDone: finishDrawing)
                         .transition(.opacity)
                 } else if isChromeHidden {
                     compactTitle
@@ -233,8 +234,8 @@ struct BookReaderView: View {
                     onPrevious: { go(to: chapterIndex - 1, atEnd: true) },
                     onNext: { go(to: chapterIndex + 1) },
                     bottomInset: bottomOverlayHeight,
-                    ink: chapterInk,
-                    sketches: chapterSketches,
+                    ink: inkHidden ? [] : chapterInk,
+                    sketches: inkHidden ? [] : chapterSketches,
                     isDrawing: inkController.isDrawing,
                     inkController: inkController,
                     onInkChange: replaceInk,
@@ -495,38 +496,31 @@ struct BookReaderView: View {
             BookDictionaryView(book: book)
                 .appThemedColorScheme()
         }
-        .sheet(isPresented: $isShowingBookmarks) {
-            BookBookmarksView(bookmarks: bookmarks, chapters: chapters, chapterStarts: chapterStarts,
-                          onSelect: { open($0.paragraph) }, onDelete: removeBookmark)
+        .sheet(isPresented: $isShowingBookmarks, onDismiss: {
+            // В шторке могли удалить или поправить отметки — читалка берёт их из книги заново
+            bookmarks = book.bookmarks
+            notes = book.notes
+            bookInk = book.ink
+            let action = pendingMarksAction
+            pendingMarksAction = nil
+            action?()
+        }) {
+            BookMarksSheet(book: book, chapters: chapters,
+                           onOpen: { paragraph, location in pendingMarksAction = { open(paragraph, location: location) } },
+                           onOpenSketch: { id in pendingMarksAction = { openSketch(id) } })
                 .appThemedColorScheme()
         }
-        .sheet(item: $sketchDraft) { draft in
-            SketchEditorSheet(quote: draft.quote, initial: draft.drawing,
+        .sheet(item: $sketchDraft, onDismiss: {
+            let action = pendingMarksAction
+            pendingMarksAction = nil
+            action?()
+        }) { draft in
+            SketchEditorSheet(quote: draft.quote, initial: draft.drawing, place: sketchPlace(draft.paragraph),
                               onSave: { saveSketch(draft, drawing: $0) },
-                              onDelete: draft.isSaved ? { deleteSketch(draft.id) } : nil)
+                              onDelete: draft.isSaved ? { deleteSketch(draft.id) } : nil,
+                              onGoTo: draft.isSaved ? { pendingMarksAction = { open(draft.paragraph, location: draft.location) } } : nil)
                 .appThemedColorScheme()
         }
-        // Первое рисование — коротко о том, как рисунки ведут себя при смене шрифта
-        .overlay(alignment: .bottom) {
-            if isShowingInkHint {
-                Text("Рисунки держатся за слова: если сменить шрифт, они переедут вместе с текстом.")
-                    .scaledFont(size: 14)
-                    .foregroundColor(.white)
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 10)
-                    .background(Color.black.opacity(0.8), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    .padding(.horizontal, 20)
-                    .padding(.bottom, 56)
-                    .onTapGesture { isShowingInkHint = false }
-                    .transition(.opacity)
-                    .task {
-                        try? await Task.sleep(for: .seconds(6))
-                        isShowingInkHint = false
-                    }
-            }
-        }
-        .animation(.easeInOut, value: isShowingInkHint)
         // Перешли на прокрутку — рисование только на страницах
         .onChange(of: style.layout == .pages) { _, isPages in if !isPages { finishDrawing() } }
         .sheet(isPresented: Binding(get: { noteDraft != nil }, set: { if !$0 { noteDraft = nil } })) {
@@ -660,6 +654,17 @@ struct BookReaderView: View {
                         isAddingBookmark = true
                     } label: {
                         Label("Добавить закладку", systemImage: "bookmark")
+                    }
+                }
+                Button { isShowingBookmarks = true } label: {
+                    Label("Закладки и заметки", systemImage: "list.bullet.rectangle")
+                }
+                Button(action: newPageSketch) {
+                    Label("Новая рукописная заметка", systemImage: "pencil.and.scribble")
+                }
+                if style.layout == .pages, !bookInk.isEmpty {
+                    Button { inkHidden.toggle() } label: {
+                        Label(inkHidden ? "Показать рисунки" : "Скрыть рисунки", systemImage: inkHidden ? "eye" : "eye.slash")
                     }
                 }
                 if isEnglish, AppMode.tapTranslationEnabled {
@@ -1403,18 +1408,40 @@ struct BookReaderView: View {
 
     private func startDrawing() {
         Haptics.tap()
-        withAnimation(.easeInOut(duration: 0.2)) { inkController.isDrawing = true }
-        if !inkHintShown {
-            inkHintShown = true
-            isShowingInkHint = true
-        }
+        // Рисунки были скрыты — рисовать вслепую неудобно, показываем
+        inkHidden = false
+        withAnimation(.easeInOut(duration: 0.2)) { inkController.start() }
     }
 
     private func finishDrawing() {
         guard inkController.isDrawing else { return }
         inkController.flush()
-        withAnimation(.easeInOut(duration: 0.2)) { inkController.isDrawing = false }
-        isShowingInkHint = false
+        withAnimation(.easeInOut(duration: 0.2)) {
+            inkController.isDrawing = false
+            inkController.isShowingHint = false
+        }
+    }
+
+    /// «Новая рукописная заметка» из меню — к открытой странице: держится за начало абзаца вверху страницы
+    private func newPageSketch() {
+        let paragraph = book.position
+        guard let index = chapterStarts.lastIndex(where: { $0 <= paragraph }), chapters.indices.contains(index) else { return }
+        let local = paragraph - chapterStarts[index]
+        let text = chapters[index].paragraphs.indices.contains(local) ? chapters[index].paragraphs[local] : ""
+        sketchDraft = SketchDraft(paragraph: paragraph, location: 0, quote: Self.opening(of: text))
+    }
+
+    /// Начало абзаца для цитаты: до 140 знаков, по границе слова
+    private static func opening(of text: String) -> String {
+        guard text.count > 140 else { return text }
+        let cut = text.prefix(140)
+        return (cut.lastIndex(of: " ").map { String(cut[..<$0]) } ?? String(cut)) + "…"
+    }
+
+    /// Книга · глава — в листе рукописной заметки
+    private func sketchPlace(_ paragraph: Int) -> String {
+        guard let index = chapterStarts.lastIndex(where: { $0 <= paragraph }), chapters.indices.contains(index) else { return book.title }
+        return "\(DictionaryView.shortName(book.title, limit: 24)) · \(numbering.listTitle(for: index, title: chapters[index].title))"
     }
 
     /// Нарисованное на странице главы `chapter`: штрихи, что держались за её символы, заменяются новыми
@@ -1434,7 +1461,7 @@ struct BookReaderView: View {
         book.ink = ink
     }
 
-    /// «От руки» из панели выделения: абзац — номер в главе
+    /// «Нарисовать» из панели выделения: абзац — номер в главе
     private func newSketch(text: String, paragraph: Int, location: Int) {
         guard chapterStarts.indices.contains(chapterIndex) else { return }
         sketchDraft = SketchDraft(paragraph: chapterStarts[chapterIndex] + paragraph, location: location, quote: text)
@@ -1543,12 +1570,13 @@ struct BookReaderView: View {
         modelContext.saveReporting()
     }
 
-    /// Переход к абзацу книги: другая глава открывается на нём, в открытой — прокрутка или листание к нему
-    private func open(_ paragraph: Int) {
+    /// Переход к абзацу книги: другая глава открывается на нём, в открытой — прокрутка или листание к нему.
+    /// `location` — место в абзаце: длинный абзац на нескольких страницах открывается на нужной
+    private func open(_ paragraph: Int, location: Int = 0) {
         guard let index = chapterStarts.lastIndex(where: { $0 <= paragraph }), chapters.indices.contains(index) else { return }
         speech.stop()
         let local = paragraph - chapterStarts[index]
-        mark.show(paragraph: local, range: NSRange(location: 0, length: 0))
+        mark.show(paragraph: local, range: NSRange(location: location, length: 0))
         book.position = paragraph
         if index != chapterIndex {
             startParagraph = local
@@ -1885,7 +1913,7 @@ private struct ReaderChapterText<Navigation: View>: View, Equatable {
     /// Выделение снято — читалка возвращает нижнюю панель
     var onSelectionEnd: () -> Void = {}
     let onNote: (String, Int, NSRange) -> Void
-    /// «От руки» из панели выделения
+    /// «Нарисовать» из панели выделения
     var onSketch: ((String, Int, NSRange) -> Void)?
     /// Заметки в абзацах главы: абзац → места и цвета маркера
     var noted: [Int: [NoteMark]] = [:]
