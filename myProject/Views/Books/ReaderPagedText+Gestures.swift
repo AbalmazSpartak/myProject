@@ -1,0 +1,207 @@
+import SwiftUI
+import UIKit
+
+extension ReaderPagedText {
+    // MARK: - Нажатия: края листают, слово в середине — перевод, долгое нажатие — перевод где угодно
+
+    func pressGesture(page index: Int, width: CGFloat, textWidth: CGFloat) -> some Gesture {
+        DragGesture(minimumDistance: 0)
+            .onChanged { value in
+                if press == nil {
+                    press = (Date(), value.startLocation, false, false)
+                    if let selection, selection.page == index, let layout = selectionLayout {
+                        // Палец у края выделения — тянем этот край
+                        let point = textPoint(value.startLocation)
+                        let first = layout.rect(of: selection.range.location)
+                        let last = layout.rect(of: NSMaxRange(selection.range) - 1)
+                        if hypot(point.x - first.minX, point.y - first.midY) < 34 { dragMode = .start }
+                        else if hypot(point.x - last.maxX, point.y - last.midY) < 34 { dragMode = .end }
+                    } else {
+                        longPress?.cancel()
+                        longPress = Task {
+                            try? await Task.sleep(for: .milliseconds(450))
+                            guard !Task.isCancelled, let current = press, !current.moved else { return }
+                            press?.long = true
+                            beginSelection(at: current.location, page: index, textWidth: textWidth)
+                        }
+                    }
+                }
+                if hypot(value.translation.width, value.translation.height) > 10 { press?.moved = true }
+                if dragMode != nil {
+                    fingerLocation = value.location
+                    moveSelection(to: value.location)
+                }
+            }
+            .onEnded { value in
+                longPress?.cancel()
+                defer {
+                    press = nil
+                    dragMode = nil
+                    fingerLocation = nil
+                }
+                guard let current = press else { return }
+                if current.long {
+                    // Долгое нажатие без протягивания — слово остаётся выделенным, под ним панель с действиями
+                    return
+                }
+                guard dragMode == nil else { return }
+                if current.moved {
+                    // Без анимации свайп листает сам: системный сдвиг выключен
+                    let dx = value.translation.width
+                    if !animated, selection == nil, abs(dx) > 40, abs(dx) > abs(value.translation.height) {
+                        turn(dx < 0 ? 1 : -1)
+                    }
+                    return
+                }
+                // Нажатие мимо выделения — снять его
+                if selection != nil {
+                    clearSelection()
+                    return
+                }
+                // Значок рукописной заметки на полях — открыть её, а не листать
+                if let sketch = sketchHit(at: value.location, page: index, width: width, textWidth: textWidth) {
+                    onOpenSketch(sketch)
+                    return
+                }
+                let x = value.location.x
+                if x < width * Self.edgeZone {
+                    turn(-1)
+                } else if x > width * (1 - Self.edgeZone) {
+                    turn(1)
+                } else if !translate(at: value.location, page: index, textWidth: textWidth) {
+                    onBackgroundTap()
+                }
+            }
+    }
+
+    private func textPoint(_ location: CGPoint) -> CGPoint {
+        CGPoint(x: location.x - Self.horizontalPadding, y: location.y - Self.topPadding)
+    }
+
+    func layout(page index: Int, textWidth: CGFloat) -> ReaderPageLayout? {
+        guard let segments = pages[safe: index] else { return nil }
+        return ReaderPageLayout(segments: segments, paragraphs: plainParagraphs, font: readerFont.uiFont(size: fontSize),
+                                lineSpacing: lineSpacing, width: textWidth)
+    }
+
+    /// Долгое нажатие на слово — оно выделено, дальше палец тянет выделение
+    private func beginSelection(at location: CGPoint, page index: Int, textWidth: CGFloat) {
+        guard let layout = layout(page: index, textWidth: textWidth),
+              let character = layout.index(at: textPoint(location), exact: true),
+              let word = layout.word(at: character) else { return }
+        Haptics.tap()
+        onSelectionStart()
+        selectionLayout = layout
+        selection = (index, word, word)
+        dragMode = .extend
+        fingerLocation = location
+    }
+
+    /// Протягивание: выделение до слова под пальцем — от слова, с которого начали, или от неподвижного края
+    private func moveSelection(to location: CGPoint) {
+        guard var current = selection, let layout = selectionLayout, let mode = dragMode,
+              let character = layout.index(at: textPoint(location), exact: false) else { return }
+        let word = layout.word(at: character) ?? NSRange(location: character, length: 1)
+        switch mode {
+        case .extend:
+            current.range = NSUnionRange(current.anchor, word)
+        case .start:
+            let end = NSMaxRange(current.range)
+            guard word.location < end else { return }
+            current.range = NSRange(location: word.location, length: end - word.location)
+        case .end:
+            let end = NSMaxRange(word)
+            guard end > current.range.location else { return }
+            current.range = NSRange(location: current.range.location, length: end - current.range.location)
+        }
+        if !NSEqualRanges(current.range, selection?.range ?? NSRange()) { selection = current }
+    }
+
+    func clearSelection() {
+        guard selection != nil else { return }
+        withAnimation(.easeOut(duration: 0.2)) {
+            selection = nil
+            selectionLayout = nil
+        }
+    }
+
+    /// Слово страницы → та же ссылка, что у слов в прокрутке: читалка покажет карточку слова
+    func openWord(_ range: NSRange) {
+        guard let position = selectionLayout?.paragraphPosition(of: range),
+              // ?card=1 — кнопка «Карточка» в панели выделения: карточка открывается и при выключенном «Переводе по нажатию»
+              let url = URL(string: "wlword://w/\(position.paragraph)/\(position.range.location)/\(position.range.length)?card=1") else { return }
+        onTap(url)
+    }
+
+    func turn(_ step: Int) {
+        let target = page + step
+        guard target >= (hasPrevious ? -1 : 0), target <= (hasNext ? pages.count : pages.count - 1) else { return }
+        if animated {
+            withAnimation(.easeInOut(duration: 0.3)) { page = target }
+        } else {
+            page = target
+        }
+    }
+
+    /// Нажатие на слово в середине страницы — карточка слова
+    /// false — под пальцем нет слова
+    @discardableResult
+    private func translate(at location: CGPoint, page index: Int, textWidth: CGFloat) -> Bool {
+        guard let layout = layout(page: index, textWidth: textWidth),
+              let character = layout.index(at: textPoint(location), exact: true),
+              let word = layout.word(at: character),
+              let position = layout.paragraphPosition(of: word),
+              let url = URL(string: "wlword://w/\(position.paragraph)/\(position.range.location)/\(position.range.length)") else { return false }
+        onTap(url)
+        return true
+    }
+
+    /// Страницы — в фоне; запас в полстроки снизу: SwiftUI и TextKit могут разойтись на пиксель-другой
+    func paginate(_ size: CGSize) async {
+        // Открыта панель выделения, а ширина та же — это клавиатура (вписывают перевод) сжала экран по высоте:
+        // страницы не пересчитываем, иначе страница сменится и выделение со своей панелью пропадут
+        if selection != nil, !pages.isEmpty, abs(size.width - paginatedWidth) < 1 { return }
+        let plain = plainParagraphs, font = readerFont, fontSize = fontSize, lineSpacing = lineSpacing
+        let height = size.height - fontSize * 0.6
+        let result = await Task.detached(priority: .userInitiated) {
+            ReaderPaginator.pages(paragraphs: plain, font: font.uiFont(size: fontSize), lineSpacing: lineSpacing,
+                                  size: CGSize(width: size.width, height: height))
+        }.value
+        // Размер уже сменился (поворот экрана) — этот расчёт устарел, его страницы не подставлять
+        guard !result.isEmpty, !Task.isCancelled else { return }
+        // Место чтения — начало открытой страницы: абзац и символ в нём, чтобы после поворота экрана остаться на том же тексте
+        let keepSegment = pages.isEmpty ? nil : pages[safe: page]?.first
+        let keep = keepSegment?.paragraph ?? startParagraph
+        let opening = pages.isEmpty
+        isSettingPage = true
+        paginatedWidth = size.width
+        inkLayouts.layouts.removeAll()
+        pages = result
+        defer { reportPageParagraphs() }
+        // Глава открыта поиском — сразу страница с найденным словом, а не начало абзаца
+        if opening, mark.paragraph == startParagraph, let target = markedPage() {
+            page = target
+        } else {
+            page = result.firstIndex { segments in
+                segments.contains { segment in
+                    guard segment.paragraph == keep else { return false }
+                    guard let keepSegment else { return true }
+                    return keepSegment.range.location >= segment.range.location && keepSegment.range.location < NSMaxRange(segment.range)
+                }
+            } ?? result.firstIndex { $0.contains { $0.paragraph == keep } } ?? 0
+        }
+    }
+
+    func followSpeech() {
+        guard speech.isPlaying || speech.isFollowingRecording, let paragraph = speech.paragraph else { return }
+        let location = speech.word?.location ?? 0
+        guard let target = pages.firstIndex(where: { segments in
+            segments.contains { $0.paragraph == paragraph && location >= $0.range.location && location < NSMaxRange($0.range) }
+        }), target != page else { return }
+        if animated {
+            withAnimation(.easeInOut(duration: 0.3)) { page = target }
+        } else {
+            page = target
+        }
+    }
+}

@@ -1,0 +1,255 @@
+import SwiftUI
+import UIKit
+import PencilKit
+
+/// Кусок абзаца на странице; читаемый вслух — с фоном, произносимое слово — жёлтым
+struct ReaderPageSegment: View {
+    let segment: ReaderPaginator.Segment
+    let text: AttributedString
+    let font: Font
+    let textColor: Color
+    let lineSpacing: CGFloat
+    let hyphenation: Bool
+    let uiFont: UIFont
+    let speech: ReaderSpeech
+    let mark: ReaderMark
+    /// Выделенное долгим нажатием — в символах этого куска
+    let selected: NSRange?
+    /// Места заметок в этом абзаце: подсвечиваются
+    var noted: [NoteMark] = []
+
+    var body: some View {
+        let isReading = speech.paragraph == segment.paragraph
+        let sliced = slice(highlighting: isReading, marked: mark.paragraph == segment.paragraph ? mark.range : nil)
+        Group {
+            if hyphenation {
+                HyphenatedLabel(text: sliced, font: uiFont, color: UIColor(textColor), lineSpacing: lineSpacing)
+            } else {
+                Text(sliced)
+                    .font(font)
+                    .foregroundColor(textColor)
+                    .lineSpacing(lineSpacing)
+            }
+        }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background {
+                if isReading {
+                    RoundedRectangle(cornerRadius: 8)
+                        .fill(textColor.opacity(0.06))
+                        .padding(-6)
+                }
+            }
+    }
+
+    private func slice(highlighting: Bool, marked: NSRange?) -> AttributedString {
+        guard let range = Range(segment.range, in: text) else { return text }
+        var result = AttributedString(text[range])
+        // Нажатия на страницах разбирает сама страница — ссылки у слов не нужны
+        result.link = nil
+        for place in noted {
+            let visible = NSIntersectionRange(place.range, segment.range)
+            guard visible.length > 0 else { continue }
+            let local = NSRange(location: visible.location - segment.range.location, length: visible.length)
+            if let noteRange = Range(local, in: result) {
+                result[noteRange].backgroundColor = place.color
+            }
+        }
+        if let selected, let selectedRange = Range(selected, in: result) {
+            result[selectedRange].backgroundColor = Color.accentColor.opacity(0.28)
+        }
+        // Предложение, перенесённое на другую страницу, — подсвечиваем его часть на этой странице
+        if highlighting, let word = speech.word, let visible = word.intersection(segment.range), visible.length > 0 {
+            let local = NSRange(location: visible.location - segment.range.location, length: visible.length)
+            if let wordRange = Range(local, in: result) {
+                result[wordRange].backgroundColor = Color.yellow.opacity(0.45)
+            }
+        }
+        if !mark.pageQuery.isEmpty {
+            for found in BookSearch.ranges(of: mark.pageQuery, in: String(text.characters)) {
+                let visible = NSIntersectionRange(found, segment.range)
+                guard visible.length > 0 else { continue }
+                let local = NSRange(location: visible.location - segment.range.location, length: visible.length)
+                if let foundRange = Range(local, in: result) { result[foundRange].backgroundColor = ReaderMark.color }
+            }
+        }
+        if let marked {
+            let local = NSRange(location: marked.location - segment.range.location, length: marked.length)
+            if local.location >= 0, NSMaxRange(local) <= segment.range.length, let markRange = Range(local, in: result) {
+                result[markRange].backgroundColor = ReaderMark.color
+            }
+        }
+        return result
+    }
+}
+
+extension Array {
+    subscript(safe index: Int) -> Element? { indices.contains(index) ? self[index] : nil }
+}
+
+/// Раскладки страниц для рисунков: класс, а не словарь в @State — заполняется во время отрисовки
+final class InkLayoutCache {
+    var layouts: [Int: ReaderPageLayout] = [:]
+}
+
+/// Листание страниц системным UIPageViewController: сдвигом или с загибом, как в бумажной книге.
+/// Страницы — SwiftUI-виды; номер страницы общий для свайпа, нажатий у края и чтения вслух
+struct PageCurlView: UIViewControllerRepresentable {
+    @Binding var page: Int
+    let range: ClosedRange<Int>
+    /// true — загиб страницы, false — сдвиг
+    let curl: Bool
+    /// false — без анимации: свайп не тянет страницу, смена мгновенная
+    var animated = true
+    let background: UIColor
+    /// Идёт выделение текста — страница не листается
+    var isLocked = false
+    let content: (Int) -> AnyView
+
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
+
+    func makeUIViewController(context: Context) -> UIPageViewController {
+        let controller = UIPageViewController(transitionStyle: curl ? .pageCurl : .scroll, navigationOrientation: .horizontal)
+        if curl { controller.isDoubleSided = false }
+        controller.dataSource = context.coordinator
+        controller.delegate = context.coordinator
+        controller.view.backgroundColor = background
+        controller.setViewControllers([context.coordinator.host(page)], direction: .forward, animated: false)
+        // Нажатия у края разбирает сама страница — системные отключаем, иначе страница перелистнётся дважды
+        controller.gestureRecognizers.filter { $0 is UITapGestureRecognizer }.forEach { $0.isEnabled = false }
+        return controller
+    }
+
+    func updateUIViewController(_ controller: UIPageViewController, context: Context) {
+        context.coordinator.parent = self
+        controller.view.backgroundColor = background
+        // Выделяют текст — листание стоит: у загиба — его жесты, у сдвига — прокрутка внутри
+        controller.gestureRecognizers.filter { !($0 is UITapGestureRecognizer) }.forEach { $0.isEnabled = !isLocked }
+        controller.view.subviews.compactMap { $0 as? UIScrollView }.forEach { $0.isScrollEnabled = !isLocked }
+        guard let current = controller.viewControllers?.first as? PageHost else { return }
+        if current.index == page {
+            current.rootView = content(page)
+            current.view.backgroundColor = background
+        } else if !context.coordinator.isTurning {
+            controller.setViewControllers([context.coordinator.host(page)],
+                                          direction: page > current.index ? .forward : .reverse, animated: animated)
+        }
+    }
+
+    final class PageHost: UIHostingController<AnyView> {
+        var index = 0
+    }
+
+    final class Coordinator: NSObject, UIPageViewControllerDataSource, UIPageViewControllerDelegate {
+        var parent: PageCurlView
+        /// Палец ведёт страницу — номер меняет сам UIPageViewController
+        var isTurning = false
+
+        init(_ parent: PageCurlView) { self.parent = parent }
+
+        func host(_ index: Int) -> PageHost {
+            let host = PageHost(rootView: parent.content(index))
+            host.index = index
+            host.view.backgroundColor = parent.background
+            return host
+        }
+
+        func pageViewController(_ controller: UIPageViewController, viewControllerBefore viewController: UIViewController) -> UIViewController? {
+            guard !parent.isLocked, parent.animated, let index = (viewController as? PageHost)?.index, parent.range.contains(index - 1) else { return nil }
+            return host(index - 1)
+        }
+
+        func pageViewController(_ controller: UIPageViewController, viewControllerAfter viewController: UIViewController) -> UIViewController? {
+            guard !parent.isLocked, parent.animated, let index = (viewController as? PageHost)?.index, parent.range.contains(index + 1) else { return nil }
+            return host(index + 1)
+        }
+
+        func pageViewController(_ controller: UIPageViewController, willTransitionTo pendingViewControllers: [UIViewController]) {
+            isTurning = true
+        }
+
+        func pageViewController(_ controller: UIPageViewController, didFinishAnimating finished: Bool,
+                                previousViewControllers: [UIViewController], transitionCompleted completed: Bool) {
+            isTurning = false
+            if completed, let index = (controller.viewControllers?.first as? PageHost)?.index {
+                parent.page = index
+            }
+        }
+    }
+}
+
+/// Текст с переносами по слогам: SwiftUI Text их не делает, поэтому — UILabel с той же раскладкой, что при делении на страницы
+private struct HyphenatedLabel: UIViewRepresentable {
+    let text: AttributedString
+    let font: UIFont
+    let color: UIColor
+    let lineSpacing: CGFloat
+
+    func makeUIView(context: Context) -> UILabel {
+        let label = UILabel()
+        label.numberOfLines = 0
+        label.lineBreakMode = .byWordWrapping
+        label.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        label.isUserInteractionEnabled = false
+        return label
+    }
+
+    func updateUIView(_ label: UILabel, context: Context) {
+        let style = NSMutableParagraphStyle()
+        style.lineSpacing = lineSpacing
+        style.hyphenationFactor = 1
+        // Цвета и линии SwiftUI-текста (подсветка слова при озвучке, выделение, правила чтения) при переводе
+        // в NSAttributedString теряются — переносим их по кускам сами
+        let result = NSMutableAttributedString(string: String(text.characters),
+                                               attributes: [.font: font, .paragraphStyle: style, .languageIdentifier: "en",
+                                                            .foregroundColor: color])
+        for run in text.runs {
+            let range = NSRange(run.range, in: text)
+            if let value = run.foregroundColor { result.addAttribute(.foregroundColor, value: UIColor(value), range: range) }
+            if let value = run.backgroundColor { result.addAttribute(.backgroundColor, value: UIColor(value), range: range) }
+            // Линии правил чтения несёт метка PhonicsLine (из Text.LineStyle узор и цвет не прочитать)
+            if let mark = run[PhonicsLineKey.self] {
+                let patterns: [NSUnderlineStyle] = [.single, .single.union(.patternDash), .single.union(.patternDot), .single.union(.patternDashDot)]
+                let key: NSAttributedString.Key = mark.strike ? .strikethroughStyle : .underlineStyle
+                let colorKey: NSAttributedString.Key = mark.strike ? .strikethroughColor : .underlineColor
+                result.addAttribute(key, value: (mark.strike ? NSUnderlineStyle.single : patterns[min(mark.pattern, 3)]).rawValue, range: range)
+                result.addAttribute(colorKey, value: UIColor(Color(hex: mark.color)), range: range)
+            } else if run.underlineStyle != nil {
+                result.addAttribute(.underlineStyle, value: NSUnderlineStyle.single.rawValue, range: range)
+            }
+            // Полужирный (исключения) и курсив (разговорные формы)
+            if let intent = run.inlinePresentationIntent {
+                var traits: UIFontDescriptor.SymbolicTraits = []
+                if intent.contains(.stronglyEmphasized) { traits.insert(.traitBold) }
+                if intent.contains(.emphasized) { traits.insert(.traitItalic) }
+                if let descriptor = font.fontDescriptor.withSymbolicTraits(traits) {
+                    result.addAttribute(.font, value: UIFont(descriptor: descriptor, size: font.pointSize), range: range)
+                }
+            }
+        }
+        label.attributedText = result
+    }
+
+    func sizeThatFits(_ proposal: ProposedViewSize, uiView: UILabel, context: Context) -> CGSize? {
+        let width = proposal.width ?? 320
+        uiView.preferredMaxLayoutWidth = width
+        let size = uiView.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude))
+        return CGSize(width: width, height: ceil(size.height))
+    }
+}
+
+/// «Ручка» выделения в прокрутке: у начала — точка сверху, у конца — снизу
+struct ReaderSelectionHandle: View {
+    let height: CGFloat
+    let dotOnTop: Bool
+
+    var body: some View {
+        VStack(spacing: 0) {
+            if dotOnTop { Circle().frame(width: 10, height: 10) }
+            Rectangle().frame(width: 2, height: height)
+            if !dotOnTop { Circle().frame(width: 10, height: 10) }
+        }
+        .frame(width: 10)
+        .foregroundColor(.accentColor)
+    }
+}
