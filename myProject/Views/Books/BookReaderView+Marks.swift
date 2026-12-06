@@ -1,0 +1,236 @@
+import SwiftUI
+import SwiftData
+import PencilKit
+
+extension BookReaderView {
+    // MARK: - Закладки
+
+    /// Абзацы открытой главы с закладкой (номера в главе)
+    var chapterBookmarks: Set<Int> {
+        guard chapterStarts.indices.contains(chapterIndex), let chapter else { return [] }
+        let start = chapterStarts[chapterIndex]
+        return Set(bookmarks.map { $0.paragraph - start }.filter { chapter.paragraphs.indices.contains($0) })
+    }
+
+    /// Места заметок открытой главы: абзац главы → символы абзаца
+    var chapterNotedRanges: [Int: [NoteMark]] {
+        guard chapterStarts.indices.contains(chapterIndex) else { return [:] }
+        let start = chapterStarts[chapterIndex]
+        var result: [Int: [NoteMark]] = [:]
+        for note in notes {
+            guard let location = note.location, let length = note.length, length > 0 else { continue }
+            result[note.paragraph - start, default: []].append(NoteMark(range: NSRange(location: location, length: length), color: note.highlight))
+        }
+        return result
+    }
+
+    /// Закладка на открытом месте: на открытой странице, в прокрутке — на абзаце вверху экрана
+    var currentBookmark: BookBookmark? {
+        guard chapterStarts.indices.contains(chapterIndex) else { return nil }
+        let start = chapterStarts[chapterIndex]
+        let range = style.layout == .pages ? pageParagraphs.range.map { (start + $0.lowerBound)...(start + $0.upperBound) } : nil
+        return bookmarks.first { range?.contains($0.paragraph) ?? ($0.paragraph == book.position) }
+    }
+
+    // MARK: - Рисунки
+
+    /// Штрихи открытой главы: абзацы — номера в главе
+    var chapterInk: [InkStroke] {
+        guard chapterStarts.indices.contains(chapterIndex), let chapter, !bookInk.strokes.isEmpty else { return [] }
+        let start = chapterStarts[chapterIndex], range = start..<(start + chapter.paragraphs.count)
+        return bookInk.strokes.filter { range.contains($0.paragraph) }.map { stroke in
+            var local = stroke
+            local.paragraph -= start
+            return local
+        }
+    }
+
+    /// Рукописные заметки открытой главы: абзацы — номера в главе
+    var chapterSketches: [BookSketch] {
+        guard chapterStarts.indices.contains(chapterIndex), let chapter, !bookInk.sketches.isEmpty else { return [] }
+        let start = chapterStarts[chapterIndex], range = start..<(start + chapter.paragraphs.count)
+        return bookInk.sketches.filter { range.contains($0.paragraph) }.map { sketch in
+            var local = sketch
+            local.paragraph -= start
+            return local
+        }
+    }
+
+    func startDrawing() {
+        Haptics.tap()
+        // Рисунки были скрыты — рисовать вслепую неудобно, показываем
+        inkHidden = false
+        withAnimation(.easeInOut(duration: 0.2)) { inkController.start() }
+    }
+
+    func finishDrawing() {
+        guard inkController.isDrawing else { return }
+        inkController.flush()
+        withAnimation(.easeInOut(duration: 0.2)) {
+            inkController.isDrawing = false
+            inkController.isShowingHint = false
+        }
+    }
+
+    /// «Новая рукописная заметка» из меню — к открытой странице: держится за начало абзаца вверху страницы
+    func newPageSketch() {
+        let paragraph = book.position
+        guard let index = chapterStarts.lastIndex(where: { $0 <= paragraph }), chapters.indices.contains(index) else { return }
+        let local = paragraph - chapterStarts[index]
+        let text = chapters[index].paragraphs.indices.contains(local) ? chapters[index].paragraphs[local] : ""
+        sketchDraft = SketchDraft(paragraph: paragraph, location: 0, quote: Self.opening(of: text))
+    }
+
+    /// Начало абзаца для цитаты: до 140 знаков, по границе слова
+    private static func opening(of text: String) -> String {
+        guard text.count > 140 else { return text }
+        let cut = text.prefix(140)
+        return (cut.lastIndex(of: " ").map { String(cut[..<$0]) } ?? String(cut)) + "…"
+    }
+
+    /// Книга · глава — в листе рукописной заметки
+    func sketchPlace(_ paragraph: Int) -> String {
+        guard let index = chapterStarts.lastIndex(where: { $0 <= paragraph }), chapters.indices.contains(index) else { return book.title }
+        return "\(DictionaryView.shortName(book.title, limit: 24)) · \(numbering.listTitle(for: index, title: chapters[index].title))"
+    }
+
+    /// Нарисованное на странице главы `chapter`: штрихи, что держались за её символы, заменяются новыми
+    func replaceInk(chapter: Int, segments: [ReaderPaginator.Segment], strokes: [InkStroke]) {
+        guard chapterStarts.indices.contains(chapter) else { return }
+        let start = chapterStarts[chapter]
+        var ink = bookInk
+        ink.strokes.removeAll { stroke in
+            segments.contains { start + $0.paragraph == stroke.paragraph && stroke.location >= $0.range.location && stroke.location < NSMaxRange($0.range) }
+        }
+        ink.strokes += strokes.map { stroke in
+            var placed = stroke
+            placed.paragraph += start
+            return placed
+        }
+        bookInk = ink
+        book.ink = ink
+    }
+
+    /// «Нарисовать» из панели выделения: абзац — номер в главе
+    func newSketch(text: String, paragraph: Int, location: Int) {
+        guard chapterStarts.indices.contains(chapterIndex) else { return }
+        sketchDraft = SketchDraft(paragraph: chapterStarts[chapterIndex] + paragraph, location: location, quote: text)
+    }
+
+    func openSketch(_ id: UUID) {
+        guard let sketch = bookInk.sketches.first(where: { $0.id == id }) else { return }
+        sketchDraft = SketchDraft(id: sketch.id, paragraph: sketch.paragraph, location: sketch.location, quote: sketch.quote,
+                                  drawing: sketch.drawing, isSaved: true)
+    }
+
+    func saveSketch(_ draft: SketchDraft, drawing: PKDrawing) {
+        var ink = bookInk
+        if drawing.strokes.isEmpty {
+            // Лист стёрли целиком — заметки больше нет
+            ink.sketches.removeAll { $0.id == draft.id }
+        } else if let index = ink.sketches.firstIndex(where: { $0.id == draft.id }) {
+            ink.sketches[index].drawing = drawing.dataRepresentation()
+            ink.sketches[index].edited = Date()
+        } else {
+            ink.sketches.append(BookSketch(id: draft.id, paragraph: draft.paragraph, location: draft.location,
+                                           quote: draft.quote, drawing: drawing.dataRepresentation()))
+            Haptics.tap()
+        }
+        bookInk = ink
+        book.ink = ink
+    }
+
+    func deleteSketch(_ id: UUID) {
+        var ink = bookInk
+        ink.sketches.removeAll { $0.id == id }
+        bookInk = ink
+        book.ink = ink
+    }
+
+    func saveNote() {
+        guard let draft = noteDraft else { return }
+        var list = book.notes
+        list.append(BookNote(paragraph: draft.paragraph, text: draft.text,
+                             note: noteText.trimmingCharacters(in: .whitespacesAndNewlines),
+                             location: draft.range.location, length: draft.range.length, color: noteColor.rawValue))
+        book.notes = list
+        notes = book.notes
+        noteDraft = nil
+        Haptics.tap()
+    }
+
+    func addBookmark() {
+        let note = bookmarkNote.trimmingCharacters(in: .whitespacesAndNewlines)
+        bookmarks.append(BookBookmark(paragraph: book.position, note: note))
+        saveBookmarks()
+        Haptics.tap()
+    }
+
+    func removeBookmark(_ bookmark: BookBookmark) {
+        bookmarks.removeAll { $0.id == bookmark.id }
+        saveBookmarks()
+    }
+
+    /// Всё до абзаца вверху открытой страницы — из книги: главы, закладки и место чтения сдвигаются на столько же
+    func trimBeforeCurrentPosition() {
+        let cut = book.position
+        guard cut > 0, alignment == nil else { return }
+        speech.stop()
+        var remaining = cut
+        var kept: [BookChapter] = []
+        for var item in chapters {
+            if remaining >= item.paragraphs.count {
+                remaining -= item.paragraphs.count
+                continue
+            }
+            if remaining > 0 {
+                item.paragraphs.removeFirst(remaining)
+                remaining = 0
+            }
+            kept.append(item)
+        }
+        guard !kept.isEmpty, let data = try? JSONEncoder().encode(kept) else { return }
+        book.chaptersData = data
+        book.paragraphCount = kept.reduce(0) { $0 + $1.paragraphs.count }
+        book.position = 0
+        bookmarks = bookmarks.filter { $0.paragraph >= cut }.map { bookmark in
+            var shifted = bookmark
+            shifted.paragraph -= cut
+            return shifted
+        }
+        book.bookmarks = bookmarks
+        modelContext.saveReporting()
+        chapters = kept
+        numbering = ChapterNumbering(titles: kept.map(\.title))
+        var start = 0
+        chapterStarts = kept.map { chapter in
+            defer { start += chapter.paragraphs.count }
+            return start
+        }
+        chapterIndex = 0
+        startParagraph = 0
+        contentVersion += 1
+        bookNames = nil
+        Haptics.tap()
+    }
+
+    private func saveBookmarks() {
+        book.bookmarks = bookmarks
+        bookmarks = book.bookmarks
+        modelContext.saveReporting()
+    }
+
+    /// Переход к абзацу книги: другая глава открывается на нём, в открытой — прокрутка или листание к нему.
+    /// `location` — место в абзаце: длинный абзац на нескольких страницах открывается на нужной
+    func open(_ paragraph: Int, location: Int = 0) {
+        guard let index = chapterStarts.lastIndex(where: { $0 <= paragraph }), chapters.indices.contains(index) else { return }
+        speech.stop()
+        let local = paragraph - chapterStarts[index]
+        mark.show(paragraph: local, range: NSRange(location: location, length: 0))
+        book.position = paragraph
+        if index != chapterIndex {
+            startParagraph = local
+            chapterIndex = index
+        }
+    }
+}

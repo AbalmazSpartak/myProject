@@ -1,0 +1,464 @@
+import SwiftUI
+import SwiftData
+import PencilKit
+
+extension BookReaderView {
+    // MARK: - Шапка
+
+    /// «2. The Pool of Tears» вместо «CHAPTER II. The Pool of Tears»
+    private var chapterHeadline: String {
+        guard let chapter else { return book.title }
+        return numbering.listTitle(for: chapterIndex, title: chapter.title)
+    }
+
+    /// Шапка: назад, название главы по центру (нажатие — оглавление), чтение вслух, оформление, остальное — в «…».
+    /// Название не зависит от кнопок по краям и стоит там же, где в свёрнутой шапке
+    var header: some View {
+        ZStack {
+            buttonsBar
+            Button { isShowingContents = true } label: {
+                Text(chapterHeadline)
+                    .scaledFont(size: AppDesign.isSketch ? 19 : 16, weight: .semibold, design: AppDesign.isSketch ? .rounded : .default)
+                    .foregroundColor(style.text)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .frame(maxWidth: .infinity)
+            }
+            .padding(.horizontal, 112)
+            .accessibilityHint("Оглавление")
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 8)
+    }
+
+    private var buttonsBar: some View {
+        HStack(spacing: 14) {
+            Button(action: { dismiss() }) {
+                Image(systemName: "chevron.left")
+                    .scaledFont(size: 20, weight: .semibold)
+                    .foregroundColor(style.text)
+                    .frame(width: 30, height: 34, alignment: .leading)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityLabel("Книги")
+            Button(action: toggleListening) {
+                if listeningIsLoading {
+                    // Голос готовит фразу или грузится запись — нажатие ставит на паузу, как обычно
+                    ProgressView()
+                        .tint(style.text)
+                        .frame(width: 26, height: 26)
+                } else {
+                    Image(systemName: listeningIsPlaying ? "pause.circle.fill" : "play.circle.fill")
+                        .scaledFont(size: 24)
+                        .foregroundColor(style.text)
+                }
+            }
+            .accessibilityLabel(listeningIsPlaying ? "Пауза" : "Слушать")
+            Spacer()
+            // Рисование — только на страницах: в прокрутке нет постоянных мест для рисунков
+            if style.layout == .pages {
+                Button(action: startDrawing) {
+                    Image(systemName: "pencil.tip.crop.circle")
+                        .scaledFont(size: 22)
+                        .foregroundColor(style.text)
+                }
+                .accessibilityLabel("Рисовать на странице")
+            }
+            Button { isShowingAppearance = true } label: {
+                Image(systemName: "textformat.size")
+                    .scaledFont(size: 22)
+                    .foregroundColor(style.text)
+            }
+            .accessibilityLabel("Оформление")
+            LXMenu {
+                Button { isShowingPlayer = true } label: {
+                    Label("Плеер", systemImage: "headphones")
+                }
+                Button { isShowingNames = true } label: {
+                    Label("Герои и места", systemImage: "person.2")
+                }
+                if let current = currentBookmark {
+                    Button(role: .destructive) { removeBookmark(current) } label: {
+                        Label("Убрать закладку", systemImage: "bookmark.slash")
+                    }
+                } else {
+                    Button {
+                        bookmarkNote = ""
+                        isAddingBookmark = true
+                    } label: {
+                        Label("Добавить закладку", systemImage: "bookmark")
+                    }
+                }
+                Button { isShowingBookmarks = true } label: {
+                    Label("Закладки и заметки", systemImage: "list.bullet.rectangle")
+                }
+                Button(action: newPageSketch) {
+                    Label("Новая рукописная заметка", systemImage: "pencil.and.scribble")
+                }
+                if style.layout == .pages, !bookInk.isEmpty {
+                    Button { inkHidden.toggle() } label: {
+                        Label(inkHidden ? "Показать рисунки" : "Скрыть рисунки", systemImage: inkHidden ? "eye" : "eye.slash")
+                    }
+                }
+                if isEnglish, AppMode.tapTranslationEnabled {
+                    Button { isShowingDictionary = true } label: {
+                        Label("Словарь из книги", systemImage: "text.book.closed")
+                    }
+                }
+                translationMenu
+                if AppDesign.isSketch {
+                    Section("Скорость чтения вслух") {
+                        LXMenuPicker(title: "Скорость чтения вслух", selection: $speechSpeed, options: ReaderSpeech.speeds) { speed in
+                            Text(speed == 1 ? "Обычная" : "\(speed.formatted(.number.locale(Locale(identifier: "ru_RU"))))×")
+                        }
+                    }
+                } else {
+                    Picker(selection: $speechSpeed) {
+                        ForEach(ReaderSpeech.speeds, id: \.self) { speed in
+                            Text(speed == 1 ? "Обычная" : "\(speed.formatted(.number.locale(Locale(identifier: "ru_RU"))))×").tag(speed)
+                        }
+                    } label: {
+                        Label("Скорость чтения вслух", systemImage: "speedometer")
+                    }
+                    .pickerStyle(.menu)
+                }
+            } label: {
+                Image(systemName: "ellipsis.circle")
+                    .scaledFont(size: 22)
+                    .foregroundColor(style.text)
+            }
+            .accessibilityLabel("Ещё")
+        }
+    }
+
+    @ViewBuilder
+    private var translationMenu: some View {
+        if alignment != nil {
+            if style.layout == .pages {
+                Button { isShowingPageTranslation = true } label: {
+                    Label("Перевод страницы", systemImage: "translate")
+                }
+            } else {
+                Toggle(isOn: $showsParallel) {
+                    Label("Перевод под абзацами", systemImage: "translate")
+                }
+            }
+            Button { isImportingTranslation = true } label: {
+                Label("Заменить перевод…", systemImage: "arrow.triangle.2.circlepath")
+            }
+            Button(role: .destructive) { isConfirmingTranslationRemoval = true } label: {
+                Label("Убрать перевод", systemImage: "trash")
+            }
+        } else {
+            Button { isImportingTranslation = true } label: {
+                Label("Добавить перевод книги…", systemImage: "doc.badge.plus")
+            }
+        }
+    }
+
+    /// Высота места под шапку
+    static let barHeight: CGFloat = 50
+
+    /// Шапка спрятана — тонкая строка с названием главы; нажатие возвращает шапку
+    var compactTitle: some View {
+        Text(chapterHeadline)
+            .scaledFont(size: AppDesign.isSketch ? 14 : 12, weight: .medium, design: AppDesign.isSketch ? .rounded : .default)
+            .foregroundColor(style.text.opacity(0.5))
+            .lineLimit(1)
+            .padding(.horizontal, 40)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .contentShape(Rectangle())
+            .onTapGesture { setChromeHidden(false) }
+            .accessibilityAddTraits(.isButton)
+            .accessibilityHint("Показать меню")
+    }
+
+    func toggleChrome() {
+        setChromeHidden(!isChromeHidden)
+    }
+
+    func setChromeHidden(_ hidden: Bool) {
+        guard hidden != isChromeHidden else { return }
+        withAnimation(.easeInOut(duration: 0.2)) { isChromeHidden = hidden }
+    }
+
+    // MARK: - Текст главы
+
+    var chapterNavigation: some View {
+        HStack {
+            if chapterIndex > 0 {
+                Button { go(to: chapterIndex - 1) } label: {
+                    Label("Назад", systemImage: "chevron.left")
+                }
+                .foregroundColor(style.text)
+            }
+            Spacer()
+            if chapterIndex + 1 < chapters.count {
+                Button { go(to: chapterIndex + 1) } label: {
+                    HStack(spacing: 4) {
+                        Text("Следующая глава")
+                        Image(systemName: "chevron.right")
+                    }
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(Color.brandButton)
+                .foregroundStyle(Color.brandOnButton)
+                .tint(Color.brandTint)
+            } else {
+                Text("Конец книги")
+                    .foregroundColor(style.text.opacity(0.6))
+            }
+        }
+        .scaledFont(size: 16, weight: .semibold)
+    }
+
+    // MARK: - Меню чтения
+
+    var readerMenu: some View {
+        ReaderMenuSheet(
+            bookTitle: book.title,
+            chapterTitles: chapters.indices.map { numbering.listTitle(for: $0, title: chapters[$0].title) },
+            currentChapter: chapterIndex,
+            isNight: isNight,
+            hasBookmark: currentBookmark != nil,
+            onStyleChange: { style = .current() },
+            onSearch: { query in
+                pendingMenuAction = { searchQuery = query; isShowingSearch = true }
+                isShowingMenu = false
+            },
+            onChapter: { index in
+                go(to: index)
+                isShowingMenu = false
+            },
+            onAllChapters: {
+                pendingMenuAction = { isShowingContents = true }
+                isShowingMenu = false
+            },
+            onToggleDayNight: { toggleDayNight() },
+            onBookmark: {
+                if let current = currentBookmark {
+                    removeBookmark(current)
+                } else {
+                    pendingMenuAction = { bookmarkNote = ""; isAddingBookmark = true }
+                }
+                isShowingMenu = false
+            },
+            onBookmarks: {
+                pendingMenuAction = { isShowingBookmarks = true }
+                isShowingMenu = false
+            }
+        )
+        .appThemedColorScheme()
+    }
+
+    // MARK: - Оглавление
+
+    var contents: some View {
+        NavigationStack {
+            Group {
+                if AppDesign.isSketch { sketchContents } else { classicContents }
+            }
+            .navigationTitle("Оглавление")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Готово") { isShowingContents = false }
+                        .fontWeight(.bold)
+                }
+            }
+        }
+        .appThemedColorScheme()
+    }
+
+    private var classicContents: some View {
+        List(chapters.indices, id: \.self) { index in
+            Button {
+                go(to: index)
+                isShowingContents = false
+            } label: {
+                HStack {
+                    Text(numbering.listTitle(for: index, title: chapters[index].title))
+                        .foregroundColor(.brandDark)
+                        .lineLimit(2)
+                    Spacer()
+                    if index == chapterIndex {
+                        Image(systemName: "bookmark.fill")
+                            .foregroundColor(Color.brandTint)
+                    }
+                }
+            }
+            .lxRowPlate()
+        }
+        .brandListBackground()
+    }
+
+    /// «Скетч»: главы одной группой с контуром, текущая — жёлтой плашкой
+    private var sketchContents: some View {
+        ScrollView {
+            LXGroup {
+                ForEach(chapters.indices, id: \.self) { index in
+                    let isCurrent = index == chapterIndex
+                    Button {
+                        go(to: index)
+                        isShowingContents = false
+                    } label: {
+                        HStack(spacing: 10) {
+                            Text(numbering.listTitle(for: index, title: chapters[index].title))
+                                .scaledFont(size: 16, weight: isCurrent ? .bold : .regular, design: .serif)
+                                .foregroundStyle(Color.brandDark)
+                                .multilineTextAlignment(.leading)
+                                .lineLimit(2)
+                            Spacer(minLength: 8)
+                            if isCurrent {
+                                Image(systemName: "bookmark.fill").scaledFont(size: 13).foregroundStyle(Color.brandDark)
+                            }
+                        }
+                        .padding(.horizontal, 16)
+                        .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+                        .background(isCurrent ? NewStyle.yellow.opacity(0.55) : Color.clear)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(.horizontal, 20)
+            .padding(.vertical, 16)
+        }
+        .background(Color.brandBackground.ignoresSafeArea())
+    }
+    // MARK: - Нижняя панель
+
+    /// Прогресс по всей книге и быстрые кнопки: тема, оглавление, поиск, закладки
+    var bottomBar: some View {
+        let total = max(book.paragraphCount, 1)
+        let fraction = barDrag ?? min(Double(book.position) / Double(total), 1)
+        return VStack(spacing: 10) {
+            HStack(spacing: 12) {
+                Slider(value: Binding(get: { fraction }, set: { barDrag = $0 }), in: 0...1) { editing in
+                    if !editing, let value = barDrag {
+                        barDrag = nil
+                        open(min(Int(value * Double(total)), total - 1))
+                    }
+                }
+                .tint(style.text.opacity(0.7))
+                Text("\(Int((fraction * 100).rounded()))%")
+                    .scaledFont(size: 13, weight: .medium)
+                    .monospacedDigit()
+                    .foregroundColor(style.text.opacity(0.7))
+                    .frame(width: 40, alignment: .trailing)
+                // Идёт запись озвучки этой книги — её прогресс на той же строке
+                if recorder.isRecording(book.id), let job = recorder.job {
+                    HStack(spacing: 3) {
+                        Image(systemName: "waveform")
+                        Text("\(Int((job.fraction * 100).rounded()))%")
+                            .monospacedDigit()
+                    }
+                    .scaledFont(size: 12, weight: .semibold)
+                    .foregroundColor(style.text)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 4)
+                    .background(Capsule().fill(style.text.opacity(0.12)))
+                    .accessibilityLabel("Запись озвучки \(Int((job.fraction * 100).rounded())) процентов")
+                }
+            }
+            HStack(spacing: 0) {
+                barButton(isNight ? "sun.max" : "moon", isNight ? "День" : "Ночь") { toggleDayNight() }
+                barButton("magnifyingglass", "Поиск") { isShowingSearch = true }
+                barButton("bookmark", bookmarks.isEmpty ? "Закладки" : "Закладки \(bookmarks.count)") { isShowingBookmarks = true }
+                barButton("list.bullet", "Меню") { isShowingMenu = true }
+            }
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, 12)
+        .padding(.bottom, 8)
+        .frame(maxWidth: .infinity)
+        .background {
+            if AppDesign.isSketch {
+                // «Скетч»: вместо тени — тонкая линия сверху
+                style.background.ignoresSafeArea(edges: .bottom)
+                    .overlay(alignment: .top) { Rectangle().fill(style.text).frame(height: 1.5) }
+            } else {
+                style.background.shadow(color: .black.opacity(0.12), radius: 6, y: -2).ignoresSafeArea(edges: .bottom)
+            }
+        }
+    }
+
+    /// Мини-плеер по холсту: кнопка паузы, полоса прогресса главы с подписью, скорость. Нажатие на полосу — полный плеер
+    var miniPlayer: some View {
+        let count = max(chapter?.paragraphs.count ?? 1, 1)
+        let fraction = isLiveVoice
+            ? (livePlayer.duration > 0 ? min(livePlayer.time / livePlayer.duration, 1) : 0)
+            : min(Double(speech.paragraph ?? 0) / Double(count), 1)
+        return HStack(spacing: 12) {
+            Button(action: toggleListening) {
+                Group {
+                    if listeningIsLoading {
+                        ProgressView().tint(Color.brandOnButton)
+                    } else {
+                        Image(systemName: listeningIsPlaying ? "pause.fill" : "play.fill")
+                            .scaledFont(size: 18)
+                            .foregroundStyle(AppDesign.isSketch ? NewStyle.onYellow : Color.brandOnButton)
+                    }
+                }
+                .frame(width: 44, height: 44)
+                .background(Circle().fill(AppDesign.isSketch ? NewStyle.yellow : Color.brandButton))
+                .overlay { if AppDesign.isSketch { Circle().stroke(NewStyle.outline, style: NewStyle.stroke) } }
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(listeningIsPlaying ? "Пауза" : "Слушать")
+            Button { isShowingPlayer = true } label: {
+                VStack(alignment: .leading, spacing: 5) {
+                    if AppDesign.isSketch {
+                        SketchProgress(value: fraction)
+                    } else {
+                        ProgressView(value: fraction)
+                            .tint(Color.brandButton)
+                    }
+                    Text(isLiveVoice ? "Живой голос · \(livePlayer.currentSection?.title ?? chapterHeadline)" : "Озвучка · \(chapterHeadline)")
+                        .scaledFont(size: 11)
+                        .foregroundStyle(Color.brandMuted)
+                        .lineLimit(1)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint("Открыть плеер")
+            Text(miniSpeed == 1 ? "1×" : "\(miniSpeed.formatted(.number.locale(Locale(identifier: "ru_RU"))))×")
+                .scaledFont(size: 13, weight: .semibold)
+                .foregroundStyle(Color.brandOnSoft)
+        }
+        .padding(.horizontal, 20)
+        .padding(.vertical, 8)
+        .background(Color.brandFill)
+        .overlay(alignment: .top) { LXDivider() }
+    }
+
+    private func barButton(_ icon: String, _ title: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VStack(spacing: 4) {
+                Image(systemName: icon)
+                    .scaledFont(size: 20)
+                Text(title)
+                    .scaledFont(size: 12)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            }
+            .foregroundColor(style.text.opacity(0.85))
+            .frame(maxWidth: .infinity)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    var isNight: Bool { (style.colorScheme ?? systemScheme) == .dark }
+
+    /// День и ночь перестраивают главу только при включённой подсветке правил: цвета подсветки зависят от темы, а сам текст — нет
+    var themeSwitchID: String { style.phonics == nil && !style.showsStatus ? "" : String(isNight) }
+
+    /// «Ночь» ↔ «День»: тёмная тема — «Ночь», светлая — «Бумага»; прочие настройки оформления остаются
+    private func toggleDayNight() {
+        let next: ReaderTheme = isNight ? .paper : .night
+        UserDefaults.standard.set(next.rawValue, forKey: ReaderSettings.themeKey)
+        style = .current()
+    }
+}
