@@ -37,7 +37,15 @@ class Word {
     var tags: String = ""           // доп. теги из мастер-базы через запятую (Oxford …)
     var isCustom: Bool = false      // добавлено пользователем — пересев базы не трогает
     var lists: [WordList] = []      // свои словари пользователя, в которых состоит слово
-    
+
+    // MARK: - Пример из книги
+    /// Кусок текста книги, где слово встретилось, со словом в <b>…</b> (BookExample). Отдельно от example:
+    /// тот у слов из базы приходит из words.csv и обновляется пересевом — пример из книги бы затёрся.
+    /// Слово добавили снова из другого места — пример заменяется более новым
+    var bookExample: String = ""
+    /// Название книги, откуда пример
+    var bookExampleSource: String = ""
+
     // MARK: - FSRS параметры
     var state: FSRSState = FSRSState.new
     var difficulty: Double = 0.0
@@ -89,13 +97,37 @@ extension Word {
         return bare.isEmpty ? "" : "/\(bare)/"
     }
 
+    /// Пример для тренировок и карточек: из книги, если есть, иначе словарный
+    var shownExample: String {
+        bookExample.isEmpty ? example : bookExample
+    }
+
+    /// Пример на карточке взят из книги (подпись «из книги „…“»)
+    var showsBookExample: Bool { !bookExample.isEmpty }
+
+    /// Запомнить, где слово встретилось в книге; пустой пример ничего не меняет
+    func setBookExample(_ text: String, source: String) {
+        guard text.contains("<b>") else { return }
+        bookExample = text
+        bookExampleSource = source
+    }
+
+    /// Пример поправили уже после добавления (расширили в окне перевода): книжный — новый;
+    /// у своего слова из книги словарный пример был тем же куском — обновляется и он
+    func replaceBookExample(_ text: String, source: String) {
+        guard text.contains("<b>") else { return }
+        if isCustom, example == bookExample { example = text }
+        setBookExample(text, source: source)
+    }
+
     /// Пример без разметки — для озвучки
     var plainExample: String {
-        example.replacingOccurrences(of: "<b>", with: "").replacingOccurrences(of: "</b>", with: "")
+        shownExample.replacingOccurrences(of: "<b>", with: "").replacingOccurrences(of: "</b>", with: "")
     }
 
     /// Пример, разрезанный по первому выделенному слову: "I eat an <b>apple</b>." → ("I eat an ", "apple", ".")
     var clozeParts: (before: String, answer: String, after: String)? {
+        let example = shownExample
         guard let open = example.range(of: "<b>"),
               let close = example.range(of: "</b>", range: open.upperBound..<example.endIndex) else {
             return nil
@@ -108,7 +140,7 @@ extension Word {
 
     /// Пример с целевым словом, выделенным жирным (в базе — <b>слово</b>)
     var attributedExample: AttributedString {
-        Word.attributedExample(example)
+        Word.attributedExample(shownExample)
     }
 
     static func attributedExample(_ example: String) -> AttributedString {

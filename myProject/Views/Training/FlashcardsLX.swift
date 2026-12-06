@@ -73,14 +73,14 @@ struct FlashcardExample: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Divider().overlay(Color.brandBorder)
-            Text(WordDetailView.highlighted(word.example))
+            Text(WordDetailView.highlighted(word.shownExample))
                 .scaledFont(size: 18, design: .serif)
                 .italic()
                 .foregroundStyle(Color.brandDark)
                 .lineSpacing(3)
                 .padding(.top, 8)
-            if let source = word.lists.first {
-                Label(DictionaryView.shortName(source.name, limit: 40), systemImage: "book.closed")
+            if let source = WordDetailView.exampleSource(of: word) {
+                Label(DictionaryView.shortName(source, limit: 40), systemImage: "book.closed")
                     .scaledFont(size: 13)
                     .foregroundStyle(Color.brandMuted)
             }

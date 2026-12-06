@@ -630,6 +630,129 @@ do {
                 "глава с ‘…’ — одинарные кавычки, даже если внутри бывают “…”")
 }
 
+// MARK: - Пример из книги: разумный кусок текста вокруг слова (6–25 слов)
+
+do {
+    func example(_ paragraph: String, _ word: String, occurrence: Int = 0) -> String {
+        var from = paragraph.startIndex
+        var found: Range<String.Index>?
+        for _ in 0...occurrence {
+            found = paragraph.range(of: word, range: from..<paragraph.endIndex)
+            if let found { from = found.upperBound }
+        }
+        guard let found else { return "слово не найдено" }
+        return BookExample.make(paragraph: paragraph, word: found)
+    }
+    func words(_ text: String) -> Int {
+        BookExample.wordCount(Substring(text.replacingOccurrences(of: "<b>", with: "").replacingOccurrences(of: "</b>", with: "")))
+    }
+
+    // Обычное предложение — целиком, только оно
+    let normal = "The night was cold. She opened the old wooden door and stepped into the garden. Nobody saw her."
+    expectEqual(example(normal, "wooden"), "She opened the old <b>wooden</b> door and stepped into the garden.",
+                "пример: обычное предложение берётся целиком, без соседних")
+
+    // Короткое — с предыдущим предложением
+    let short = "“Will you come with me tonight?” He nodded. Then they left."
+    expectEqual(example(short, "nodded"), "“Will you come with me tonight?” He <b>nodded</b>.",
+                "пример: короткое предложение дополняется предыдущим")
+    // Короткое в начале абзаца — со следующим
+    let shortFirst = "He nodded. She smiled and walked slowly towards the station."
+    expectEqual(example(shortFirst, "nodded"), "He <b>nodded</b>. She smiled and walked slowly towards the station.",
+                "пример: короткое первое предложение дополняется следующим")
+
+    // Длинное — по запятым и тире вокруг слова, с «…»
+    let long = "It was on the dark side of twilight when we got to Bistritz, which is a very interesting old place, being practically on the frontier — for the Borgo Pass leads from it into Bukovina — it has had a very stormy existence, and it certainly shows marks of it."
+    let cut = example(long, "frontier")
+    expect(cut.contains("<b>frontier</b>"), "пример: в обрезанном длинном предложении есть слово")
+    expect(words(cut) <= BookExample.maxWords && words(cut) >= BookExample.minWords, "пример: длинное обрезано до 6–25 слов (\(words(cut)))")
+    expect(cut.hasPrefix("…") && cut.hasSuffix("…"), "пример: обрезка с двух сторон отмечена «…»: \(cut)")
+    expect(!cut.hasPrefix("…,") && !cut.contains("— …") && !cut.hasSuffix(",…") && !cut.hasSuffix("—…"),
+           "пример: у края обрезки нет запятых и тире: \(cut)")
+    expect(cut.contains("practically on the <b>frontier</b>"), "пример: соседние слова части со словом сохранены")
+
+    // Слово в конце длинного предложения: обрезанный кусок — около 15 слов, а не до 25 (весь текст слева)
+    let preface = "In the first place, the book (it may be barely necessary to remind the reader) was in its first shape written very early, somewhere about 1796, when Miss Austen was barely twenty-one; though it was revised and finished at Chawton some fifteen years later, and was not published till 1813, only four years before her death. I do not know whether it matters."
+    expectEqual(example(preface, "only"), "…and was not published till 1813, <b>only</b> four years before her death.",
+                "пример: обрезанный кусок добирается соседними частями только до ~15 слов")
+    // Часть со словом совсем короткая, а соседняя длинная — короткую всё же дополняем (до 25)
+    let tiny = "Long ago in a small village far away from the sea and the mountains there lived a poor old fisherman with his wife, the cat, and a little dog."
+    let t = example(tiny, "cat")
+    expect(words(t) >= BookExample.minWords && words(t) <= BookExample.maxWords, "пример: короткая часть дополнена до 6–25 слов (\(words(t))): \(t)")
+
+    // Длинное без запятых — по fallbackSide слов с каждой стороны
+    let noCommas = (1...40).map { "w\($0)" }.joined(separator: " ") + " target " + (41...80).map { "w\($0)" }.joined(separator: " ") + "."
+    let window = example(noCommas, "target")
+    expectEqual(words(window), 2 * BookExample.fallbackSide + 1, "пример: без запятых — по \(BookExample.fallbackSide) слов с каждой стороны")
+    expect(window.hasPrefix("…w34 ") && window.hasSuffix("w47…"), "пример: окно вокруг слова: \(window)")
+
+    // Чистка: мягкие переносы и переводы строк
+    let soft = "She was ex\u{00AD}tremely tired after the long\njourney home that night."
+    expectEqual(example(soft, "tired"), "She was extremely <b>tired</b> after the long journey home that night.",
+                "пример: мягкие переносы и переводы строк убраны")
+
+    // Кавычка без пары после обрезки — убирается
+    let quoted = "“I have travelled a great deal, through many strange and distant countries, across deserts and mountains, and I have never once seen anything so beautiful as this quiet valley,” he said."
+    let q = example(quoted, "valley")
+    expect(!q.contains("“") || q.contains("”"), "пример: открывающая кавычка без пары убрана: \(q)")
+    expect(q.contains("<b>valley</b>"), "пример: слово на месте после чистки кавычек")
+
+    // Реплика с тире в начале
+    expectEqual(example("— Yes, I remember that old house very well, he answered.", "remember"),
+                "Yes, I <b>remember</b> that old house very well, he answered.", "пример: тире реплики в начале убрано")
+
+    // Второе вхождение слова — выделяется именно оно
+    let twice = "The dog saw another dog near the river and barked loudly at it."
+    expectEqual(example(twice, "dog", occurrence: 1), "The dog saw another <b>dog</b> near the river and barked loudly at it.",
+                "пример: выделено именно нажатое вхождение слова")
+
+    // Сокращения «Mr.» и инициалы не делят предложение
+    let austen = "“My dear Mr. Bennet,” said his lady to him one day, “have you heard that Netherfield Park is let at last?” Mr. Bennet replied that he had not."
+    expectEqual(example(austen, "Netherfield"),
+                "“My dear Mr. Bennet,” said his lady to him one day, “have you heard that <b>Netherfield</b> Park is let at last?”",
+                "пример: «Mr.» — не конец предложения")
+    expectEqual(example(austen, "replied"), "Mr. Bennet <b>replied</b> that he had not.", "пример: предложение после «?» начинается с «Mr.»")
+    expectEqual(example("The book was written by J. R. R. Tolkien in England many years ago.", "England"),
+                "The book was written by J. R. R. Tolkien in <b>England</b> many years ago.", "пример: инициалы не делят предложение")
+
+    // Фраза из нескольких слов
+    expectEqual(example(normal, "stepped into"), "She opened the old wooden door and <b>stepped into</b> the garden.",
+                "пример: фраза выделяется целиком")
+
+    // Читатель расширяет пример перед добавлением
+    func draft(_ paragraph: String, _ word: String) -> BookExample.Draft? {
+        paragraph.range(of: word).flatMap { BookExample.Draft(paragraph: paragraph, word: $0) }
+    }
+    if var d = draft(preface, "only") {
+        expectEqual(d.text, example(preface, "only"), "расширение: начальный вариант — как у автоматического примера")
+        expect(!d.isChanged, "расширение: сначала ничего не изменено")
+        d.extend(.start)
+        expectEqual(d.text, "…though it was revised and finished at Chawton some fifteen years later, and was not published till 1813, <b>only</b> four years before her death.",
+                    "расширение: «ещё в начале» — до предыдущей запятой или точки с запятой")
+        expect(d.isChanged, "расширение: изменение замечено")
+        d.extend(.end)
+        expect(d.text.hasSuffix("before her death. I do not know whether it matters."),
+               "расширение: «ещё в конце» за концом предложения — следующее предложение, без «…»: \(d.text)")
+        expect(!d.canExtend(.end), "расширение: в конце абзаца дальше некуда")
+        while d.canExtend(.start) { d.extend(.start) }
+        expect(d.text.hasPrefix("In the first place, the book (it may be"), "расширение: до начала абзаца, без «…»: \(d.text.prefix(50))")
+        d.reset()
+        expectEqual(d.text, example(preface, "only"), "расширение: «Как было» возвращает автоматический вариант")
+    } else {
+        expect(false, "расширение: черновик примера не создан")
+    }
+    if var d = draft(normal, "wooden") {
+        d.extend(.start)
+        expectEqual(d.text, "The night was cold. She opened the old <b>wooden</b> door and stepped into the garden.",
+                    "расширение: у целого предложения «ещё в начале» — предыдущее предложение")
+        d.extend(.end)
+        expect(d.text.hasSuffix("the garden. Nobody saw her."), "расширение: и следующее предложение: \(d.text)")
+    }
+    if let d = draft("He opened the old wooden door and stepped into the garden.", "wooden") {
+        expect(!d.canExtend(.start) && !d.canExtend(.end), "расширение: абзац из одного предложения — расширять некуда")
+    }
+}
+
 // MARK: - Итог
 
 if failures.isEmpty {

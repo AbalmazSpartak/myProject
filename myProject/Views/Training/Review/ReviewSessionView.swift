@@ -117,7 +117,7 @@ struct ReviewSessionView: View {
                                         .scaledFont(size: 15)
                                         .foregroundStyle(Color.brandMuted)
                                 }
-                                if !word.example.isEmpty {
+                                if !word.shownExample.isEmpty {
                                     FlashcardExample(word: word)
                                 }
                             }

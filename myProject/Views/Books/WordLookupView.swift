@@ -44,6 +44,10 @@ struct WordLookupView: View {
     /// То же место в переводе книги; подсветка уточняется, когда известен перевод слова (из базы или переводчика)
     @State private var passage: BookPassage?
     @State private var lesson: CommunityTopic?
+    /// Пример, расширенный читателем; пока не трогали — как выбрала читалка (tapped.example)
+    @State private var editedExample: BookExample.Draft?
+    /// Слово, добавленное из этого окна: расширенный после добавления пример сразу сохраняется в него
+    @State private var addedWord: Word?
 
     private var bookList: WordList? {
         let name = bookTitle.trimmingCharacters(in: .whitespaces)
@@ -373,9 +377,14 @@ struct WordLookupView: View {
 
     private var sentenceBlock: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(Word.attributedExample(exampleWithBold))
-                .scaledFont(size: 16, design: .serif)
-                .foregroundColor(.brandDark)
+            // Слово уже было в словаре книги до этого окна — пример не меняем, показываем предложение целиком
+            if let draft, !isAdded || addedWord != nil {
+                exampleEditor(draft)
+            } else {
+                Text(Word.attributedExample(exampleWithBold))
+                    .scaledFont(size: 16, design: .serif)
+                    .foregroundColor(.brandDark)
+            }
             // Предложение — в Google Переводчик: переводчик iOS переводит литературный текст почти дословно
             Button {
                 if let url = ReaderSelectionPanel.googleTranslateURL(tapped.sentence) { openURL(url) }
@@ -418,10 +427,58 @@ struct WordLookupView: View {
         return word.state == .review
     }
 
-    /// Предложение с выделенным словом — пример для карточки
+    /// Предложение с выделенным словом — целиком, для понимания здесь, в окне перевода
     private var exampleWithBold: String {
         String(tapped.sentence[..<tapped.range.lowerBound]) + "<b>" + tapped.word + "</b>"
             + String(tapped.sentence[tapped.range.upperBound...])
+    }
+
+    private var draft: BookExample.Draft? { editedExample ?? tapped.example }
+
+    /// Пример для карточки — разумный кусок вокруг слова (BookExample, посчитан читалкой при нажатии) или расширенный читателем
+    private var cardExample: String {
+        draft.map(\.text).flatMap { $0.isEmpty ? nil : $0 } ?? exampleWithBold
+    }
+
+    /// «Пример на карточку»: кусок книги и кнопки «ещё в начале / в конце» — до запятой, тире или соседнего предложения абзаца
+    private func exampleEditor(_ draft: BookExample.Draft) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            LXSectionLabel(text: "Пример на карточку")
+            Text(Word.attributedExample(cardExample))
+                .scaledFont(size: 16, design: .serif)
+                .foregroundColor(.brandDark)
+            HStack(spacing: 18) {
+                if draft.canExtend(.start) {
+                    Button { changeExample { $0.extend(.start) } } label: {
+                        Label("Ещё в начале", systemImage: "arrow.left")
+                    }
+                }
+                if draft.canExtend(.end) {
+                    Button { changeExample { $0.extend(.end) } } label: {
+                        Label("Ещё в конце", systemImage: "arrow.right")
+                    }
+                }
+            }
+            .scaledFont(size: 14, weight: .semibold)
+            if draft.isChanged {
+                Button { changeExample { $0.reset() } } label: {
+                    Label("Как было", systemImage: "arrow.uturn.backward")
+                        .scaledFont(size: 14)
+                }
+            }
+        }
+    }
+
+    private func changeExample(_ change: (inout BookExample.Draft) -> Void) {
+        guard var changed = draft else { return }
+        change(&changed)
+        editedExample = changed
+        Haptics.tap()
+        // Слово уже добавлено отсюда — новый пример сразу на его карточке
+        if let addedWord {
+            addedWord.replaceBookExample(cardExample, source: bookTitle)
+            modelContext.saveReporting()
+        }
     }
 
     // MARK: - Перевод
@@ -511,17 +568,22 @@ struct WordLookupView: View {
 
     // MARK: - В словарь
 
-    /// Слово из базы — ссылкой со своим прогрессом; новое — своим словом с примером из книги
+    /// Слово из базы — ссылкой со своим прогрессом; новое — своим словом. У обоих — пример из книги
+    /// (у слова из базы словарный пример остаётся, на карточке показывается книжный)
     private func add(known: Bool = false) {
         let list = WordList.named(bookTitle, context: modelContext)
         if let baseWord {
             if !baseWord.lists.contains(where: { $0.id == list.id }) { baseWord.lists.append(list) }
+            baseWord.setBookExample(cardExample, source: bookTitle)
+            addedWord = baseWord
             if known { FSRSCalculator().calculateNextReview(word: baseWord, rating: .easy) }
         } else {
             let word = Word(english: lemma, russian: translation.trimmingCharacters(in: .whitespaces),
-                            example: exampleWithBold, cefrLevel: CEFRLevel.c1.rawValue,
+                            example: cardExample, cefrLevel: CEFRLevel.c1.rawValue,
                             partOfSpeech: partOfSpeech, isCustom: true)
             modelContext.insert(word)
+            word.setBookExample(cardExample, source: bookTitle)
+            addedWord = word
             word.lists.append(list)
             if known { FSRSCalculator().calculateNextReview(word: word, rating: .easy) }
         }

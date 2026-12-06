@@ -29,7 +29,8 @@ struct ClozeView: View {
     /// Слова из выбранных словарей, у которых в примере отмечено целевое слово.
     /// Запросом к базе — все слова не читаем (10 000+ — ~2 с на iPhone 12)
     private func clozeWords(limit: Int?) -> [Word] {
-        let marked = #Predicate<Word> { $0.example.contains("<b>") }
+        // Пример из книги тоже подходит: «вставь слово» в предложение, которое сам читал
+        let marked = #Predicate<Word> { $0.example.contains("<b>") || $0.bookExample.contains("<b>") }
         return StudyWords.random(StudyWords.all(StudyWords.scope(studyScope), marked), limit: limit, in: modelContext)
             .filter { $0.clozeParts != nil }
     }

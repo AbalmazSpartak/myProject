@@ -43,6 +43,9 @@ nonisolated struct BackupFile: Codable, Sendable {
         var reps: Int
         var lapses: Int
         var lastReview: Date?
+        /// Пример из книги и его книга; в старых копиях их нет — читаются как nil
+        var bookExample: String?
+        var bookExampleSource: String?
 
         var key: String { [english, partOfSpeech, russian].joined(separator: "|") }
     }
@@ -226,7 +229,9 @@ enum Backup {
             transcription: word.transcription, example: word.example, cefrLevel: word.cefrLevel, tags: word.tags,
             categoryName: word.category?.name, isCustom: word.isCustom, isMistake: word.isMistake,
             isImageHidden: word.isImageHidden, state: word.state.rawValue, difficulty: word.difficulty,
-            stability: word.stability, dueDate: word.dueDate, reps: word.reps, lapses: word.lapses, lastReview: word.lastReview)
+            stability: word.stability, dueDate: word.dueDate, reps: word.reps, lapses: word.lapses, lastReview: word.lastReview,
+            bookExample: word.bookExample.isEmpty ? nil : word.bookExample,
+            bookExampleSource: word.bookExampleSource.isEmpty ? nil : word.bookExampleSource)
     }
 
     private static func plist(from defaults: UserDefaults, keys: [String]) -> Data {
@@ -330,6 +335,10 @@ enum Backup {
             word.reps = record.reps
             word.lapses = record.lapses
             word.lastReview = record.lastReview
+            if let example = record.bookExample {
+                word.bookExample = example
+                word.bookExampleSource = record.bookExampleSource ?? ""
+            }
         }
 
         // 4. Словари — с теми же id: на них ссылается выбор словарей для изучения

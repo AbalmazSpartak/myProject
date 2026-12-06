@@ -20,6 +20,8 @@ struct ReaderSelectionPanel: View {
     let passageLookup: () -> BookPassage?
     /// Предложение со словом и место слова в нём: по предложению выбирается значение слова
     var sentenceLookup: () -> (sentence: String, range: Range<String.Index>)? = { nil }
+    /// Пример для карточки: кусок абзаца вокруг выделенного (BookExample); после «В словарь» его можно расширить
+    var exampleLookup: () -> BookExample.Draft? = { nil }
     /// У одного слова — «Карточка»: полная карточка слова, как при нажатии
     var onOpenCard: (() -> Void)?
     /// «Заметка» к выделенному месту: читалка спрашивает описание и сохраняет
@@ -48,6 +50,9 @@ struct ReaderSelectionPanel: View {
     @State private var isEnteringTranslation = false
     @State private var manualTranslation = ""
     @FocusState private var isTranslationFocused: Bool
+    /// Добавленное слово или фраза и пример на его карточке — пример можно дотянуть сразу после добавления
+    @State private var addedWord: Word?
+    @State private var addedExample: BookExample.Draft?
 
     private var isSingleWord: Bool {
         text.trimmingCharacters(in: .whitespacesAndNewlines).split(whereSeparator: \.isWhitespace).count == 1
@@ -173,6 +178,10 @@ struct ReaderSelectionPanel: View {
             }
 
             actionsView
+
+            if isAdded, addedWord != nil, let addedExample {
+                addedExampleView(addedExample)
+            }
         }
         .padding(14)
         .background(Color.cardBackground)
@@ -221,7 +230,52 @@ struct ReaderSelectionPanel: View {
             copied = false
             isEnteringTranslation = false
             manualTranslation = ""
+            addedWord = nil
+            addedExample = nil
         }
+    }
+
+    /// После «В словарь»: пример на карточке и кнопки «ещё в начале / в конце» — до запятой, тире или соседнего предложения абзаца
+    private func addedExampleView(_ draft: BookExample.Draft) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Пример на карточке")
+                .scaledFont(size: 12, weight: .semibold)
+                .foregroundColor(Color.brandMuted)
+            Text(Word.attributedExample(draft.text))
+                .scaledFont(size: 15, design: .serif)
+                .foregroundColor(.brandDark)
+                .lineLimit(8)
+            HStack(spacing: 16) {
+                if draft.canExtend(.start) {
+                    Button { changeExample { $0.extend(.start) } } label: {
+                        Label("Ещё в начале", systemImage: "arrow.left")
+                    }
+                }
+                if draft.canExtend(.end) {
+                    Button { changeExample { $0.extend(.end) } } label: {
+                        Label("Ещё в конце", systemImage: "arrow.right")
+                    }
+                }
+            }
+            .scaledFont(size: 13, weight: .semibold)
+            if draft.isChanged {
+                Button { changeExample { $0.reset() } } label: {
+                    Label("Как было", systemImage: "arrow.uturn.backward")
+                        .scaledFont(size: 13)
+                }
+            }
+        }
+        .tint(Color.brandTint)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func changeExample(_ change: (inout BookExample.Draft) -> Void) {
+        guard var changed = addedExample, let addedWord else { return }
+        change(&changed)
+        addedExample = changed
+        Haptics.tap()
+        addedWord.replaceBookExample(changed.text, source: bookTitle)
+        modelContext.saveReporting()
     }
 
     /// Выделенное слово — в словаре приложения (по словарной форме: ran → run); у нескольких значений — первое
@@ -385,19 +439,26 @@ struct ReaderSelectionPanel: View {
         guard let translation = dictionaryTranslation else { return }
         let list = WordList.named(bookTitle, context: modelContext)
         // Слово из словаря приложения — ссылкой со своим прогрессом, а не копией
+        let draft = exampleLookup()
+        let example = draft.map(\.text).flatMap { $0.isEmpty ? nil : $0 }
+        addedExample = example == nil ? nil : draft
         if isSingleWord, let baseWord, translation == baseWord.russian {
             if !baseWord.lists.contains(where: { $0.id == list.id }) { baseWord.lists.append(list) }
+            if let example { baseWord.setBookExample(example, source: bookTitle) }
             modelContext.saveReporting()
+            addedWord = baseWord
             isAdded = true
             UINotificationFeedbackGenerator().notificationOccurred(.success)
             return
         }
         let phrase = text.trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters))
         let word = Word(english: phrase, russian: translation.trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters)),
-                        example: "<b>\(phrase)</b>", cefrLevel: CEFRLevel.c1.rawValue, partOfSpeech: "phrase", isCustom: true)
+                        example: example ?? "<b>\(phrase)</b>", cefrLevel: CEFRLevel.c1.rawValue, partOfSpeech: "phrase", isCustom: true)
+        if let example { word.setBookExample(example, source: bookTitle) }
         modelContext.insert(word)
         word.lists.append(list)
         modelContext.saveReporting()
+        addedWord = word
         isAdded = true
         isEnteringTranslation = false
         UINotificationFeedbackGenerator().notificationOccurred(.success)
@@ -455,6 +516,23 @@ struct ReaderLookupPanel: View {
                                  guard from >= 0, let start = sentence.index(sentence.startIndex, offsetBy: from, limitedBy: sentence.endIndex) else { return nil }
                                  let end = sentence.index(start, offsetBy: length, limitedBy: sentence.endIndex) ?? sentence.endIndex
                                  return (sentence, start..<end)
+                             },
+                             exampleLookup: {
+                                 // Пример — только если выделение в одном абзаце; через абзацы — без примера, как раньше
+                                 guard let part = layout.firstParagraphPart(of: selected), plainParagraphs.indices.contains(part.paragraph),
+                                       let range = Range(part.range, in: plainParagraphs[part.paragraph]) else { return nil }
+                                 let paragraph = plainParagraphs[part.paragraph]
+                                 let trim = CharacterSet.whitespacesAndNewlines.union(.punctuationCharacters)
+                                 guard String(paragraph[range]).trimmingCharacters(in: trim)
+                                         == layout.string(selected).trimmingCharacters(in: trim) else { return nil }
+                                 // Края выделения без пробелов и знаков: «<b>stepped into</b>», а не «<b> stepped into,</b>»
+                                 var lower = range.lowerBound, upper = range.upperBound
+                                 while lower < upper, paragraph[lower].unicodeScalars.allSatisfy(trim.contains) { lower = paragraph.index(after: lower) }
+                                 while upper > lower, paragraph[paragraph.index(before: upper)].unicodeScalars.allSatisfy(trim.contains) {
+                                     upper = paragraph.index(before: upper)
+                                 }
+                                 guard lower < upper else { return nil }
+                                 return BookExample.Draft(paragraph: paragraph, word: lower..<upper)
                              },
                              onOpenCard: onOpenCard,
                              onNote: {

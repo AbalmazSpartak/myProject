@@ -15,6 +15,8 @@ struct TappedWord: Identifiable {
     /// Абзац главы и начало слова в нём (UTF-16) — для «Читать вслух отсюда»
     var paragraph = 0
     var location = 0
+    /// Пример для карточки: разумный кусок абзаца вокруг слова (BookExample); читатель может его расширить
+    var example: BookExample.Draft?
 }
 
 /// Читалка: глава прокручивается, нажатие на слово — перевод; место чтения запоминается
@@ -1688,7 +1690,8 @@ struct BookReaderView: View {
         }
         tappedWord = TappedWord(word: String(paragraph[range]), sentence: sentence, range: start..<end,
                                 passage: bookPassage(paragraph: parts[0], range: NSRange(location: parts[1], length: parts[2])),
-                                paragraph: parts[0], location: parts[1])
+                                paragraph: parts[0], location: parts[1],
+                                example: BookExample.Draft(paragraph: paragraph, word: range))
     }
 
     /// Строка оглавления в тексте («CHAPTER I. Jonathan Harker’s Journal») → глава, куда она ведёт:

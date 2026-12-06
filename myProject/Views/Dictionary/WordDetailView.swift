@@ -44,7 +44,14 @@ struct WordDetailView: View {
                     }
                     header
                     translation
-                    if !word.example.isEmpty { exampleCard }
+                    // Пример из книги — первым; словарный — ниже, если он другой
+                    if word.showsBookExample {
+                        exampleCard(title: "Из книги", example: word.bookExample, source: Self.exampleSource(of: word))
+                    }
+                    if !word.example.isEmpty, word.example != word.bookExample {
+                        exampleCard(title: word.showsBookExample || !word.isCustom ? "Пример" : "Из книги", example: word.example,
+                                    source: word.showsBookExample ? nil : Self.exampleSource(of: word))
+                    }
                     if !others.isEmpty { othersCard }
                     if hasDefinition { definitionRow }
                     ReadingBreakdownView(word: word.english, lemma: "", transcription: word.transcription,
@@ -169,21 +176,30 @@ struct WordDetailView: View {
 
     // MARK: - Пример, значения, толкование
 
-    private var exampleCard: some View {
+    /// Откуда пример на карточке: книга примера; у своего слова без него — его словарь-книга; у слова из базы — ниоткуда
+    /// (раньше под словарным примером слова из базы стояло название книги — неверно)
+    static func exampleSource(of word: Word) -> String? {
+        if word.showsBookExample { return word.bookExampleSource.isEmpty ? nil : word.bookExampleSource }
+        return word.isCustom ? word.lists.first?.name : nil
+    }
+
+    private func exampleCard(title: String, example: String, source: String?) -> some View {
         LXCard {
             VStack(alignment: .leading, spacing: 8) {
-                LXSectionLabel(text: word.lists.isEmpty ? "Пример" : "Из книги")
-                Text(Self.highlighted(word.example))
+                LXSectionLabel(text: title)
+                Text(Self.highlighted(example))
                     .scaledFont(size: 19, design: .serif)
                     .italic()
                     .foregroundStyle(Color.brandDark)
                     .lineSpacing(3)
-                if let source = word.lists.first {
-                    Label(DictionaryView.shortName(source.name, limit: 40), systemImage: "book.closed")
+                if let source {
+                    Label(DictionaryView.shortName(source, limit: 40), systemImage: "book.closed")
                         .scaledFont(size: 13)
                         .foregroundStyle(Color.brandMuted)
                 }
-                Button { TextToSpeechManager.shared.speak(word.plainExample) } label: {
+                Button {
+                    TextToSpeechManager.shared.speak(example.replacingOccurrences(of: "<b>", with: "").replacingOccurrences(of: "</b>", with: ""))
+                } label: {
                     Label("Прослушать пример", systemImage: "play.circle")
                         .scaledFont(size: 14, weight: .medium)
                         .foregroundStyle(Color.brandTint)

@@ -166,7 +166,7 @@ struct InputFlashcardsView: View {
                 }
             }
 
-            if !word.example.isEmpty {
+            if !word.shownExample.isEmpty {
                 FlashcardExample(word: word)
                     .padding(.top, 4)
             }

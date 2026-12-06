@@ -253,6 +253,11 @@ struct EditWordView: View {
         word.transcription = word.transcription.trimmingCharacters(in: .whitespacesAndNewlines)
         word.russian = word.russian.trimmingCharacters(in: .whitespacesAndNewlines)
         word.example = word.example.trimmingCharacters(in: .whitespacesAndNewlines)
+        // Свой пример важнее книжного: правку видно на карточках, а не прежний кусок из книги
+        if let snapshot, word.example != snapshot.example, word.showsBookExample {
+            word.bookExample = ""
+            word.bookExampleSource = ""
+        }
         word.partOfSpeech = word.partOfSpeech.trimmingCharacters(in: .whitespacesAndNewlines)
         if let original { DictionarySignals.recordEdit(word, original: original) }
         dismiss()

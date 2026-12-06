@@ -208,7 +208,7 @@ struct FlashcardsView: View {
             .frame(maxWidth: .infinity)
 
             // В режиме «рус → англ» пример на английском выдал бы ответ
-            if translationMode == "en_ru", !word.example.isEmpty {
+            if translationMode == "en_ru", !word.shownExample.isEmpty {
                 FlashcardExample(word: word)
             }
         }
@@ -251,7 +251,7 @@ struct FlashcardsView: View {
             .scrollBounceBehavior(.basedOnSize)
             .frame(maxHeight: .infinity)
 
-            if !word.example.isEmpty {
+            if !word.shownExample.isEmpty {
                 FlashcardExample(word: word)
             }
         }
