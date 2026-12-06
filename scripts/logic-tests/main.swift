@@ -753,6 +753,45 @@ do {
     }
 }
 
+// MARK: - Шаг по предложениям в чтении вслух
+
+do {
+    // Абзацы главы: начала предложений; абзац 1 — «* * *» без слов, абзац 3 начинается с кавычки реплики (первое слово на символе 1)
+    let starts: [[Int]] = [[0, 20, 45], [], [0], [1, 30]]
+    let at: (Int) -> [Int] = { starts.indices.contains($0) ? starts[$0] : [] }
+    typealias T = SentenceStep.Target
+
+    expectEqual(SentenceStep.index(in: [0, 20, 45], at: 25), 1, "шаг: символ 25 — во втором предложении")
+    expectEqual(SentenceStep.index(in: [1, 30], at: 0), 0, "шаг: до первого слова (кавычка) — первое предложение")
+    expect(SentenceStep.index(in: [], at: 0) == nil, "шаг: абзац без слов — предложений нет")
+
+    expectEqual(SentenceStep.next(paragraph: 0, location: 25, paragraphCount: 4, starts: at), T(paragraph: 0, start: 45, offset: 45),
+                "шаг вперёд: следующее предложение того же абзаца")
+    expectEqual(SentenceStep.next(paragraph: 0, location: 50, paragraphCount: 4, starts: at), T(paragraph: 2, start: 0, offset: 0),
+                "шаг вперёд: из последнего предложения — в следующий абзац со словами, «* * *» пропущен")
+    expectEqual(SentenceStep.next(paragraph: 2, location: 0, paragraphCount: 4, starts: at), T(paragraph: 3, start: 1, offset: 0),
+                "шаг вперёд: реплика — голос с начала абзаца, звук ищется по первому слову")
+    expect(SentenceStep.next(paragraph: 3, location: 35, paragraphCount: 4, starts: at) == nil,
+           "шаг вперёд: последнее предложение главы — дальше нет (следующая глава)")
+
+    expectEqual(SentenceStep.previous(paragraph: 0, location: 50, starts: at), T(paragraph: 0, start: 20, offset: 20),
+                "шаг назад: предыдущее предложение того же абзаца")
+    expectEqual(SentenceStep.previous(paragraph: 2, location: 0, starts: at), T(paragraph: 0, start: 45, offset: 45),
+                "шаг назад: из первого предложения — последнее предложение прошлого абзаца со словами")
+    expectEqual(SentenceStep.previous(paragraph: 0, location: 3, starts: at), T(paragraph: 0, start: 0, offset: 0),
+                "шаг назад: первое предложение главы — оно же с начала")
+
+    expectEqual(SentenceStep.back(paragraph: 0, location: 30, elapsed: 3, repeating: false, starts: at), T(paragraph: 0, start: 20, offset: 20),
+                "◀: звучит 3 с — то же предложение сначала")
+    expectEqual(SentenceStep.back(paragraph: 0, location: 30, elapsed: 1, repeating: false, starts: at), T(paragraph: 0, start: 0, offset: 0),
+                "◀: только началось — предыдущее")
+    expectEqual(SentenceStep.back(paragraph: 0, location: 30, elapsed: 3, repeating: true, starts: at), T(paragraph: 0, start: 0, offset: 0),
+                "◀ при повторе: всегда предыдущее")
+    // Длинное предложение голос читает несколькими кусками: второй кусок (символ 30) — то же предложение
+    expectEqual(SentenceStep.current(paragraph: 0, location: 30, starts: at), T(paragraph: 0, start: 20, offset: 20),
+                "шаг: кусок посреди длинного предложения — начало предложения")
+}
+
 // MARK: - Итог
 
 if failures.isEmpty {

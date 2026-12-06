@@ -14,7 +14,8 @@ import SwiftUI
 final class ReaderSpeech: NSObject {
     /// Скорость относительно настройки «Озвучки»
     static let speedKey = "reader_speech_speed"
-    static let speeds: [Double] = [0.75, 1, 1.25, 1.5]
+    /// 0,5 и 0,6 — для начинающих. Нейроголос ниже 1× говорит в обычном темпе, замедляется готовый звук (см. neuralSpeedSetting)
+    static let speeds: [Double] = [0.5, 0.6, 0.75, 1, 1.25, 1.5]
     /// Паузы чтеца: между предложениями — короткая, между абзацами — длиннее
     static let sentencePause: TimeInterval = 0.12
     static let paragraphPause: TimeInterval = 0.3
@@ -30,6 +31,10 @@ final class ReaderSpeech: NSObject {
     private(set) var isFollowingRecording = false
     /// Плеер открыт, чтение не началось — первые фразы тихо готовятся заранее (▶️ пока серая, потом начнёт сразу)
     private(set) var isWarming = false
+    /// «Повтор предложения»: текущее звучит по кругу, пока не выключат; ◀ ▶ переходят к соседнему — по кругу теперь оно
+    private(set) var repeatsSentence = false
+    /// Пауза перед каждым повтором — успеть повторить вслух
+    static let repeatPause: TimeInterval = 0.8
     /// Когда нажали ▶️ — для замера «через сколько первый звук» (журнал отладочной сборки)
     @ObservationIgnored private var pressedAt: Date?
     /// Короткое сообщение в читалке (например, голос сменился сам); читалка показывает и убирает
@@ -40,7 +45,8 @@ final class ReaderSpeech: NSObject {
     /// Язык книги не английский — голос этого языка; nil — английский голос из «Озвучки»
     @ObservationIgnored var language: String?
 
-    @ObservationIgnored private let synthesizer = AVSpeechSynthesizer()
+    /// Системный голос; после остановки — новый (см. stopSynthesizer)
+    @ObservationIgnored private var synthesizer = AVSpeechSynthesizer()
     @ObservationIgnored private var paragraphs: [String] = []
     @ObservationIgnored private var title = ""
     @ObservationIgnored private var bookTitle = ""
@@ -76,6 +82,19 @@ final class ReaderSpeech: NSObject {
     @ObservationIgnored private var scheduledSamples = 0
     /// Подсветка слова по времени плеера (у Kokoro на нейроядре есть время каждого слова)
     @ObservationIgnored private var wordTask: Task<Void, Never>?
+    /// Звук, который уже прозвучал (последние ~30 с): повтор и шаг назад играют его сразу, голос заново не считает
+    @ObservationIgnored private var history: [Queued] = []
+    private static let historySeconds = 30.0
+    /// Номер раскладки звука по плееру: после перехода на другое предложение колбэки прежней раскладки не засчитываются
+    @ObservationIgnored private var scheduleRound = 0
+    /// Какое предложение повторяется (абзац и его начало); куски после него ждут в очереди, плееру не отданы
+    @ObservationIgnored private var loopSentence: (paragraph: Int, start: Int)?
+    /// Начала предложений в абзацах главы — для шага по предложениям; считаются по мере надобности
+    @ObservationIgnored private var sentenceStartsCache: [Int: [Int]] = [:]
+    /// Системный голос читает одно предложение (включён повтор) — по его концу решаем: ещё раз или дальше
+    @ObservationIgnored private var singlePiece: AVSpeechUtterance?
+    /// На паузе: сколько секунд уже звучало текущее предложение (для ◀)
+    @ObservationIgnored private var pausedElapsed = 0.0
 
     /// Фраза, приготовленная заранее (при открытии книги), — ещё не в плеере: звук не включается
     private struct Prepared {
@@ -120,8 +139,14 @@ final class ReaderSpeech: NSObject {
         let paragraph: Int
         let range: NSRange
         let seconds: Double
-        let startSample: Int
+        var startSample: Int
         let words: [(time: Double, range: NSRange)]
+        /// Начало предложения, к которому относится кусок: длинное предложение голос читает несколькими кусками
+        let sentence: Int
+        /// Звук куска — хранится и после того, как прозвучал: повтор и шаг назад играют его заново
+        let buffer: AVAudioPCMBuffer
+        /// Отдан плееру; при повторе куски после повторяемого предложения ждут
+        var isScheduled: Bool
     }
     /// Сколько секунд звука готово вперёд; голос готовит дальше, пока запас меньше lookahead
     @ObservationIgnored private var queuedSeconds = 0.0
@@ -160,6 +185,7 @@ final class ReaderSpeech: NSObject {
     func load(paragraphs: [String], chapterTitle: String, bookTitle: String, author: String, cover: Data?,
               bookID: UUID, chapter: Int) {
         self.paragraphs = paragraphs
+        sentenceStartsCache = [:]
         self.bookID = bookID
         chapterIndex = chapter
         title = chapterTitle
@@ -303,6 +329,7 @@ final class ReaderSpeech: NSObject {
         utteranceStart = nil
         if neuralTask != nil {
             // Нейросетевой голос — настоящая пауза: готовый звук не выбрасываем, продолжение сразу
+            pausedElapsed = sentenceElapsed()
             neuralPaused = true
             player.pause()
             wordTask?.cancel()
@@ -315,23 +342,187 @@ final class ReaderSpeech: NSObject {
         updateNowPlaying()
     }
 
-    /// ⏭ на экране блокировки, двойное нажатие на наушниках
-    func nextParagraph() {
-        guard let paragraph else { return }
-        if paragraphs.indices.contains(paragraph + 1) {
-            start(from: paragraph + 1)
+    // MARK: - Шаг по предложениям и повтор
+
+    /// ▶ в плеере, ⏭ на экране блокировки, двойное нажатие на наушниках — следующее предложение
+    func nextSentence() {
+        guard let place = currentPlace() else { return }
+        if let target = SentenceStep.next(paragraph: place.paragraph, location: place.location, paragraphCount: paragraphs.count,
+                                          starts: { sentenceStarts($0) }) {
+            go(to: target)
         } else {
+            // Дальше в главе ни одного предложения — следующую главу читалка откроет сама
             stopSynthesizer()
             isPlaying = false
-            self.paragraph = nil
+            paragraph = nil
+            word = nil
             onChapterEnd?()
         }
     }
 
-    /// ⏮ — предыдущий абзац; в самом первом — с его начала
-    func previousParagraph() {
-        guard let paragraph else { return }
-        start(from: max(paragraph - 1, 0))
+    /// ◀ в плеере, ⏮ на экране блокировки, тройное нажатие на наушниках — как в музыкальном плеере:
+    /// предложение звучит дольше 2 с — оно же сначала, только началось — предыдущее
+    func previousSentence() {
+        guard let place = currentPlace() else { return }
+        if let target = SentenceStep.back(paragraph: place.paragraph, location: place.location, elapsed: sentenceElapsed(),
+                                          repeating: repeatsSentence, starts: { sentenceStarts($0) }) {
+            go(to: target)
+        } else {
+            start(from: place.paragraph)
+        }
+    }
+
+    /// Включили «Повтор предложения» — текущее звучит снова с начала и дальше по кругу; выключили — чтение идёт дальше
+    func setRepeatsSentence(_ on: Bool) {
+        guard on != repeatsSentence else { return }
+        repeatsSentence = on
+        if let item = queue.first {
+            if on {
+                loopSentence = (item.paragraph, item.sentence)
+                replay(from: firstIndex(ofSentence: item.paragraph, item.sentence) ?? history.count, play: isPlaying)
+            } else {
+                // Куски после повторявшегося предложения — в плеер, следом за ним
+                for position in queue.indices where !queue[position].isScheduled {
+                    queue[position] = scheduled(queue[position])
+                }
+            }
+            return
+        }
+        // Системный голос: включили — текущее предложение сначала, одно; выключили — по его концу читаем дальше (finished)
+        guard on, neuralTask == nil, isPlaying, let paragraph else { return }
+        let from = sentenceStart(paragraph: paragraph, location: word?.location ?? 0)
+        stopSynthesizer()
+        speakSystem(paragraph, from: from)
+    }
+
+    /// Где сейчас чтение: абзац и символ — кусок, который звучит (нейроголос), или произносимое слово (системный голос)
+    private func currentPlace() -> (paragraph: Int, location: Int)? {
+        guard !isFollowingRecording else { return nil }
+        if let item = queue.first { return (item.paragraph, item.range.location) }
+        guard let paragraph else { return nil }
+        return (paragraph, word?.location ?? 0)
+    }
+
+    /// Перейти к предложению: его звук уже есть (прозвучал недавно или приготовлен вперёд) — сразу с него,
+    /// иначе голос готовит заново с его начала
+    private func go(to target: SentenceStep.Target) {
+        if repeatsSentence { loopSentence = (target.paragraph, target.start) }
+        if neuralTask != nil,
+           let index = (history + queue).firstIndex(where: { $0.paragraph == target.paragraph && $0.range.location == target.start }) {
+            LiveAudioPlayer.shared.pause()
+            activateSession()
+            replay(from: index, play: true)
+            return
+        }
+        start(from: target.paragraph, offset: target.offset)
+    }
+
+    /// Где в абзаце начинается каждое предложение — как его делит голос; пусто — абзац без слов
+    private func sentenceStarts(_ index: Int) -> [Int] {
+        if let cached = sentenceStartsCache[index] { return cached }
+        guard paragraphs.indices.contains(index) else { return [] }
+        let starts = SpokenText.pieces(of: paragraphs[index], from: 0, language: language ?? BookLanguage.english).map { $0.starts[0] }
+        sentenceStartsCache[index] = starts
+        return starts
+    }
+
+    /// Начало предложения, в котором стоит символ location
+    private func sentenceStart(paragraph: Int, location: Int) -> Int {
+        let starts = sentenceStarts(paragraph)
+        return SentenceStep.index(in: starts, at: location).map { starts[$0] } ?? location
+    }
+
+    /// Сколько секунд уже звучит текущее предложение — для ◀
+    private func sentenceElapsed() -> TimeInterval {
+        if neuralPaused { return pausedElapsed }
+        if let item = queue.first {
+            guard let rate = playerRate, let nodeTime = player.lastRenderTime,
+                  let time = player.playerTime(forNodeTime: nodeTime) else { return 0 }
+            // Начало предложения — его первый кусок: длинное предложение звучит несколькими
+            var start = item.startSample
+            for earlier in history.reversed() {
+                guard earlier.paragraph == item.paragraph, earlier.sentence == item.sentence, earlier.startSample < start else { break }
+                start = earlier.startSample
+            }
+            return max(Double(Int(time.sampleTime) - start) / rate, 0)
+        }
+        // Системный голос — с начала произнесения; на паузе он остановлен: ушли от начала предложения — «давно»
+        if let utteranceStart { return Date().timeIntervalSince(utteranceStart) }
+        guard let paragraph, let word else { return 0 }
+        return word.location > sentenceStart(paragraph: paragraph, location: word.location) ? .infinity : 0
+    }
+
+    /// Первый кусок предложения среди прозвучавшего и приготовленного (history + queue по порядку)
+    private func firstIndex(ofSentence paragraph: Int, _ sentence: Int) -> Int? {
+        (history + queue).firstIndex { $0.paragraph == paragraph && $0.sentence == sentence }
+    }
+
+    /// Играть с куска index (history + queue по порядку) — звук раскладывается по плееру заново, голос его не считает.
+    /// lead — тишина перед ним (пауза перед повтором). При повторе плееру отдаётся только повторяемое предложение.
+    /// play — false: на паузе только раскладываем, ▶️ продолжит отсюда
+    private func replay(from index: Int, lead: TimeInterval = 0, play: Bool) {
+        let all = history + queue
+        guard all.indices.contains(index), let rate = playerRate else { return }
+        scheduleRound += 1
+        player.stop()
+        scheduledSamples = 0
+        if lead > 0, let format = AVAudioFormat(standardFormatWithSampleRate: rate, channels: 1),
+           let silence = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(lead * rate)),
+           let channel = silence.floatChannelData?[0] {
+            silence.frameLength = silence.frameCapacity
+            channel.initialize(repeating: 0, count: Int(silence.frameLength))
+            player.scheduleBuffer(silence)
+            scheduledSamples = Int(silence.frameLength)
+        }
+        history = Array(all[..<index])
+        queue = Array(all[index...])
+        queuedSeconds = queue.reduce(0) { $0 + $1.seconds }
+        if repeatsSentence { loopSentence = (queue[0].paragraph, queue[0].sentence) }
+        for position in queue.indices {
+            queue[position].isScheduled = false
+            let item = queue[position]
+            if repeatsSentence, !(isLoopSentence(item) && (position == 0 || queue[position - 1].isScheduled)) { continue }
+            queue[position] = scheduled(item)
+        }
+        trimHistory()
+        pausedElapsed = 0
+        if play {
+            neuralPaused = false
+            isHolding = false
+            isPreparing = false
+            isPlaying = true
+            if !audioEngine.isRunning { try? audioEngine.start() }
+            player.play()
+            followWords()
+        }
+        showCurrent()
+    }
+
+    /// Кусок — в плеер, следом за уже отданными
+    private func scheduled(_ item: Queued) -> Queued {
+        var item = item
+        item.startSample = scheduledSamples
+        item.isScheduled = true
+        scheduledSamples += Int(item.buffer.frameLength)
+        let current = generation
+        let round = scheduleRound
+        player.scheduleBuffer(item.buffer, completionCallbackType: .dataPlayedBack) { [weak self] _ in
+            Task { @MainActor in self?.bufferPlayed(current, round: round) }
+        }
+        return item
+    }
+
+    private func isLoopSentence(_ item: Queued) -> Bool {
+        guard let loopSentence else { return false }
+        return item.paragraph == loopSentence.paragraph && item.sentence == loopSentence.start
+    }
+
+    /// Прозвучавшее храним ~30 с — дальше старое выбрасываем; повторяемое предложение — целиком, даже очень длинное
+    private func trimHistory() {
+        var total = history.reduce(0) { $0 + $1.seconds }
+        while total > Self.historySeconds, history.count > 1, !(repeatsSentence && isLoopSentence(history[0])) {
+            total -= history.removeFirst().seconds
+        }
     }
 
     /// Голос книги — заранее в память: Kokoro на нейроядре загружается ~25 с, первая фраза не ждёт
@@ -358,7 +549,8 @@ final class ReaderSpeech: NSObject {
             return
         }
         guard isPlaying, let paragraph else { return }
-        let from = word?.location ?? 0
+        // При повторе — с начала повторяемого предложения, а не с середины
+        let from = repeatsSentence ? sentenceStart(paragraph: paragraph, location: word?.location ?? 0) : word?.location ?? 0
         stopSynthesizer()
         speak(paragraph, from: from)
     }
@@ -469,20 +661,25 @@ final class ReaderSpeech: NSObject {
         }
     }
 
-    /// Абзац (с символа offset) — системному голосу сразу всеми предложениями: между ними паузы, но без задержек на запуск
-    private func speakSystem(_ index: Int, from offset: Int = 0) {
+    /// Абзац (с символа offset) — системному голосу сразу всеми предложениями: между ними паузы, но без задержек на запуск.
+    /// При повторе — одно предложение, по его концу решаем, что дальше (finished). delay — пауза перед ним (перед повтором)
+    private func speakSystem(_ index: Int, from offset: Int = 0, delay: TimeInterval = 0) {
         paragraph = index
         let text = paragraphs[index]
         let start = offset > 0 && offset < (text as NSString).length ? offset : 0
         word = start > 0 ? word : nil
         maps = [:]
+        lastPiece = nil
+        singlePiece = nil
         utteranceStart = nil
-        let pieces = SpokenText.pieces(of: text, from: start, language: language ?? BookLanguage.english)
+        var pieces = SpokenText.pieces(of: text, from: start, language: language ?? BookLanguage.english)
         guard !pieces.isEmpty else {
             // Абзац без слов («* * *», одна сноска) — сразу дальше
             paragraphFinished()
             return
         }
+        let single = repeatsSentence
+        if single { pieces = [pieces[0]] }
         let voice = currentVoice()
         let rate = currentRate()
         for (number, piece) in pieces.enumerated() {
@@ -491,10 +688,15 @@ final class ReaderSpeech: NSObject {
             utterance.rate = rate
             // Перед репликой — вдох
             if number == 0, start == 0, SpokenText.isDialogue(text) { utterance.preUtteranceDelay = 0.15 }
+            if number == 0, delay > 0 { utterance.preUtteranceDelay = delay }
             let isLast = number == pieces.count - 1
             utterance.postUtteranceDelay = isLast ? Self.paragraphPause : Self.sentencePause
             maps[ObjectIdentifier(utterance)] = piece
-            if isLast { lastPiece = utterance }
+            if single {
+                singlePiece = utterance
+            } else if isLast {
+                lastPiece = utterance
+            }
             synthesizer.speak(utterance)
         }
         updateNowPlaying()
@@ -517,13 +719,36 @@ final class ReaderSpeech: NSObject {
     private func stopSynthesizer() {
         maps = [:]
         lastPiece = nil
-        if synthesizer.isSpeaking || synthesizer.isPaused { synthesizer.stopSpeaking(at: .immediate) }
+        singlePiece = nil
+        if synthesizer.isSpeaking || synthesizer.isPaused {
+            synthesizer.stopSpeaking(at: .immediate)
+            // Остановленный посреди фразы голос iOS иногда глохнет: фразы, отданные сразу после остановки (шаг, повтор,
+            // смена скорости), и все следующие не звучат. Новый голос начинает сразу
+            synthesizer.delegate = nil
+            synthesizer = AVSpeechSynthesizer()
+            synthesizer.delegate = self
+        }
         stopNeural()
     }
 
     private func finished(_ utterance: AVSpeechUtterance) {
-        guard maps[ObjectIdentifier(utterance)] != nil, isPlaying else { return }
+        guard let piece = maps[ObjectIdentifier(utterance)], isPlaying else { return }
         calibrate(utterance)
+        if utterance === singlePiece, let paragraph {
+            singlePiece = nil
+            if repeatsSentence {
+                // Повтор: то же предложение с начала, после паузы
+                speakSystem(paragraph, from: sentenceStart(paragraph: paragraph, location: piece.starts[0]), delay: Self.repeatPause)
+            } else if let next = SentenceStep.next(paragraph: paragraph, location: piece.starts[0], paragraphCount: paragraphs.count,
+                                                   starts: { sentenceStarts($0) }),
+                      next.paragraph == paragraph {
+                // Повтор выключили — дальше по абзацу со следующего предложения
+                speakSystem(paragraph, from: next.offset)
+            } else {
+                paragraphFinished()
+            }
+            return
+        }
         if utterance === lastPiece { paragraphFinished() }
     }
 
@@ -902,6 +1127,7 @@ final class ReaderSpeech: NSObject {
     private func enqueue(_ samples: ArraySlice<Float>, rate: Double, before: TimeInterval, after: TimeInterval,
                          paragraph: Int, range: NSRange, words: [(time: Double, range: NSRange)] = [],
                          generation current: Int) -> Bool {
+        guard current == generation else { return true }
         // Плеер уже на другой частоте (Kokoro 24 кГц, Piper 22,05 кГц — фразу не смог Kokoro, прочитал запасной Piper):
         // подгоняем звук, а не переподключаем плеер — иначе пропал бы уже приготовленный запас
         var samples = samples
@@ -922,13 +1148,15 @@ final class ReaderSpeech: NSObject {
             if let base = part.baseAddress { channel.advanced(by: lead).update(from: base, count: part.count) }
         }
         let seconds = Double(count) / rate
-        queue.append(Queued(paragraph: paragraph, range: range, seconds: seconds, startSample: scheduledSamples,
-                            words: words.map { ($0.time + before, $0.range) }))
-        scheduledSamples += count
+        let item = Queued(paragraph: paragraph, range: range, seconds: seconds, startSample: scheduledSamples,
+                          words: words.map { ($0.time + before, $0.range) },
+                          sentence: sentenceStart(paragraph: paragraph, location: range.location), buffer: buffer, isScheduled: false)
+        // Плееру — сразу; при повторе — только куски повторяемого предложения, остальные ждут в очереди.
+        // Очередь пуста — чтение только началось: повторяется предложение, с которого начали
+        if queue.isEmpty { loopSentence = (item.paragraph, item.sentence) }
+        let schedules = !repeatsSentence || (isLoopSentence(item) && queue.allSatisfy(\.isScheduled))
+        queue.append(schedules ? scheduled(item) : item)
         queuedSeconds += seconds
-        player.scheduleBuffer(buffer, completionCallbackType: .dataPlayedBack) { [weak self] _ in
-            Task { @MainActor in self?.bufferPlayed(current) }
-        }
         // Скорость голоса для полоски времени — по настоящей длине звука
         if seconds > 1 { charsPerSecond = charsPerSecond * 0.6 + Double(range.length) / seconds * 0.4 }
         startPlaybackIfReady()
@@ -936,7 +1164,8 @@ final class ReaderSpeech: NSObject {
     }
 
     private func preparePlayer(rate: Double) throws {
-        let pitched = isPlayingRecording
+        // Через timePitch: записанная озвучка (её скорость — у проигрывателя) и живой нейроголос ниже 1× (модель говорит в обычном темпе)
+        let pitched = isPlayingRecording || Self.readerSpeed() < 1
         if playerRate != rate || playerPitched != pitched {
             audioEngine.stop()
             if playerRate == nil {
@@ -956,6 +1185,8 @@ final class ReaderSpeech: NSObject {
             playerRate = rate
             playerPitched = pitched
             scheduledSamples = 0
+            // Прозвучавшее — в прежнем формате, в переподключённый плеер его не отдать
+            history = []
         }
         if !audioEngine.isRunning { try audioEngine.start() }
     }
@@ -976,14 +1207,22 @@ final class ReaderSpeech: NSObject {
     }
 
     /// Предложение доиграло — подсветка на следующее; всё доиграло и больше нечего — глава кончилась
-    private func bufferPlayed(_ current: Int) {
-        guard current == generation, !queue.isEmpty else { return }
+    private func bufferPlayed(_ current: Int, round: Int) {
+        guard current == generation, round == scheduleRound, !queue.isEmpty else { return }
         let played = queue.removeFirst()
         #if DEBUG
         print("[TTS] \(Self.clock()) доиграл абзац \(played.paragraph), \(played.range.location)…\(played.range.location + played.range.length)")
         fflush(stdout)
         #endif
         queuedSeconds = max(queuedSeconds - played.seconds, 0)
+        history.append(played)
+        trimHistory()
+        // Повтор: предложение доиграло — после паузы ещё раз с его начала
+        if repeatsSentence, queue.first.map({ $0.paragraph != played.paragraph || $0.sentence != played.sentence }) ?? true,
+           let first = firstIndex(ofSentence: played.paragraph, played.sentence) {
+            replay(from: first, lead: Self.repeatPause, play: isPlaying)
+            return
+        }
         if !queue.isEmpty {
             showCurrent()
         } else if producerDone {
@@ -1126,6 +1365,7 @@ final class ReaderSpeech: NSObject {
         neuralTask?.cancel()
         neuralTask = nil
         queue = []
+        history = []
         queuedSeconds = 0
         producerDone = false
         neuralPaused = false
@@ -1223,9 +1463,11 @@ final class ReaderSpeech: NSObject {
         Self.neuralSpeedSetting()
     }
 
+    /// Ниже 1× модель не замедляем: Kokoro тогда растягивает концы слов в скрип (см. WordStretch).
+    /// Голос говорит в обычном темпе, а готовый звук замедляет проигрыватель без смены высоты (preparePlayer, timePitch)
     private static func neuralSpeedSetting() -> Float {
         let speed = UserDefaults.standard.object(forKey: Self.speedKey) as? Double ?? 1
-        return Float(speed * SpeechSettings.bookNeuralSpeedFactor)
+        return Float(max(speed, 1) * SpeechSettings.bookNeuralSpeedFactor)
     }
 
     // MARK: - Экран блокировки и наушники
@@ -1249,13 +1491,13 @@ final class ReaderSpeech: NSObject {
             }
             return .success
         }
-        // ⏮ ⏭ — по абзацам; у AirPods это двойное и тройное нажатие
+        // ⏮ ⏭ — по предложениям, как кнопки плеера; у AirPods это тройное и двойное нажатие
         center.nextTrackCommand.addTarget { [weak self] _ in
-            MainActor.assumeIsolated { self?.nextParagraph() }
+            MainActor.assumeIsolated { self?.nextSentence() }
             return .success
         }
         center.previousTrackCommand.addTarget { [weak self] _ in
-            MainActor.assumeIsolated { self?.previousParagraph() }
+            MainActor.assumeIsolated { self?.previousSentence() }
             return .success
         }
         center.changePlaybackPositionCommand.addTarget { [weak self] event in
@@ -1275,7 +1517,14 @@ final class ReaderSpeech: NSObject {
 
     /// Время от начала главы; паузы между абзацами — отдельно, паузы между предложениями входят в скорость
     private func seconds(at characters: Int, paragraph: Int) -> TimeInterval {
-        Double(characters) / charsPerSecond + Double(paragraph) * Self.paragraphPause
+        Double(characters) / (charsPerSecond * playbackStretch) + Double(paragraph) * Self.paragraphPause
+    }
+
+    /// Скорость голоса (charsPerSecond) у нейроголоса и записи меряется по готовому звуку; если его ускоряет
+    /// или замедляет проигрыватель (timePitch), настоящее время — с этой поправкой. Системный голос меряется вживую
+    private var playbackStretch: Double {
+        guard playerPitched, !synthesizer.isSpeaking, !synthesizer.isPaused, timePitch.rate > 0 else { return 1 }
+        return Double(timePitch.rate)
     }
 
     private func updateNowPlaying() {

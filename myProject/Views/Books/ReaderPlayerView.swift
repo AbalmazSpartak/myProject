@@ -17,7 +17,7 @@ enum SleepTimer: Hashable {
     }
 }
 
-/// Экран слушания: обложка, глава, полоса прогресса со временем, пауза и перемотка, таймер сна, скорость.
+/// Экран слушания: обложка, глава, полоса прогресса со временем, пауза, шаг по предложениям, таймер сна, скорость, повтор предложения.
 /// Лежит поверх читалки, чтение идёт тем же голосом; «Текст» убирает экран, и книга читается глазами
 struct ReaderPlayerView: View {
     let book: Book
@@ -246,7 +246,7 @@ struct ReaderPlayerView: View {
         HStack(spacing: 18) {
             control("backward.end.fill", label: "Предыдущая глава") { onChapter(-1) }
                 .disabled(chapterNumber <= 1)
-            control("backward.fill", label: "Абзац назад") { speech.previousParagraph() }
+            control("backward.fill", label: "Предложение назад") { speech.previousSentence() }
             Button(action: onToggle) {
                 ZStack {
                     if isVoiceLoading {
@@ -273,7 +273,7 @@ struct ReaderPlayerView: View {
             .disabled(isVoiceLoading)
             .animation(.easeInOut(duration: 0.2), value: isVoiceLoading)
             .accessibilityLabel(isVoiceLoading ? "Голос загружается" : speech.isPlaying ? "Пауза" : "Читать вслух")
-            control("forward.fill", label: "Абзац вперёд") { speech.nextParagraph() }
+            control("forward.fill", label: "Предложение вперёд") { speech.nextSentence() }
             control("forward.end.fill", label: "Следующая глава") { onChapter(1) }
                 .disabled(chapterNumber >= chapterCount)
         }
@@ -326,17 +326,25 @@ struct ReaderPlayerView: View {
             } label: {
                 tool("speedometer", speedTitle(speed))
             }
+            // Повтор предложения: текущее звучит по кругу, пока не выключат
+            Button { speech.setRepeatsSentence(!speech.repeatsSentence) } label: {
+                tool("repeat.1", "Повтор", isOn: speech.repeatsSentence)
+            }
+            .accessibilityLabel("Повтор предложения")
+            .accessibilityValue(speech.repeatsSentence ? "включён" : "выключен")
             Button(action: onText) {
                 tool("text.book.closed", "Текст")
             }
         }
         .buttonStyle(.plain)
-        .padding(.vertical, 12)
+        .padding(.vertical, 6)
+        .padding(.horizontal, 4)
         .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.cardBackground))
         .sketchFrame(AppDesign.isSketch, radius: 14, shadow: NewStyle.blue, offset: 3)
     }
 
-    private func tool(_ icon: String, _ title: String) -> some View {
+    /// isOn — режим включён (повтор): мягкая подложка цвета акцента
+    private func tool(_ icon: String, _ title: String, isOn: Bool = false) -> some View {
         VStack(spacing: 6) {
             Image(systemName: icon)
                 .scaledFont(size: 20)
@@ -345,8 +353,13 @@ struct ReaderPlayerView: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
         }
-        .foregroundColor(.brandDark)
+        .foregroundColor(isOn ? .brandOnSoft : .brandDark)
         .frame(maxWidth: .infinity)
+        .padding(.vertical, 6)
+        .background {
+            if isOn { RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.brandAccent) }
+        }
+        .contentShape(Rectangle())
     }
 
     private var sleepTitle: String {

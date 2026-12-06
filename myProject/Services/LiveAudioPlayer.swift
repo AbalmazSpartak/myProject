@@ -9,7 +9,8 @@ import UIKit
 final class LiveAudioPlayer {
     static let shared = LiveAudioPlayer()
 
-    static let speeds: [Float] = [0.75, 1, 1.25, 1.5]
+    /// Как в чтении вслух: 0,5 и 0,6 — для начинающих
+    static let speeds: [Float] = [0.5, 0.6, 0.75, 1, 1.25, 1.5]
 
     private(set) var bookID: UUID?
     private(set) var bookTitle = ""
