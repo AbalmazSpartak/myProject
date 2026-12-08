@@ -195,6 +195,9 @@ final class InkController {
         UserDefaults.standard.set(true, forKey: Self.hintShownKey)
     }
 
+    /// Сколько штрихов на листе было до новой линии — чтобы выпрямлять только что нарисованную
+    var strokeCount: Int { history.last?.strokes.count ?? 0 }
+
     var pkTool: PKTool {
         switch tool {
         case .eraser: PKEraserTool(.vector)
@@ -375,8 +378,15 @@ struct InkCanvasView: UIViewRepresentable {
 
         func canvasViewDrawingDidChange(_ canvasView: PKCanvasView) {
             guard !isApplying, parent.isEditing else { return }
-            parent.controller.record(canvasView.drawing)
-            schedule(canvasView.drawing)
+            var drawing = canvasView.drawing
+            // В конце линии палец задержали — линия становится прямой
+            if host?.takeStraighten() == true, parent.controller.tool.draws,
+               drawing.strokes.count > parent.controller.strokeCount, let last = drawing.strokes.last {
+                drawing.strokes[drawing.strokes.count - 1] = InkStraightener.straight(last)
+                set(drawing, on: canvasView)
+            }
+            parent.controller.record(drawing)
+            schedule(drawing)
         }
 
         private func schedule(_ drawing: PKDrawing) {
@@ -409,6 +419,10 @@ final class InkHostView: UIView, UIGestureRecognizerDelegate {
     let selection = InkSelectionView()
     var onSwipe: ((Int) -> Void)?
     private let twoFingers = UIPanGestureRecognizer()
+    /// Задержка пальца в конце линии: где палец стоит, ждём полсекунды
+    private var holdPoint: CGPoint?
+    private var holdTask: Task<Void, Never>?
+    private var straightenNext = false
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -421,6 +435,47 @@ final class InkHostView: UIView, UIGestureRecognizerDelegate {
         twoFingers.delegate = self
         twoFingers.addTarget(self, action: #selector(swiped(_:)))
         addGestureRecognizer(twoFingers)
+        canvas.drawingGestureRecognizer.addTarget(self, action: #selector(drawingMoved(_:)))
+    }
+
+    /// Линию закончили с задержкой пальца — выпрямить (спрашивают один раз на линию)
+    func takeStraighten() -> Bool {
+        defer { straightenNext = false }
+        return straightenNext
+    }
+
+    /// Следим за пальцем, пока он рисует: стоит на месте полсекунды — линия станет прямой, когда его отпустят.
+    /// Сдвинулся дальше — значит, это была пауза посреди рисунка, выпрямлять не нужно
+    @objc private func drawingMoved(_ gesture: UIGestureRecognizer) {
+        let point = gesture.location(in: canvas)
+        switch gesture.state {
+        case .began:
+            straightenNext = false
+            restartHold(at: point, start: point)
+        case .changed:
+            guard let holdPoint, hypot(point.x - holdPoint.x, point.y - holdPoint.y) > 6 else { return }
+            straightenNext = false
+            restartHold(at: point, start: strokeStart ?? point)
+        default:
+            holdTask?.cancel()
+            holdPoint = nil
+        }
+    }
+
+    private var strokeStart: CGPoint?
+
+    private func restartHold(at point: CGPoint, start: CGPoint) {
+        holdPoint = point
+        strokeStart = start
+        holdTask?.cancel()
+        holdTask = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(500))
+            guard !Task.isCancelled, let self, let start = self.strokeStart else { return }
+            // Точку или совсем короткий штрих не выпрямляем
+            guard hypot(point.x - start.x, point.y - start.y) > 20 else { return }
+            self.straightenNext = true
+            Haptics.tap()
+        }
     }
 
     @objc private func swiped(_ gesture: UIPanGestureRecognizer) {
@@ -850,6 +905,35 @@ extension ReaderPageLayout {
     }
 }
 
+// MARK: - Прямые линии
+
+/// Линия, законченная задержкой пальца, — прямая от начала до конца; почти ровная (до 8°) — строго по горизонтали или вертикали
+enum InkStraightener {
+    static func straight(_ stroke: PKStroke) -> PKStroke {
+        let path = stroke.path
+        guard let first = path.first, let last = path.last else { return stroke }
+        let start = first.location
+        var end = last.location
+        let dx = end.x - start.x, dy = end.y - start.y
+        let angle = abs(atan2(dy, dx)) * 180 / .pi
+        if angle < 8 || angle > 172 { end.y = start.y }
+        if abs(angle - 90) < 8 { end.x = start.x }
+        let length = hypot(end.x - start.x, end.y - start.y)
+        let count = max(2, Int(length / 4))
+        // Толщина и нажим — как в середине нарисованной линии
+        let middle = path[path.count / 2]
+        let duration = last.timeOffset - first.timeOffset
+        let points = (0..<count).map { index -> PKStrokePoint in
+            let t = CGFloat(index) / CGFloat(count - 1)
+            return PKStrokePoint(location: CGPoint(x: start.x + (end.x - start.x) * t, y: start.y + (end.y - start.y) * t),
+                                 timeOffset: first.timeOffset + duration * t, size: middle.size, opacity: middle.opacity,
+                                 force: middle.force, azimuth: middle.azimuth, altitude: middle.altitude)
+        }
+        return PKStroke(ink: stroke.ink, path: PKStrokePath(controlPoints: points, creationDate: path.creationDate),
+                        transform: stroke.transform, mask: stroke.mask)
+    }
+}
+
 // MARK: - Панель инструментов (по холсту)
 
 /// Цвета панелей рисования по холсту: белая карточка днём, графитовая ночью
@@ -1128,6 +1212,14 @@ struct InkHintCard: View {
             }
             .foregroundStyle(palette.muted)
             .padding(.top, 10)
+            HStack(alignment: .top, spacing: 10) {
+                Image(systemName: "line.diagonal").font(.system(size: 17)).frame(width: 20)
+                Text("Задержите палец в конце линии — она станет прямой.")
+                    .font(.system(size: 14))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .foregroundStyle(palette.muted)
+            .padding(.top, 8)
             HStack {
                 Spacer()
                 Button {
