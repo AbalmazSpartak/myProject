@@ -1,0 +1,76 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "Продолжи книгу в ${applicationName}": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Продолжи книгу в ${applicationName}"
+          }
+        }
+      }
+    },
+    "Читай вслух в ${applicationName}": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Читай вслух в ${applicationName}"
+          }
+        }
+      }
+    },
+    "Продолжить чтение в ${applicationName}": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Продолжить чтение в ${applicationName}"
+          }
+        }
+      }
+    },
+    "Открой книгу в ${applicationName}": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открой книгу в ${applicationName}"
+          }
+        }
+      }
+    },
+    "Открой ${book} в ${applicationName}": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открой ${book} в ${applicationName}"
+          }
+        }
+      }
+    },
+    "Повтори слова в ${applicationName}": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Повтори слова в ${applicationName}"
+          }
+        }
+      }
+    },
+    "Повторить слова в ${applicationName}": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Повторить слова в ${applicationName}"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

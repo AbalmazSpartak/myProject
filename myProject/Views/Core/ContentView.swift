@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import CoreSpotlight
 
 enum ActiveScreen: Hashable, Identifiable {
     case profile
@@ -56,6 +57,10 @@ struct ContentView: View {
     /// «Спрашивать при запуске» — читается один раз: включили в Настройках — спросит со следующего запуска.
     /// Запуск в «Читаю» или «Учу» не спрашивает, и смена режима в Настройках потом не открывает выбор поверх всего
     @State private var asksOnLaunch = UserDefaults.standard.bool(forKey: AppMode.askKey) && !AppMode.isReaderOnly && !AppMode.isLearningOnly
+    /// Повторение слов, открытое командой Siri или «Команд»
+    @State private var routedReview = false
+    /// Карточка слова, открытая из поиска Spotlight
+    @State private var routedWord: Word?
 
     var body: some View {
         Group {
@@ -89,13 +94,19 @@ struct ContentView: View {
                 }
                 return
             }
-            // lexistream://read/<id книги> или lexistream://listen/<id книги>
-            guard url.scheme == "lexistream", url.host == "read" || url.host == "listen",
-                  let id = UUID(uuidString: url.lastPathComponent) else { return }
-            widgetListens = url.host == "listen"
-            var descriptor = FetchDescriptor<Book>(predicate: #Predicate { $0.id == id })
-            descriptor.fetchLimit = 1
-            widgetBook = try? modelContext.fetch(descriptor).first
+            openRoute(url)
+        }
+        // Команды Siri и «Команд» — та же ссылка, что у виджетов (AppRoute)
+        .onChange(of: AppRoute.shared.pending, initial: true) { _, url in
+            guard let url else { return }
+            AppRoute.shared.pending = nil
+            openRoute(url)
+        }
+        // Нажали на книгу или слово в поиске Spotlight: номер записи — это ссылка (SpotlightIndex)
+        .onContinueUserActivity(CSSearchableItemActionType) { activity in
+            guard let id = activity.userInfo?[CSSearchableItemActivityIdentifier] as? String,
+                  let url = URL(string: id) else { return }
+            openRoute(url)
         }
         .bookImportPrompts(pending: $pendingImport, books: libraryForPrompt, onAdded: { book in
             widgetListens = false
@@ -122,9 +133,55 @@ struct ContentView: View {
             }
             .appThemedColorScheme()
         }
+        .fullScreenCover(isPresented: $routedReview) {
+            FlashcardsView()
+                .appThemedColorScheme()
+        }
+        .sheet(item: $routedWord, onDismiss: { modelContext.saveReporting() }) { word in
+            WordDetailView(word: word)
+                .appThemedColorScheme()
+        }
         .fullScreenCover(isPresented: Binding(get: { !readerOnly && !learningOnly && (!modeChosen || asksOnLaunch) }, set: { _ in })) {
             ModeChoiceView { asksOnLaunch = false }
                 .appThemedColorScheme()
+        }
+    }
+
+    /// Ссылки lexistream://: read / listen <id книги> (виджеты, Siri), review (Siri), word?w=&p= (Spotlight)
+    private func openRoute(_ url: URL) {
+        guard url.scheme == AppRoute.scheme else { return }
+        switch url.host {
+        case "read", "listen":
+            guard let id = UUID(uuidString: url.lastPathComponent) else { return }
+            var descriptor = FetchDescriptor<Book>(predicate: #Predicate { $0.id == id })
+            descriptor.fetchLimit = 1
+            guard let book = try? modelContext.fetch(descriptor).first else { return }
+            present { widgetListens = url.host == "listen"; widgetBook = book }
+        case "review":
+            // «Только читалка» — тренировок нет
+            guard !readerOnly else { return }
+            present { routedReview = true }
+        case "word":
+            guard let key = AppRoute.wordKey(url) else { return }
+            let english = key.english, partOfSpeech = key.partOfSpeech
+            var descriptor = FetchDescriptor<Word>(predicate: #Predicate { $0.english == english && $0.partOfSpeech == partOfSpeech })
+            descriptor.fetchLimit = 1
+            guard let word = try? modelContext.fetch(descriptor).first else { return }
+            present { routedWord = word }
+        default:
+            return
+        }
+    }
+
+    /// Уже открыто что-то из ссылок — сначала закрыть: два окна поверх одного места SwiftUI не покажет
+    private func present(_ show: @escaping () -> Void) {
+        guard widgetBook != nil || routedReview || routedWord != nil else { return show() }
+        widgetBook = nil
+        routedReview = false
+        routedWord = nil
+        Task {
+            try? await Task.sleep(for: .milliseconds(600))
+            show()
         }
     }
 

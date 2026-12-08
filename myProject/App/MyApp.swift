@@ -1,6 +1,7 @@
 import SwiftUI
 import SwiftData
 import WidgetKit
+import AppIntents
 
 @main
 struct MyApp: App {
@@ -23,6 +24,8 @@ struct MyApp: App {
 
     // Создаем ModelContainer один раз и храним его в свойстве
     private var container: ModelContainer?
+    /// Та же база — для команд Siri и «Команд» (LexiStreamIntents): они работают вне экранов
+    static var sharedContainer: ModelContainer?
     /// Если база не открылась — вместо падения показываем экран с причиной и копией данных
     private var startupError: String?
 
@@ -33,6 +36,7 @@ struct MyApp: App {
             // База — в общей с виджетом папке: виджет «Повторение» оценивает слова прямо в ней
             let sharedContainer = try ModelContainer(for: AppGroup.schema, configurations: ModelConfiguration(url: Self.storeURL()))
             self.container = sharedContainer
+            Self.sharedContainer = sharedContainer
 
             // Извлекаем контекст в локальную переменную, чтобы безопасно передать его в Task
             let mainContext = sharedContainer.mainContext
@@ -50,6 +54,9 @@ struct MyApp: App {
                 // готовится заранее (если включено в настройках)
                 KokoroML.shared.preloadIfReading()
                 ReaderSpeech.prepareLastBook(in: mainContext)
+                // Поиск iPhone: книги и свои слова; Siri — список книг для «Открой книгу»
+                SpotlightIndex.refresh(in: mainContext)
+                LexiStreamShortcuts.updateAppShortcutParameters()
                 guard AppMode.current == .learning else { return }
                 // Слова озвучивает нейроголос — модель в памяти заранее, первое слово без ожидания
                 NeuralVoice.shared.warmUp()
@@ -101,7 +108,13 @@ struct MyApp: App {
                     await DictionarySignals.flush()
                     if mode == .learning { await DictionaryPatch.sync(context: container.mainContext) }
                 }
-            case .background: shareWithWidget()
+            case .background:
+                shareWithWidget()
+                // Добавили книгу или слово — в поиске iPhone и в списке книг Siri они появятся сразу
+                if let context = container?.mainContext {
+                    SpotlightIndex.refresh(in: context)
+                    LexiStreamShortcuts.updateAppShortcutParameters()
+                }
             default: break
             }
         }
