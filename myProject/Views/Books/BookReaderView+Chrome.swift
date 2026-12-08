@@ -33,7 +33,7 @@ extension BookReaderView {
 
     private var buttonsBar: some View {
         HStack(spacing: 14) {
-            Button(action: { dismiss() }) {
+            Button(action: leave) {
                 Image(systemName: "chevron.left")
                     .scaledFont(size: 20, weight: .semibold)
                     .foregroundColor(style.text)

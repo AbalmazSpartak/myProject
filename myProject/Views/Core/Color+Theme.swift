@@ -306,6 +306,18 @@ private struct SketchRowPlate: View {
     }
 }
 
+/// Тема приложения из Настроек; при «Как в системе» — системная
+enum AppTheme {
+    @MainActor
+    static var colorScheme: ColorScheme {
+        switch UserDefaults.standard.string(forKey: "app_theme") {
+        case "dark": return .dark
+        case "light": return .light
+        default: return UIScreen.main.traitCollection.userInterfaceStyle == .dark ? .dark : .light
+        }
+    }
+}
+
 struct AppThemeModifier: ViewModifier {
     @AppStorage("app_theme") private var appTheme: String = "system"
     @Environment(\.colorScheme) private var colorScheme

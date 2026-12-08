@@ -84,6 +84,8 @@ struct BookReaderView: View {
     @State private var statusVersion = 0
     /// Глава, открытая листанием назад, — открывается на последней странице
     @State private var opensAtEndOf: Int?
+    /// Читалку закрывают (кнопкой или свайпом от края) — тема уже приложения
+    @State var isLeaving = false
     @State private var tappedWord: TappedWord?
     /// Не английская книга: нажатие на слово — толкование из словаря iPhone
     @State private var definedWord: DefinedWord?
@@ -318,8 +320,11 @@ struct BookReaderView: View {
             }
         }
         .background(style.background.ignoresSafeArea())
-        // Тёмная тема книги — светлые часы и батарея в статус-баре
-        .preferredColorScheme(style.colorScheme)
+        // Тёмная тема книги — светлые часы и батарея в статус-баре.
+        // Тема задаётся всему окну и снимается только после ухода читалки с экрана, поэтому при выходе
+        // сразу ставим тему приложения: страница книги и библиотека выезжают уже в своей теме, без перерисовки
+        .preferredColorScheme(isLeaving ? AppTheme.colorScheme : style.colorScheme)
+        .background(BackSwipeWatcher(onBegin: { isLeaving = true }, onCancel: { isLeaving = false }))
         .readableColumn(PadLayout.readerWidth)
         .onAppear(perform: setUpListening)
         .task {
@@ -690,10 +695,17 @@ struct BookReaderView: View {
         UserDefaults.standard.object(forKey: speechPlaceKey(book)) as? Int
     }
 
+    /// Закрыть читалку: сначала тема приложения, на следующем шаге — уход с экрана,
+    /// чтобы экран под читалкой выехал уже в своей теме
+    func leave() {
+        isLeaving = true
+        DispatchQueue.main.async { dismiss() }
+    }
+
     /// «Вниз» в плеере: вошли послушать — сразу к странице книги; иначе — к тексту
     private func closePlayer() {
         if closesToBook {
-            dismiss()
+            leave()
         } else {
             isShowingPlayer = false
         }

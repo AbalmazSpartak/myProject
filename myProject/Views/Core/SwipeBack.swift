@@ -32,6 +32,60 @@ extension View {
     }
 }
 
+/// Сообщает, что экран начали закрывать свайпом от левого края (onBegin), и что свайп отменили — палец вернули (onCancel)
+struct BackSwipeWatcher: UIViewRepresentable {
+    var onBegin: () -> Void
+    var onCancel: () -> Void
+
+    func makeUIView(context: Context) -> Probe {
+        let probe = Probe()
+        probe.isUserInteractionEnabled = false
+        return probe
+    }
+
+    func updateUIView(_ uiView: Probe, context: Context) {
+        uiView.onBegin = onBegin
+        uiView.onCancel = onCancel
+    }
+
+    final class Probe: UIView {
+        var onBegin: () -> Void = {}
+        var onCancel: () -> Void = {}
+        private weak var gesture: UIGestureRecognizer?
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            gesture?.removeTarget(self, action: #selector(changed))
+            gesture = nil
+            guard window != nil else { return }
+            // Экран встраивается в стек навигации чуть позже — жест ищем на следующем шаге
+            Task { @MainActor [weak self] in self?.connect() }
+        }
+
+        private var navigation: UINavigationController? {
+            var responder: UIResponder? = self
+            while let current = responder, !(current is UIViewController) { responder = current.next }
+            return (responder as? UIViewController)?.navigationController
+        }
+
+        private func connect() {
+            guard window != nil, gesture == nil, let back = navigation?.interactivePopGestureRecognizer else { return }
+            back.addTarget(self, action: #selector(changed))
+            gesture = back
+        }
+
+        @objc private func changed(_ recognizer: UIGestureRecognizer) {
+            guard recognizer.state == .began, let navigation,
+                  // Закрывают именно этот экран, а не открытый поверх него
+                  let top = navigation.topViewController?.view, isDescendant(of: top) else { return }
+            onBegin()
+            navigation.transitionCoordinator?.notifyWhenInteractionChanges { [weak self] context in
+                if context.isCancelled { self?.onCancel() }
+            }
+        }
+    }
+}
+
 private struct ConditionalSwipeBack: ViewModifier {
     let condition: Bool
     @State private var isVisible = false
