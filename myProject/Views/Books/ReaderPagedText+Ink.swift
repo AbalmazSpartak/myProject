@@ -180,6 +180,32 @@ extension ReaderPagedText {
         .foregroundColor(.accentColor)
     }
 
+    /// Первая (или последняя) страница соседней главы, если она уже собрана и поделена под этот же размер
+    func neighborPage(_ chapter: Int, last: Bool) -> (segments: [ReaderPaginator.Segment], paragraphs: [AttributedString])? {
+        guard let chapterCache, !paginatedKey.isEmpty, let paragraphs = chapterCache.linked(chapter),
+              let pages = chapterCache.pages(chapter, key: paginatedKey),
+              let segments = last ? pages.last : pages.first,
+              segments.allSatisfy({ paragraphs.indices.contains($0.paragraph) }) else { return nil }
+        return (segments, paragraphs)
+    }
+
+    /// Страница соседней главы на краю, пока её листают: та же вёрстка, что у её настоящей страницы,
+    /// без подсветки чтения вслух и поиска — они относятся к открытой главе
+    func previewPage(_ segments: [ReaderPaginator.Segment], paragraphs: [AttributedString]) -> some View {
+        VStack(alignment: .leading, spacing: ReaderPaginator.paragraphSpacing) {
+            ForEach(segments, id: \.self) { segment in
+                ReaderPageSegment(segment: segment, text: paragraphs[segment.paragraph], font: readerFont.font(size: fontSize),
+                                  textColor: textColor, lineSpacing: lineSpacing, hyphenation: hyphenation,
+                                  uiFont: readerFont.uiFont(size: fontSize), speech: speech, mark: mark,
+                                  selected: nil, isPreview: true)
+            }
+        }
+        .padding(.horizontal, Self.horizontalPadding)
+        .padding(.top, Self.topPadding)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(background)
+    }
+
     func edgePage(_ title: String) -> some View {
         Text(title)
             .font(.system(size: 17, weight: .semibold))

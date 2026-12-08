@@ -17,10 +17,12 @@ struct ReaderPageSegment: View {
     let selected: NSRange?
     /// Места заметок в этом абзаце: подсвечиваются
     var noted: [NoteMark] = []
+    /// Страница соседней главы на краю при листании: чтение вслух и поиск — в открытой главе, их не подсвечиваем
+    var isPreview = false
 
     var body: some View {
-        let isReading = speech.paragraph == segment.paragraph
-        let sliced = slice(highlighting: isReading, marked: mark.paragraph == segment.paragraph ? mark.range : nil)
+        let isReading = !isPreview && speech.paragraph == segment.paragraph
+        let sliced = slice(highlighting: isReading, marked: !isPreview && mark.paragraph == segment.paragraph ? mark.range : nil)
         Group {
             if hyphenation {
                 HyphenatedLabel(text: sliced, font: uiFont, color: UIColor(textColor), lineSpacing: lineSpacing)
@@ -64,7 +66,7 @@ struct ReaderPageSegment: View {
                 result[wordRange].backgroundColor = Color.yellow.opacity(0.45)
             }
         }
-        if !mark.pageQuery.isEmpty {
+        if !isPreview, !mark.pageQuery.isEmpty {
             for found in BookSearch.ranges(of: mark.pageQuery, in: String(text.characters)) {
                 let visible = NSIntersectionRange(found, segment.range)
                 guard visible.length > 0 else { continue }

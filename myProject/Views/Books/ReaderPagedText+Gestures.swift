@@ -161,14 +161,23 @@ extension ReaderPagedText {
         // Открыта панель выделения, а ширина та же — это клавиатура (вписывают перевод) сжала экран по высоте:
         // страницы не пересчитываем, иначе страница сменится и выделение со своей панелью пропадут
         if selection != nil, !pages.isEmpty, abs(size.width - paginatedWidth) < 1 { return }
-        let plain = plainParagraphs, font = readerFont, fontSize = fontSize, lineSpacing = lineSpacing
-        let height = size.height - fontSize * 0.6
-        let result = await Task.detached(priority: .userInitiated) {
-            ReaderPaginator.pages(paragraphs: plain, font: font.uiFont(size: fontSize), lineSpacing: lineSpacing,
-                                  size: CGSize(width: size.width, height: height))
-        }.value
+        let key = pageKey(size)
+        // Глава пришла уже поделённой (соседнюю делили заранее) — открыта сразу, считать нечего
+        if !pages.isEmpty, paginatedKey == key {
+            paginatedWidth = size.width
+            if mark.paragraph == startParagraph, let target = markedPage(), target != page {
+                isSettingPage = true
+                page = target
+            }
+            reportPageParagraphs()
+            await prepareNeighbors(size, key: key)
+            return
+        }
+        let result = await pages(of: plainParagraphs, size: size, priority: .userInitiated)
         // Размер уже сменился (поворот экрана) — этот расчёт устарел, его страницы не подставлять
         guard !result.isEmpty, !Task.isCancelled else { return }
+        chapterCache?.setPages(result, chapter: chapterID, key: key)
+        paginatedKey = key
         // Место чтения — начало открытой страницы: абзац и символ в нём, чтобы после поворота экрана остаться на том же тексте
         let keepSegment = pages.isEmpty ? nil : pages[safe: page]?.first
         let keep = keepSegment?.paragraph ?? startParagraph
@@ -177,10 +186,12 @@ extension ReaderPagedText {
         paginatedWidth = size.width
         inkLayouts.layouts.removeAll()
         pages = result
-        defer { reportPageParagraphs() }
         // Глава открыта поиском — сразу страница с найденным словом, а не начало абзаца
         if opening, mark.paragraph == startParagraph, let target = markedPage() {
             page = target
+        } else if opening, startsAtEnd {
+            // Листали назад из следующей главы — её последняя страница
+            page = result.count - 1
         } else {
             page = result.firstIndex { segments in
                 segments.contains { segment in
@@ -189,6 +200,29 @@ extension ReaderPagedText {
                     return keepSegment.range.location >= segment.range.location && keepSegment.range.location < NSMaxRange(segment.range)
                 }
             } ?? result.firstIndex { $0.contains { $0.paragraph == keep } } ?? 0
+        }
+        reportPageParagraphs()
+        await prepareNeighbors(size, key: key)
+    }
+
+    /// Деление на страницы — в фоне
+    private func pages(of paragraphs: [String], size: CGSize, priority: TaskPriority) async -> [[ReaderPaginator.Segment]] {
+        let font = readerFont, fontSize = fontSize, lineSpacing = lineSpacing
+        let pageSize = CGSize(width: size.width, height: size.height - fontSize * 0.6)
+        return await Task.detached(priority: priority) {
+            ReaderPaginator.pages(paragraphs: paragraphs, font: font.uiFont(size: fontSize), lineSpacing: lineSpacing, size: pageSize)
+        }.value
+    }
+
+    /// Соседние главы делятся заранее, под этот же размер и шрифт: переход в них — сразу, а на краях видна их страница
+    private func prepareNeighbors(_ size: CGSize, key: String) async {
+        guard let chapterCache else { return }
+        chapterCache.keep(around: chapterID)
+        for neighbor in [chapterID + 1, chapterID - 1] {
+            guard chapterCache.pages(neighbor, key: key) == nil, let plain = plainChapter(neighbor) else { continue }
+            let result = await pages(of: plain, size: size, priority: .utility)
+            guard !Task.isCancelled else { return }
+            if !result.isEmpty { chapterCache.setPages(result, chapter: neighbor, key: key) }
         }
     }
 

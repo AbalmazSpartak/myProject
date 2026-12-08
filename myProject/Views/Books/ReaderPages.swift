@@ -61,9 +61,20 @@ struct ReaderPagedText: View, Equatable {
     var onSketch: (String, Int, NSRange) -> Void = { _, _, _ in }
     /// Нажали значок рукописной заметки на полях
     var onOpenSketch: (UUID) -> Void = { _ in }
+    /// Готовые главы: свои страницы — туда, соседние главы — делятся заранее и видны на краях при листании
+    var chapterCache: ReaderChapterCache?
+    /// Глава пересобрана (статусы слов) — перерисовать страницы на месте
+    var linkedVersion = 0
+    /// Глава открыта листанием назад — с последней страницы
+    var startsAtEnd = false
+    /// Абзацы другой главы книги — делить соседние главы заранее
+    var plainChapter: (Int) -> [String]? = { _ in nil }
 
+    /// Страницы могут прийти готовыми (из chapterCache) — тогда глава открывается сразу, без загрузки
     @State var pages: [[ReaderPaginator.Segment]] = []
     @State var page = 0
+    /// Размер и шрифт, под которые поделены pages
+    @State var paginatedKey = ""
     /// Нажатие на страницу: где и когда началось, сдвинулся ли палец (тогда это свайп), сработало ли долгое
     @State var press: (start: Date, location: CGPoint, moved: Bool, long: Bool)?
     @State var longPress: Task<Void, Never>?
@@ -97,6 +108,17 @@ struct ReaderPagedText: View, Equatable {
             && lhs.curl == rhs.curl && lhs.animated == rhs.animated && lhs.background == rhs.background && lhs.bookTitle == rhs.bookTitle
             && lhs.bottomInset == rhs.bottomInset && lhs.language == rhs.language && lhs.bookmarked == rhs.bookmarked && lhs.noted == rhs.noted
             && lhs.isDrawing == rhs.isDrawing && lhs.ink == rhs.ink && lhs.sketches == rhs.sketches
+            && lhs.linkedVersion == rhs.linkedVersion
+    }
+
+    /// Страница, где начинается абзац
+    static func startPage(in pages: [[ReaderPaginator.Segment]], paragraph: Int) -> Int {
+        pages.firstIndex { $0.contains { $0.paragraph == paragraph } } ?? 0
+    }
+
+    /// Размер и шрифт, под которые делят страницы: сменились — делить заново
+    func pageKey(_ size: CGSize) -> String {
+        "\(Int(size.width))x\(Int(size.height))-\(readerFont.rawValue)-\(fontSize)-\(lineSpacing)-\(hyphenation)"
     }
 
     var body: some View {
@@ -141,7 +163,7 @@ struct ReaderPagedText: View, Equatable {
                     }
                 }
             }
-            .task(id: "\(Int(textSize.width))x\(Int(textSize.height))-\(readerFont.rawValue)-\(fontSize)-\(lineSpacing)-\(hyphenation)") {
+            .task(id: pageKey(textSize)) {
                 await paginate(textSize)
             }
         }
@@ -193,10 +215,19 @@ struct ReaderPagedText: View, Equatable {
     /// Страница целиком: -1 и pages.count — переходы в соседние главы
     @ViewBuilder
     private func pageContent(_ index: Int, width: CGFloat, textWidth: CGFloat) -> some View {
+        // Края — соседние главы: их настоящая страница, если уже готова, иначе — надпись
         if index == -1 {
-            edgePage("‹ Предыдущая глава")
+            if let preview = neighborPage(chapterID - 1, last: true) {
+                previewPage(preview.segments, paragraphs: preview.paragraphs)
+            } else {
+                edgePage("‹ Предыдущая глава")
+            }
         } else if index == pages.count {
-            edgePage("Следующая глава ›")
+            if let preview = neighborPage(chapterID + 1, last: false) {
+                previewPage(preview.segments, paragraphs: preview.paragraphs)
+            } else {
+                edgePage("Следующая глава ›")
+            }
         } else if let segments = pages[safe: index] {
             pageBody(segments, page: index)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

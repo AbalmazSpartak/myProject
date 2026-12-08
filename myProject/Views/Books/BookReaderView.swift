@@ -75,9 +75,15 @@ struct BookReaderView: View {
     @State var pendingLiveRecording: LibriVox.Audiobook?
     /// Абзац, с которого открыть главу
     @State var startParagraph = 0
-    /// Абзацы главы, где каждое слово — ссылка на перевод. Готовятся один раз при открытии главы:
-    /// разбор на каждой перерисовке давал рывки при прокрутке
-    @State private var linkedParagraphs: [AttributedString]?
+    /// Главы, где каждое слово — ссылка на перевод, и их страницы. Готовятся один раз, соседние — заранее:
+    /// разбор на каждой перерисовке давал рывки при прокрутке, а при переходе в другую главу была загрузка
+    @State private var chapterCache = ReaderChapterCache()
+    /// Растёт, когда открытая глава собрана (или пересобрана), — по нему читалка перерисовывается
+    @State private var linkedVersion = 0
+    /// Статусы слов в тексте устарели (закрыли карточку слова) — глава пересобирается, а на экране пока прежняя
+    @State private var statusVersion = 0
+    /// Глава, открытая листанием назад, — открывается на последней странице
+    @State private var opensAtEndOf: Int?
     @State private var tappedWord: TappedWord?
     /// Не английская книга: нажатие на слово — толкование из словаря iPhone
     @State private var definedWord: DefinedWord?
@@ -175,6 +181,21 @@ struct BookReaderView: View {
         chapters.indices.contains(chapterIndex) ? chapters[chapterIndex] : nil
     }
 
+    /// Открытая глава со ссылками на слова; nil — ещё собирается
+    private var linkedParagraphs: [AttributedString]? {
+        _ = linkedVersion
+        return chapterCache.linked(chapterIndex)
+    }
+
+    /// Страницы открытой главы, если уже поделены, и с какой начать
+    private var readyPages: (pages: [[ReaderPaginator.Segment]], page: Int, key: String)? {
+        let key = chapterCache.pagesKey
+        guard let pages = chapterCache.pages(chapterIndex, key: key), !pages.isEmpty else { return nil }
+        if opensAtEndOf == chapterIndex { return (pages, pages.count - 1, key) }
+        let place = chapterStarts.indices.contains(chapterIndex) ? book.position - chapterStarts[chapterIndex] : startParagraph
+        return (pages, ReaderPagedText.startPage(in: pages, paragraph: place), key)
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             // Место под шапку — всегда одной высоты: свёрнута она или нет, текст не перекрывается и страница не прыгает
@@ -240,7 +261,14 @@ struct BookReaderView: View {
                     inkController: inkController,
                     onInkChange: replaceInk,
                     onSketch: { text, paragraph, range in newSketch(text: text, paragraph: paragraph, location: range.location) },
-                    onOpenSketch: openSketch
+                    onOpenSketch: openSketch,
+                    chapterCache: chapterCache,
+                    linkedVersion: linkedVersion,
+                    startsAtEnd: opensAtEndOf == chapterIndex,
+                    plainChapter: { chapters.indices.contains($0) ? chapters[$0].paragraphs : nil },
+                    pages: readyPages?.pages ?? [],
+                    page: readyPages?.page ?? 0,
+                    paginatedKey: readyPages?.key ?? ""
                 )
                 .equatable()
                 .id("\(chapterIndex)-\(style.phonicsID)-\(themeSwitchID)-\(contentVersion)")
@@ -282,7 +310,7 @@ struct BookReaderView: View {
                     chapterNavigation
                 }
                 .equatable()
-                .id("\(chapterIndex)-\(style.phonicsID)-\(themeSwitchID)-\(showsParallel)-\(translationVersion)-\(contentVersion)")
+                .id("\(chapterIndex)-\(style.phonicsID)-\(themeSwitchID)-\(showsParallel)-\(translationVersion)-\(contentVersion)-\(linkedVersion)")
             } else {
                 Spacer()
                 ProgressView()
@@ -364,10 +392,10 @@ struct BookReaderView: View {
             speech.notice = nil
         }
         // Глава готовится, когда главы загружены и при каждой смене главы
-        .task(id: "\(chapters.count)-\(chapterIndex)-\(style.phonicsID)-\(themeSwitchID)-\(contentVersion)") { await prepareChapter() }
+        .task(id: "\(chapters.count)-\(chapterIndex)-\(style.phonicsID)-\(themeSwitchID)-\(contentVersion)-\(statusVersion)") { await prepareChapter() }
         .sheet(item: $tappedWord, onDismiss: {
-            // Слово могли добавить в словарь или отметить «Знаю» — статусы в тексте обновляем
-            if style.showsStatus { contentVersion += 1 }
+            // Слово могли добавить в словарь или отметить «Знаю» — статусы в тексте обновляем, текст при этом не пропадает
+            if style.showsStatus { statusVersion += 1 }
         }) { tapped in
             WordLookupView(tapped: tapped, bookTitle: book.title) {
                 tappedWord = nil
@@ -637,6 +665,8 @@ struct BookReaderView: View {
     /// Под плеером текст не виден — его «верхний абзац» тоже не место: при «Слушать» страница открывается с начала той,
     /// где лежит абзац, и место отъезжало к её первому абзацу ещё до ▶️
     private func rememberVisiblePlace(_ paragraph: Int) {
+        // Перелистнули — глава, открытая с конца, дальше открывается по месту чтения
+        opensAtEndOf = nil
         guard chapterStarts.indices.contains(chapterIndex), !isShowingPlayer else { return }
         if speech.isPlaying || speech.isPreparing, speech.isLoaded(book: book.id, chapter: chapterIndex) { return }
         book.position = chapterStarts[chapterIndex] + paragraph
@@ -675,30 +705,46 @@ struct BookReaderView: View {
         isShowingPlayer = false
     }
 
-    /// Ссылки на слова для всей главы — в фоне, один раз; с подсветкой правил чтения, если она включена
+    /// Ссылки на слова для всей главы — в фоне, один раз; с подсветкой правил чтения, если она включена.
+    /// Соседние главы готовятся следом, тоже в фоне: переход в них — без загрузки
     private func prepareChapter() async {
         guard let chapter else { return }
         // Глава собирается заново и при смене подсветки — открываем её там же, где читали
         if chapterStarts.indices.contains(chapterIndex) {
             startParagraph = min(max(book.position - chapterStarts[chapterIndex], 0), max(chapter.paragraphs.count - 1, 0))
         }
-        linkedParagraphs = nil
         updateChapterTranslations()
         pageParagraphs.range = nil
-        let paragraphs = chapter.paragraphs
+        let key = "\(style.phonicsID)-\(themeSwitchID)"
+        chapterCache.prepare(key: key, contentVersion: contentVersion)
+        // Статусы слов сменились — открытая глава остаётся на экране, пока собирается новая; соседние — заново
+        let statusChanged = chapterCache.linkedStatus != statusVersion
+        if statusChanged {
+            chapterCache.linkedStatus = statusVersion
+            chapterCache.dropLinked(except: chapterIndex)
+        }
         // Правила чтения — английские: в книге на другом языке не подсвечиваем
         let english = isEnglish
         let phonics = english ? style.phonics : nil
         let palette = style.phonicsPalette(isDark: isNight)
         // Статусы слов: словарь читаем здесь (главный поток), окрашиваем в фоне
         let statuses = english && style.showsStatus ? BookWordStatusSnapshot.make(in: modelContext) : nil
-        linkedParagraphs = await Task.detached(priority: .userInitiated) {
-            var cache: [String: ReadingRules.Highlight?] = [:]
-            return paragraphs.enumerated().map {
-                Self.linked($1, paragraph: $0, english: english, phonics: phonics, palette: palette, statuses: statuses, cache: &cache)
-            }
-        }.value
-        speech.load(paragraphs: paragraphs, chapterTitle: chapter.title, bookTitle: book.title,
+        func link(_ paragraphs: [String], priority: TaskPriority) async -> [AttributedString] {
+            await Task.detached(priority: priority) {
+                var cache: [String: ReadingRules.Highlight?] = [:]
+                return paragraphs.enumerated().map {
+                    Self.linked($1, paragraph: $0, english: english, phonics: phonics, palette: palette, statuses: statuses, cache: &cache)
+                }
+            }.value
+        }
+        if statusChanged || chapterCache.linked(chapterIndex) == nil {
+            let index = chapterIndex
+            chapterCache.setLinked(await link(chapter.paragraphs, priority: .userInitiated), chapter: index, key: key)
+            linkedVersion += 1
+            // Пока собирали, перешли в другую главу — она готовится своей задачей
+            guard !Task.isCancelled else { return }
+        }
+        speech.load(paragraphs: chapter.paragraphs, chapterTitle: chapter.title, bookTitle: book.title,
                     author: book.author, cover: book.coverData, bookID: book.id, chapter: chapterIndex)
         if continuesReading {
             continuesReading = false
@@ -706,6 +752,12 @@ struct BookReaderView: View {
         } else {
             // Вошли послушать — голос только прогревается: модель в память, первые фразы — заранее; звук — по ▶️
             warmUpSpeech()
+        }
+        chapterCache.keep(around: chapterIndex)
+        for neighbor in [chapterIndex + 1, chapterIndex - 1] where chapters.indices.contains(neighbor) {
+            guard chapterCache.linked(neighbor) == nil else { continue }
+            chapterCache.setLinked(await link(chapters[neighbor].paragraphs, priority: .utility), chapter: neighbor, key: key)
+            guard !Task.isCancelled else { return }
         }
     }
 
@@ -725,6 +777,7 @@ struct BookReaderView: View {
         speech.stop()
         mark.clear()
         startParagraph = atEnd ? max(chapters[index].paragraphs.count - 1, 0) : 0
+        opensAtEndOf = atEnd ? index : nil
         chapterIndex = index
         book.position = chapterStarts[index] + startParagraph
     }
