@@ -616,6 +616,7 @@ final class InkSelectionView: UIView, UIGestureRecognizerDelegate {
     private let mirrorButton = UIButton(type: .system)
     private let copyButton = UIButton(type: .system)
     private let groupButton = UIButton(type: .system)
+    private let orderButton = UIButton(type: .system)
     /// Кнопки над рамкой: повернуть против и по часовой стрелке, удалить
     private let actions = UIStackView()
 
@@ -687,7 +688,20 @@ final class InkSelectionView: UIView, UIGestureRecognizerDelegate {
         groupButton.configuration = mirror
         groupButton.addAction(UIAction { [weak self] _ in self?.toggleGroup() }, for: .touchUpInside)
 
-        [rotateLeftButton, rotateRightButton, mirrorButton, copyButton, groupButton, deleteButton].forEach(actions.addArrangedSubview)
+        var order = mirror
+        order.image = UIImage(systemName: "square.3.layers.3d")
+        orderButton.configuration = order
+        orderButton.accessibilityLabel = "Порядок"
+        orderButton.showsMenuAsPrimaryAction = true
+        orderButton.menu = UIMenu(children: [
+            UIAction(title: "На передний план", image: UIImage(systemName: "arrow.up.to.line")) { [weak self] _ in self?.reorder(.front) },
+            UIAction(title: "Вперёд", image: UIImage(systemName: "arrow.up")) { [weak self] _ in self?.reorder(.forward) },
+            UIAction(title: "Назад", image: UIImage(systemName: "arrow.down")) { [weak self] _ in self?.reorder(.backward) },
+            UIAction(title: "На задний план", image: UIImage(systemName: "arrow.down.to.line")) { [weak self] _ in self?.reorder(.back) }
+        ])
+
+        [rotateLeftButton, rotateRightButton, mirrorButton, copyButton, groupButton, orderButton, deleteButton]
+            .forEach(actions.addArrangedSubview)
         actions.isHidden = true
         addSubview(actions)
 
@@ -828,6 +842,28 @@ final class InkSelectionView: UIView, UIGestureRecognizerDelegate {
         let result = PKDrawing(strokes: drawing.strokes.enumerated().map { selected.contains($0.offset) ? change($0.element) : $0.element })
         session?.edit(result)
         updateFrame(selectionFrame(in: result))
+    }
+
+    private enum Order { case front, forward, backward, back }
+
+    /// Порядок «кто сверху»: выделенное (группа — целиком) переезжает поверх или под другие линии, на шаг или до конца
+    private func reorder(_ order: Order) {
+        guard let drawing = session?.drawing else { return }
+        let strokes = drawing.strokes
+        let picked = selected.sorted().filter(strokes.indices.contains)
+        guard let lowest = picked.first, let highest = picked.last else { return }
+        let others = strokes.indices.filter { !selected.contains($0) }
+        let below = switch order {
+        case .front: others.count
+        case .back: 0
+        case .forward: min(others.count, others.filter { $0 < highest }.count + 1)
+        case .backward: max(0, others.filter { $0 < lowest }.count - 1)
+        }
+        let result = others[..<below].map { strokes[$0] } + picked.map { strokes[$0] } + others[below...].map { strokes[$0] }
+        selected = Set(below..<(below + picked.count))
+        session?.edit(PKDrawing(strokes: result))
+        updateFrame(selectionFrame(in: PKDrawing(strokes: result)))
+        Haptics.tap()
     }
 
     /// Выделенное — одна группа целиком (тогда кнопка разгруппирует)
