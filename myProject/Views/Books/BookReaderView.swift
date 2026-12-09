@@ -780,9 +780,17 @@ struct BookReaderView: View {
             // Страницы — простой текст сразу, деление на страницы начинается, не дожидаясь цветов.
             // В прокрутке ждём цвета: там глава при замене строится заново и прокрутка прыгнула бы
             if decorates, style.layout == .pages, chapterCache.linked(index) == nil {
-                chapterCache.setLinked(chapter.paragraphs.map { AttributedString($0) }, chapter: index, key: key, isPlain: true)
+                var paragraphs = chapter.paragraphs.map { AttributedString($0) }
+                chapterCache.setLinked(paragraphs, chapter: index, key: key, isPlain: true)
                 linkedVersion += 1
                 startSpeech()
+                // Сначала — абзацы открытой страницы: её цвета видны почти сразу (большая глава красится секунды)
+                let visible = PageSegments.visibleParagraphs(lengths: chapter.paragraphs.map { ($0 as NSString).length },
+                                                             from: startParagraph, atEnd: opensAtEndOf == index)
+                let statuses = await readStatuses()
+                paragraphs.replaceSubrange(visible, with: await link(Array(chapter.paragraphs[visible]), statuses: statuses, priority: .userInitiated))
+                chapterCache.setLinked(paragraphs, chapter: index, key: key, isPlain: true)
+                linkedVersion += 1
             }
             let statuses = await readStatuses()
             chapterCache.setLinked(await link(chapter.paragraphs, statuses: statuses, priority: .userInitiated), chapter: index, key: key)

@@ -10,6 +10,33 @@ nonisolated enum PageSegments {
         let length: Int
     }
 
+    /// Абзацы, которые почти наверняка на открытой странице, — их красят первыми, остальная глава следом.
+    /// От места чтения: назад около страницы (страница может начинаться с абзацев выше) и вперёд около страницы.
+    /// atEnd — открыли последнюю страницу главы: берём конец главы. letters — сколько букв примерно вмещает страница
+    static func visibleParagraphs(lengths: [Int], from start: Int, atEnd: Bool, letters: Int = 1200) -> Range<Int> {
+        guard !lengths.isEmpty else { return 0..<0 }
+        if atEnd {
+            var lower = lengths.count, count = 0
+            while lower > 0, count < letters * 2 {
+                lower -= 1
+                count += lengths[lower]
+            }
+            return lower..<lengths.count
+        }
+        let start = min(max(start, 0), lengths.count - 1)
+        var lower = start, before = 0
+        while lower > 0, before < letters {
+            lower -= 1
+            before += lengths[lower]
+        }
+        var upper = start, after = 0
+        while upper < lengths.count, after < letters {
+            after += lengths[upper]
+            upper += 1
+        }
+        return lower..<upper
+    }
+
     /// starts — с какого символа склеенного текста начинается каждый абзац; lengths — длины абзацев
     static func pieces(starts: [Int], lengths: [Int], chars: NSRange) -> [Piece] {
         guard !starts.isEmpty, starts.count == lengths.count else { return [] }

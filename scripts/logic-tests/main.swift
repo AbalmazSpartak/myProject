@@ -842,6 +842,19 @@ do {
     expectEqual(WordExport.fileName(format: .anki, date: lateEvening), "LexiStream-Anki-2026-12-04.txt", "файл: для Anki — .txt")
 }
 
+// MARK: - Абзацы открытой страницы (их красят первыми)
+
+do {
+    let lengths = Array(repeating: 300, count: 20)
+    expectEqual(PageSegments.visibleParagraphs(lengths: lengths, from: 10, atEnd: false), 6..<14, "страница: по 4 абзаца назад и вперёд")
+    expectEqual(PageSegments.visibleParagraphs(lengths: lengths, from: 0, atEnd: false), 0..<4, "начало главы: назад брать нечего")
+    expectEqual(PageSegments.visibleParagraphs(lengths: lengths, from: 19, atEnd: false), 15..<20, "последний абзац: до конца главы")
+    expectEqual(PageSegments.visibleParagraphs(lengths: lengths, from: 50, atEnd: false), 15..<20, "место за концом главы — как последний абзац")
+    expectEqual(PageSegments.visibleParagraphs(lengths: lengths, from: 0, atEnd: true), 12..<20, "открыли с конца: две страницы конца главы")
+    expectEqual(PageSegments.visibleParagraphs(lengths: [5000, 10, 10], from: 0, atEnd: false), 0..<1, "длинный абзац — он один")
+    expectEqual(PageSegments.visibleParagraphs(lengths: [], from: 3, atEnd: false), 0..<0, "пустая глава")
+}
+
 // MARK: - Итог
 
 if failures.isEmpty {
