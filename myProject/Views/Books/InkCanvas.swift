@@ -228,6 +228,8 @@ final class InkController {
 
     /// Сколько штрихов на листе было до новой линии — чтобы выпрямлять только что нарисованную
     var strokeCount: Int { history.last?.strokes.count ?? 0 }
+    /// Рисунок листа до последней правки
+    var currentDrawing: PKDrawing? { history.last }
 
     var pkTool: PKTool {
         switch tool {
@@ -438,6 +440,14 @@ struct InkCanvasView: UIViewRepresentable {
         func canvasViewDrawingDidChange(_ canvasView: PKCanvasView) {
             guard !isApplying, parent.isEditing else { return }
             var drawing = canvasView.drawing
+            // Ластик не стирает закреплённое
+            if parent.controller.tool == .eraser, let previous = parent.controller.currentDrawing,
+               let restored = InkLock.protected(drawing, previous: previous) {
+                drawing = restored
+                set(drawing, on: canvasView)
+                // Задели только закреплённое — ничего не стёрлось, правки нет
+                if restored.strokes.count == previous.strokes.count { return }
+            }
             // В конце линии палец задержали — линия становится прямой
             if host?.takeStraighten() == true, parent.controller.tool.draws,
                drawing.strokes.count > parent.controller.strokeCount, let last = drawing.strokes.last {
@@ -617,6 +627,7 @@ final class InkSelectionView: UIView, UIGestureRecognizerDelegate {
     private let copyButton = UIButton(type: .system)
     private let groupButton = UIButton(type: .system)
     private let orderButton = UIButton(type: .system)
+    private let lockButton = UIButton(type: .system)
     /// Кнопки над рамкой: повернуть против и по часовой стрелке, удалить
     private let actions = UIStackView()
 
@@ -700,7 +711,10 @@ final class InkSelectionView: UIView, UIGestureRecognizerDelegate {
             UIAction(title: "На задний план", image: UIImage(systemName: "arrow.down.to.line")) { [weak self] _ in self?.reorder(.back) }
         ])
 
-        [rotateLeftButton, rotateRightButton, mirrorButton, copyButton, groupButton, orderButton, deleteButton]
+        lockButton.configuration = mirror
+        lockButton.addAction(UIAction { [weak self] _ in self?.toggleLock() }, for: .touchUpInside)
+
+        [rotateLeftButton, rotateRightButton, mirrorButton, copyButton, groupButton, orderButton, lockButton, deleteButton]
             .forEach(actions.addArrangedSubview)
         actions.isHidden = true
         addSubview(actions)
@@ -792,7 +806,7 @@ final class InkSelectionView: UIView, UIGestureRecognizerDelegate {
 
     /// Общий ход жестов двух пальцев: первый начавшийся запоминает рисунок, последний закончившийся — сохраняет
     private func twoFinger(_ state: UIGestureRecognizer.State, update: () -> Void) {
-        guard !selected.isEmpty else { return }
+        guard !selected.isEmpty, !isLockedSelection || base != nil else { return }
         switch state {
         case .began:
             activeTwoFinger += 1
@@ -842,6 +856,24 @@ final class InkSelectionView: UIView, UIGestureRecognizerDelegate {
         let result = PKDrawing(strokes: drawing.strokes.enumerated().map { selected.contains($0.offset) ? change($0.element) : $0.element })
         session?.edit(result)
         updateFrame(selectionFrame(in: result))
+    }
+
+    /// Выделено только закреплённое — двигать и менять нельзя, можно только открепить
+    private var isLockedSelection: Bool {
+        guard let drawing = session?.drawing, !selected.isEmpty else { return false }
+        return selected.allSatisfy { drawing.strokes.indices.contains($0) && InkLock.isLocked(drawing.strokes[$0]) }
+    }
+
+    /// «Закрепить» / «Открепить»
+    private func toggleLock() {
+        guard let drawing = session?.drawing, !selected.isEmpty else { return }
+        let lock = !isLockedSelection
+        let result = PKDrawing(strokes: drawing.strokes.enumerated().map { index, stroke in
+            selected.contains(index) ? InkLock.set(stroke, locked: lock) : stroke
+        })
+        session?.edit(result)
+        updateFrame(selectionFrame(in: result))
+        Haptics.tap()
     }
 
     private enum Order { case front, forward, backward, back }
@@ -939,7 +971,7 @@ final class InkSelectionView: UIView, UIGestureRecognizerDelegate {
     private func begin(at point: CGPoint) {
         guard let drawing = session?.drawing else { return }
         shift = .identity
-        if let frame = selectionFrame(in: drawing) {
+        if !isLockedSelection, let frame = selectionFrame(in: drawing) {
             let corners = Self.corners(of: frame)
             if let index = corners.indices.min(by: { hypot(corners[$0].x - point.x, corners[$0].y - point.y) < hypot(corners[$1].x - point.x, corners[$1].y - point.y) }),
                hypot(corners[index].x - point.x, corners[index].y - point.y) < Self.handleTouch {
@@ -1002,7 +1034,8 @@ final class InkSelectionView: UIView, UIGestureRecognizerDelegate {
             let inside = points.filter { path.contains($0) }.count
             return inside * 2 >= points.count
         })
-        selected = InkGroup.expanded(selected, in: drawing)
+        // Петля обходит закреплённое — чтобы не утащить его вместе с соседними линиями
+        selected = InkGroup.expanded(selected, in: drawing).filter { !InkLock.isLocked(drawing.strokes[$0]) }
         if !selected.isEmpty { Haptics.tap() }
         updateFrame(selectionFrame(in: drawing))
     }
@@ -1027,7 +1060,9 @@ final class InkSelectionView: UIView, UIGestureRecognizerDelegate {
 
     private func updateFrame(_ frame: CGRect?) {
         let drawing = session?.drawing
-        session?.selectionChanged(frame == nil ? [] : selected.sorted().compactMap { index in
+        let locked = frame != nil && isLockedSelection
+        // Закреплённое панель не перекрашивает
+        session?.selectionChanged(frame == nil || locked ? [] : selected.sorted().compactMap { index in
             drawing.flatMap { $0.strokes.indices.contains(index) ? $0.strokes[index] : nil }
         })
         CATransaction.begin()
@@ -1040,10 +1075,11 @@ final class InkSelectionView: UIView, UIGestureRecognizerDelegate {
             return
         }
         frameLayer.path = UIBezierPath(rect: frame).cgPath
+        frameLayer.strokeColor = (locked ? UIColor.systemGray : UIColor(Color.brandTint)).cgColor
         // Группа — одна кнопка: несколько линий — «Сгруппировать», целая группа — «Разгруппировать»
         if let drawing {
             let isGroup = selectionIsGroup(in: drawing)
-            groupButton.isHidden = selected.count < 2
+            groupButton.isHidden = selected.count < 2 || locked
             groupButton.configuration?.image = UIImage(systemName: isGroup ? "rectangle.3.offgrid" : "rectangle.3.group")
             groupButton.accessibilityLabel = isGroup ? "Разгруппировать" : "Сгруппировать"
         }
@@ -1051,7 +1087,11 @@ final class InkSelectionView: UIView, UIGestureRecognizerDelegate {
         for corner in Self.corners(of: frame) {
             handles.append(UIBezierPath(arcCenter: corner, radius: Self.handleRadius, startAngle: 0, endAngle: .pi * 2, clockwise: true))
         }
-        handlesLayer.path = handles.cgPath
+        handlesLayer.path = locked ? nil : handles.cgPath
+        // Закреплённое: из кнопок — только открытый замок
+        for button in [rotateLeftButton, rotateRightButton, mirrorButton, copyButton, orderButton, deleteButton] { button.isHidden = locked }
+        lockButton.configuration?.image = UIImage(systemName: locked ? "lock.open" : "lock")
+        lockButton.accessibilityLabel = locked ? "Открепить" : "Закрепить"
         // ↺ ↻ «Удалить» — над рамкой, а у верхнего края — под ней; пока тянут, не мешают
         let size = actions.systemLayoutSizeFitting(UIView.layoutFittingCompressedSize)
         let y = frame.minY - size.height - 14 > 0 ? frame.minY - size.height - 14 : frame.maxY + 14
@@ -1128,6 +1168,12 @@ enum InkPlacement {
         return drawing
     }
 
+    static func moved(_ stroke: PKStroke, by transform: CGAffineTransform) -> PKStroke {
+        var result = stroke
+        result.transform = stroke.transform.concatenating(transform)
+        return result
+    }
+
     /// Как штрих выглядит: цвет (для списка заметок) и маркер ли это
     static func look(of stroke: InkStroke) -> (color: Color, isMarker: Bool) {
         guard let ink = drawing(stroke)?.strokes.first?.ink else { return (.brandDark, false) }
@@ -1147,7 +1193,8 @@ enum InkPlacement {
             let scale = stroke.fontSize > 0 ? fontSize / stroke.fontSize : 1
             let transform = CGAffineTransform(scaleX: scale, y: scale)
                 .concatenating(CGAffineTransform(translationX: origin.x + rect.minX, y: origin.y + rect.minY))
-            result.append(contentsOf: drawing.transformed(using: transform).strokes)
+            // Сдвигаем каждую линию сама по себе: метки группы и закрепления остаются в ней как есть
+            result.append(contentsOf: drawing.strokes.map { InkPlacement.moved($0, by: transform) })
         }
         return PKDrawing(strokes: result)
     }
@@ -1169,7 +1216,7 @@ enum InkPlacement {
             guard let position = layout.paragraphPosition(of: NSRange(location: index, length: 1)) else { return nil }
             let rect = layout.rect(of: index)
             let shift = CGAffineTransform(translationX: -(origin.x + rect.minX), y: -(origin.y + rect.minY))
-            let local = PKDrawing(strokes: [stroke]).transformed(using: shift)
+            let local = PKDrawing(strokes: [moved(stroke, by: shift)])
             return InkStroke(paragraph: position.paragraph, location: position.range.location,
                              fontSize: Double(fontSize), drawing: local.dataRepresentation())
         }
@@ -1185,6 +1232,35 @@ extension ReaderPageLayout {
             }
         }
         return nil
+    }
+}
+
+// MARK: - Закрепление
+
+/// Закреплённая линия: особое «зерно» случайности (на вид пера и маркера оно не влияет) — метка живёт в самой линии
+enum InkLock {
+    private static let seed: UInt32 = 0x10C4_ED00
+
+    static func isLocked(_ stroke: PKStroke) -> Bool { stroke.randomSeed == seed }
+
+    static func set(_ stroke: PKStroke, locked: Bool) -> PKStroke {
+        var result = stroke
+        result.randomSeed = locked ? seed : UInt32.random(in: 1..<seed)
+        return result
+    }
+
+    /// Чем линию узнать после стирания: дата создания и место
+    private static func identity(_ stroke: PKStroke) -> String {
+        "\(stroke.path.creationDate.timeIntervalSinceReferenceDate)-\(stroke.renderBounds)"
+    }
+
+    /// Ластик задел закреплённое — возвращаем его, остальное стирается как обычно
+    static func protected(_ drawing: PKDrawing, previous: PKDrawing) -> PKDrawing? {
+        let lockedBefore = previous.strokes.filter(isLocked)
+        guard !lockedBefore.isEmpty, drawing.strokes.filter(isLocked).count < lockedBefore.count,
+              drawing.strokes.count <= previous.strokes.count else { return nil }
+        let kept = Set(drawing.strokes.map(identity))
+        return PKDrawing(strokes: previous.strokes.filter { isLocked($0) || kept.contains(identity($0)) })
     }
 }
 
