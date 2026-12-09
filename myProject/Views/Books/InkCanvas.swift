@@ -515,7 +515,7 @@ final class InkHostView: UIView, UIGestureRecognizerDelegate {
 /// Слой поверх листа для инструмента «Выделить». Нажатие на линию выделяет её, петля пальцем — всё внутри.
 /// Вокруг выделенного — пунктирная рамка: уголки растягивают и сжимают (пропорционально), середина двигает,
 /// два пальца тоже меняют размер; кнопка «Удалить» над рамкой
-final class InkSelectionView: UIView {
+final class InkSelectionView: UIView, UIGestureRecognizerDelegate {
     weak var session: InkCanvasView.Coordinator?
     var isActive = false {
         didSet {
@@ -539,13 +539,23 @@ final class InkSelectionView: UIView {
     /// Рисунок до начала жеста и то, как его сейчас сдвинули или растянули
     private var base: PKDrawing?
     private var shift = CGAffineTransform.identity
+    /// Два пальца: растягивают и поворачивают вокруг середины рамки одновременно
     private var pinchCenter = CGPoint.zero
     private var pinchMinScale: CGFloat = 0.1
+    private var pinchScale: CGFloat = 1
+    private var pinchAngle: CGFloat = 0
+    private var activeTwoFinger = 0
+    /// Поворот «прилип» к 0°, 90°, 180° или 270° — чтобы вибрировать один раз при прилипании
+    private var isSnapped = true
 
     private let lassoLayer = CAShapeLayer()
     private let frameLayer = CAShapeLayer()
     private let handlesLayer = CAShapeLayer()
     private let deleteButton = UIButton(type: .system)
+    private let rotateLeftButton = UIButton(type: .system)
+    private let rotateRightButton = UIButton(type: .system)
+    /// Кнопки над рамкой: повернуть против и по часовой стрелке, удалить
+    private let actions = UIStackView()
 
     private static let handleRadius: CGFloat = 7
     private static let handleTouch: CGFloat = 32
@@ -580,15 +590,43 @@ final class InkSelectionView: UIView {
         config.baseForegroundColor = .white
         config.buttonSize = .small
         deleteButton.configuration = config
-        deleteButton.isHidden = true
         deleteButton.addAction(UIAction { [weak self] _ in self?.deleteSelected() }, for: .touchUpInside)
-        addSubview(deleteButton)
+
+        for (button, icon, label, angle) in [(rotateLeftButton, "rotate.left", "Повернуть против часовой стрелки", -CGFloat.pi / 2),
+                                             (rotateRightButton, "rotate.right", "Повернуть по часовой стрелке", CGFloat.pi / 2)] {
+            var rotate = UIButton.Configuration.filled()
+            rotate.image = UIImage(systemName: icon)
+            rotate.cornerStyle = .capsule
+            rotate.baseBackgroundColor = accent
+            rotate.baseForegroundColor = .white
+            rotate.buttonSize = .small
+            button.configuration = rotate
+            button.accessibilityLabel = label
+            button.addAction(UIAction { [weak self] _ in self?.rotateSelected(by: angle) }, for: .touchUpInside)
+        }
+        actions.axis = .horizontal
+        actions.spacing = 8
+        [rotateLeftButton, rotateRightButton, deleteButton].forEach(actions.addArrangedSubview)
+        actions.isHidden = true
+        addSubview(actions)
 
         addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tapped(_:))))
         let pan = UIPanGestureRecognizer(target: self, action: #selector(panned(_:)))
         pan.maximumNumberOfTouches = 1
         addGestureRecognizer(pan)
-        addGestureRecognizer(UIPinchGestureRecognizer(target: self, action: #selector(pinched(_:))))
+        let pinch = UIPinchGestureRecognizer(target: self, action: #selector(pinched(_:)))
+        let rotation = UIRotationGestureRecognizer(target: self, action: #selector(rotated(_:)))
+        pinch.delegate = self
+        rotation.delegate = self
+        addGestureRecognizer(pinch)
+        addGestureRecognizer(rotation)
+    }
+
+    /// Растягивать и поворачивать можно одним движением двух пальцев
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
+                           shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
+        let twoFinger: (UIGestureRecognizer) -> Bool = { $0 is UIPinchGestureRecognizer || $0 is UIRotationGestureRecognizer }
+        return twoFinger(gestureRecognizer) && twoFinger(other)
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) не используется") }
@@ -650,25 +688,66 @@ final class InkSelectionView: UIView {
     }
 
     @objc private func pinched(_ gesture: UIPinchGestureRecognizer) {
+        twoFinger(gesture.state) { pinchScale = gesture.scale }
+    }
+
+    @objc private func rotated(_ gesture: UIRotationGestureRecognizer) {
+        twoFinger(gesture.state) { pinchAngle = gesture.rotation }
+    }
+
+    /// Общий ход жестов двух пальцев: первый начавшийся запоминает рисунок, последний закончившийся — сохраняет
+    private func twoFinger(_ state: UIGestureRecognizer.State, update: () -> Void) {
         guard !selected.isEmpty else { return }
-        switch gesture.state {
+        switch state {
         case .began:
-            guard let drawing = session?.drawing, let frame = selectionFrame(in: drawing) else { return }
-            base = drawing
-            pinchCenter = CGPoint(x: frame.midX, y: frame.midY)
-            pinchMinScale = 12 / max(frame.width, frame.height, 12)
-            mode = nil
+            activeTwoFinger += 1
+            if activeTwoFinger == 1 {
+                guard let drawing = session?.drawing, let frame = selectionFrame(in: drawing) else { return }
+                base = drawing
+                pinchCenter = CGPoint(x: frame.midX, y: frame.midY)
+                pinchMinScale = 12 / max(frame.width, frame.height, 12)
+                pinchScale = 1
+                pinchAngle = 0
+                isSnapped = true
+                mode = nil
+            }
+            update()
         case .changed:
+            update()
             guard base != nil else { return }
-            preview(Self.scaling(min(max(gesture.scale, pinchMinScale), Self.maxScale), around: pinchCenter))
-        case .ended:
-            finishTransform()
-        case .cancelled, .failed:
-            if let base { session?.preview(base) }
-            base = nil
+            let scale = min(max(pinchScale, pinchMinScale), Self.maxScale)
+            preview(Self.scaling(scale, around: pinchCenter, rotation: snapped(pinchAngle)))
+        case .ended, .cancelled, .failed:
+            activeTwoFinger = max(activeTwoFinger - 1, 0)
+            guard activeTwoFinger == 0 else { return }
+            if state == .ended {
+                finishTransform()
+            } else {
+                if let base { session?.preview(base) }
+                base = nil
+            }
         default:
             break
         }
+    }
+
+    /// Поворот возле 0°, 90°, 180°, 270° (в пределах 5°) — ровно на них, с короткой вибрацией
+    private func snapped(_ angle: CGFloat) -> CGFloat {
+        let quarter = CGFloat.pi / 2
+        let nearest = (angle / quarter).rounded() * quarter
+        let snaps = abs(angle - nearest) < 5 * .pi / 180
+        if snaps, !isSnapped { Haptics.tap() }
+        isSnapped = snaps
+        return snaps ? nearest : angle
+    }
+
+    /// Кнопки ↺ ↻: повернуть выделенное на четверть оборота вокруг середины рамки
+    private func rotateSelected(by angle: CGFloat) {
+        guard let drawing = session?.drawing, let frame = selectionFrame(in: drawing) else { return }
+        let result = transformed(drawing, by: Self.scaling(1, around: CGPoint(x: frame.midX, y: frame.midY), rotation: angle))
+        session?.edit(result)
+        updateFrame(selectionFrame(in: result))
+        Haptics.tap()
     }
 
     /// Начало протягивания: уголок рамки — растягивать, внутри рамки — двигать, мимо — петля нового выделения
@@ -767,7 +846,7 @@ final class InkSelectionView: UIView {
         guard let frame else {
             frameLayer.path = nil
             handlesLayer.path = nil
-            deleteButton.isHidden = true
+            actions.isHidden = true
             return
         }
         frameLayer.path = UIBezierPath(rect: frame).cgPath
@@ -776,12 +855,12 @@ final class InkSelectionView: UIView {
             handles.append(UIBezierPath(arcCenter: corner, radius: Self.handleRadius, startAngle: 0, endAngle: .pi * 2, clockwise: true))
         }
         handlesLayer.path = handles.cgPath
-        // «Удалить» — над рамкой, а у верхнего края — под ней; пока тянут, не мешает
-        let size = deleteButton.intrinsicContentSize
+        // ↺ ↻ «Удалить» — над рамкой, а у верхнего края — под ней; пока тянут, не мешают
+        let size = actions.systemLayoutSizeFitting(UIView.layoutFittingCompressedSize)
         let y = frame.minY - size.height - 14 > 0 ? frame.minY - size.height - 14 : frame.maxY + 14
         let x = min(max(frame.midX - size.width / 2, 4), max(bounds.width - size.width - 4, 4))
-        deleteButton.frame = CGRect(x: x, y: y, width: size.width, height: size.height)
-        deleteButton.isHidden = base != nil
+        actions.frame = CGRect(x: x, y: y, width: size.width, height: size.height)
+        actions.isHidden = base != nil
     }
 
     private func lassoPath() -> UIBezierPath? {
@@ -804,9 +883,10 @@ final class InkSelectionView: UIView {
         })
     }
 
-    private static func scaling(_ scale: CGFloat, around point: CGPoint) -> CGAffineTransform {
+    private static func scaling(_ scale: CGFloat, around point: CGPoint, rotation: CGFloat = 0) -> CGAffineTransform {
         CGAffineTransform(translationX: -point.x, y: -point.y)
             .concatenating(CGAffineTransform(scaleX: scale, y: scale))
+            .concatenating(CGAffineTransform(rotationAngle: rotation))
             .concatenating(CGAffineTransform(translationX: point.x, y: point.y))
     }
 
