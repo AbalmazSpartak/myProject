@@ -554,6 +554,7 @@ final class InkSelectionView: UIView, UIGestureRecognizerDelegate {
     private let deleteButton = UIButton(type: .system)
     private let rotateLeftButton = UIButton(type: .system)
     private let rotateRightButton = UIButton(type: .system)
+    private let mirrorButton = UIButton(type: .system)
     /// Кнопки над рамкой: повернуть против и по часовой стрелке, удалить
     private let actions = UIStackView()
 
@@ -604,9 +605,19 @@ final class InkSelectionView: UIView, UIGestureRecognizerDelegate {
             button.accessibilityLabel = label
             button.addAction(UIAction { [weak self] _ in self?.rotateSelected(by: angle) }, for: .touchUpInside)
         }
+        var mirror = UIButton.Configuration.filled()
+        mirror.image = UIImage(systemName: "arrow.left.and.right.righttriangle.left.righttriangle.right")
+        mirror.cornerStyle = .capsule
+        mirror.baseBackgroundColor = accent
+        mirror.baseForegroundColor = .white
+        mirror.buttonSize = .small
+        mirrorButton.configuration = mirror
+        mirrorButton.accessibilityLabel = "Отразить зеркально"
+        mirrorButton.addAction(UIAction { [weak self] _ in self?.mirrorSelected() }, for: .touchUpInside)
+
         actions.axis = .horizontal
         actions.spacing = 8
-        [rotateLeftButton, rotateRightButton, deleteButton].forEach(actions.addArrangedSubview)
+        [rotateLeftButton, rotateRightButton, mirrorButton, deleteButton].forEach(actions.addArrangedSubview)
         actions.isHidden = true
         addSubview(actions)
 
@@ -739,6 +750,18 @@ final class InkSelectionView: UIView, UIGestureRecognizerDelegate {
         if snaps, !isSnapped { Haptics.tap() }
         isSnapped = snaps
         return snaps ? nearest : angle
+    }
+
+    /// Отразить выделенное слева направо вокруг середины рамки (сверху вниз — отразить и повернуть на 180°)
+    private func mirrorSelected() {
+        guard let drawing = session?.drawing, let frame = selectionFrame(in: drawing) else { return }
+        let flip = CGAffineTransform(translationX: -frame.midX, y: 0)
+            .concatenating(CGAffineTransform(scaleX: -1, y: 1))
+            .concatenating(CGAffineTransform(translationX: frame.midX, y: 0))
+        let result = transformed(drawing, by: flip)
+        session?.edit(result)
+        updateFrame(selectionFrame(in: result))
+        Haptics.tap()
     }
 
     /// Кнопки ↺ ↻: повернуть выделенное на четверть оборота вокруг середины рамки
