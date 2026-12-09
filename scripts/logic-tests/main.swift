@@ -525,6 +525,10 @@ do {
         ReadingRules.reading(for: word).map { ReadingRules.russian($0.phones).replacingOccurrences(of: "\u{301}", with: "") }
     }
     expect(ReadingRules.reading(for: "first")?.isGuess == false, "словарь произношения загружен (cmudict.txt рядом с тестами)")
+    expectEqual(PronunciationDictionary.shared.phones(for: "a") ?? [], ["AH0"], "словарь: первая строка")
+    expectEqual(PronunciationDictionary.shared.phones(for: "zywicki") ?? [], ["Z", "IH0", "W", "IH1", "K", "IY0"], "словарь: последняя строка")
+    expectEqual(PronunciationDictionary.shared.phones(for: "Knight") ?? [], ["N", "AY1", "T"], "словарь: слово из середины, регистр не важен")
+    expect(PronunciationDictionary.shared.phones(for: "zzzzzz") == nil, "словарь: слова нет — nil")
     // «At first» читается по словам, а не как «atfirst»
     expectEqual(plain("at"), "эт", "at → эт")
     expectEqual(plain("first"), "фё:ст", "first → фё:ст")

@@ -19,10 +19,15 @@ nonisolated final class PronunciationDictionary: Sendable {
         self.data = data
         var starts: [Int32] = [0]
         starts.reserveCapacity(130_000)
+        // Переводы строки ищет memchr: перебор 3 МБ по байту в Swift — секунды в отладочной сборке
         data.withUnsafeBytes { raw in
-            let bytes = raw.bindMemory(to: UInt8.self)
-            for i in 0..<bytes.count where bytes[i] == 10 && i + 1 < bytes.count {
-                starts.append(Int32(i + 1))
+            guard let base = raw.baseAddress else { return }
+            let count = raw.count
+            var offset = 0
+            while offset < count, let found = memchr(base + offset, 10, count - offset) {
+                let next = base.distance(to: UnsafeRawPointer(found)) + 1
+                if next < count { starts.append(Int32(next)) }
+                offset = next
             }
         }
         self.starts = starts

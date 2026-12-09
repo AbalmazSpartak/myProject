@@ -57,6 +57,14 @@ struct MyApp: App {
                 // Поиск iPhone: книги и свои слова; Siri — список книг для «Открой книгу»
                 SpotlightIndex.refresh(in: mainContext)
                 LexiStreamShortcuts.updateAppShortcutParameters()
+                // Читалка: словарь произношений (подсветка правил, «Как читать») и словарные формы iOS (статусы слов)
+                // готовятся в фоне — первая раскраска книги без разовой задержки
+                if !AppMode.isLearningOnly {
+                    Task.detached(priority: .utility) {
+                        _ = PronunciationDictionary.shared.phones(for: "a")
+                        _ = BookWordStatusSnapshot.lemmas(in: "Words were read.")
+                    }
+                }
                 guard AppMode.current == .learning else { return }
                 // Слова озвучивает нейроголос — модель в памяти заранее, первое слово без ожидания
                 NeuralVoice.shared.warmUp()
