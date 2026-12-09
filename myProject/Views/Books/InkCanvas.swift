@@ -154,6 +154,10 @@ final class InkController {
     var markerWidth: InkWidth { didSet { save(); applyTool() } }
     private(set) var canUndo = false
     private(set) var canRedo = false
+    /// Выделенное инструментом «Выделить»: есть ли оно, общий цвет и общая толщина (разные — nil)
+    private(set) var hasSelection = false
+    private(set) var selectionColor: InkColor?
+    private(set) var selectionWidth: InkWidth?
 
     @ObservationIgnored private weak var canvas: PKCanvasView?
     @ObservationIgnored private weak var session: InkCanvasView.Coordinator?
@@ -193,6 +197,26 @@ final class InkController {
     func dismissHint() {
         isShowingHint = false
         UserDefaults.standard.set(true, forKey: Self.hintShownKey)
+    }
+
+    /// Выделение изменилось — панель показывает его цвет и толщину
+    func selectionChanged(_ strokes: [PKStroke]) {
+        let colors = Set(strokes.map { InkColor.nearest(to: $0.ink.color) })
+        let widths = Set(strokes.map(InkRestyle.width(of:)))
+        let color = colors.count == 1 ? colors.first ?? nil : nil
+        let width = widths.count == 1 ? widths.first : nil
+        if hasSelection != !strokes.isEmpty { hasSelection = !strokes.isEmpty }
+        if selectionColor != color { selectionColor = color }
+        if selectionWidth != width { selectionWidth = width }
+    }
+
+    /// Перекрасить выделенное: перо остаётся пером, маркер — маркером
+    func recolorSelection(_ color: InkColor) {
+        session?.restyleSelection { InkRestyle.recolored($0, to: color) }
+    }
+
+    func rewidthSelection(_ width: InkWidth) {
+        session?.restyleSelection { InkRestyle.resized($0, to: width) }
     }
 
     /// «Вставить»: скопированное — на открытый лист, сразу выделенным, чтобы его можно было перетащить
@@ -374,6 +398,15 @@ struct InkCanvasView: UIViewRepresentable {
             preview(drawing)
             host?.selection.clear()
             schedule(drawing)
+        }
+
+        func restyleSelection(_ change: (PKStroke) -> PKStroke) {
+            host?.selection.restyle(change)
+        }
+
+        /// Выделение изменилось — панели об этом
+        func selectionChanged(_ strokes: [PKStroke]) {
+            parent.controller.selectionChanged(strokes)
         }
 
         /// Вставка: скопированное ставится серединой в середину листа (большое — уменьшается, чтобы влезло)
@@ -785,6 +818,14 @@ final class InkSelectionView: UIView, UIGestureRecognizerDelegate {
         return snaps ? nearest : angle
     }
 
+    /// Цвет или толщина выделенного — с панели
+    func restyle(_ change: (PKStroke) -> PKStroke) {
+        guard let drawing = session?.drawing, !selected.isEmpty else { return }
+        let result = PKDrawing(strokes: drawing.strokes.enumerated().map { selected.contains($0.offset) ? change($0.element) : $0.element })
+        session?.edit(result)
+        updateFrame(selectionFrame(in: result))
+    }
+
     /// Выделить эти штрихи (вставка)
     func select(_ indices: Set<Int>) {
         selected = indices
@@ -922,6 +963,10 @@ final class InkSelectionView: UIView, UIGestureRecognizerDelegate {
     }
 
     private func updateFrame(_ frame: CGRect?) {
+        let drawing = session?.drawing
+        session?.selectionChanged(frame == nil ? [] : selected.sorted().compactMap { index in
+            drawing.flatMap { $0.strokes.indices.contains(index) ? $0.strokes[index] : nil }
+        })
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         defer { CATransaction.commit() }
@@ -1064,6 +1109,48 @@ extension ReaderPageLayout {
             }
         }
         return nil
+    }
+}
+
+// MARK: - Цвет и толщина готовых линий
+
+enum InkRestyle {
+    private static func tool(of stroke: PKStroke) -> InkTool { stroke.ink.inkType == .marker ? .marker : .pen }
+
+    /// Толщина линии на листе: середина размеров точек с учётом того, как линию растягивали
+    private static func lineWidth(of stroke: PKStroke) -> CGFloat {
+        let sizes = stroke.path.map(\.size.width).sorted()
+        guard !sizes.isEmpty else { return 0 }
+        let t = stroke.transform
+        return sizes[sizes.count / 2] * sqrt(t.a * t.a + t.b * t.b)
+    }
+
+    /// Какой из трёх толщин линия ближе
+    static func width(of stroke: PKStroke) -> InkWidth {
+        let current = lineWidth(of: stroke), tool = tool(of: stroke)
+        return InkWidth.allCases.min { abs($0.points(for: tool) - current) < abs($1.points(for: tool) - current) } ?? .medium
+    }
+
+    static func recolored(_ stroke: PKStroke, to color: InkColor) -> PKStroke {
+        var result = stroke
+        result.ink = PKInk(stroke.ink.inkType, color: color.uiColor(for: tool(of: stroke)))
+        return result
+    }
+
+    /// Новая толщина: все точки — в одно и то же число раз, нажим (где толще, где тоньше) сохраняется
+    static func resized(_ stroke: PKStroke, to width: InkWidth) -> PKStroke {
+        let current = lineWidth(of: stroke)
+        guard current > 0 else { return stroke }
+        let factor = width.points(for: tool(of: stroke)) / current
+        let path = stroke.path
+        let points = path.map { point in
+            PKStrokePoint(location: point.location, timeOffset: point.timeOffset,
+                          size: CGSize(width: point.size.width * factor, height: point.size.height * factor),
+                          opacity: point.opacity, force: point.force, azimuth: point.azimuth, altitude: point.altitude)
+        }
+        var result = stroke
+        result.path = PKStrokePath(controlPoints: points, creationDate: path.creationDate)
+        return result
     }
 }
 
@@ -1241,15 +1328,18 @@ struct InkToolPanel: View {
     }
 
     private func widthButton(_ width: InkWidth) -> some View {
-        let draws = controller.tool.draws
-        let isOn = draws && controller.width == width
+        // «Выделить»: толщина меняет выделенное
+        let editsSelection = controller.tool == .select
+        let draws = editsSelection ? controller.hasSelection : controller.tool.draws
+        let isOn = editsSelection ? controller.hasSelection && controller.selectionWidth == width : draws && controller.width == width
         let tool = controller.tool == .marker ? InkTool.marker : .pen
+        let fill = editsSelection ? (controller.selectionColor?.color ?? palette.ink) : controller.color.color
         return Button {
             Haptics.tap()
-            controller.width = width
+            if editsSelection { controller.rewidthSelection(width) } else { controller.width = width }
         } label: {
             RoundedRectangle(cornerRadius: 8)
-                .fill(tool == .marker ? controller.color.color.opacity(0.73) : controller.color.color)
+                .fill(tool == .marker ? fill.opacity(0.73) : fill)
                 .frame(width: 18, height: width.bar(for: tool))
                 .frame(width: 38, height: 44)
                 .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(isOn ? palette.selected : .clear))
@@ -1279,11 +1369,13 @@ struct InkToolPanel: View {
     }
 
     private func colorButton(_ item: InkColor) -> some View {
-        let draws = controller.tool.draws
-        let isOn = draws && controller.color == item
+        // «Выделить»: цвет перекрашивает выделенное
+        let editsSelection = controller.tool == .select
+        let draws = editsSelection ? controller.hasSelection : controller.tool.draws
+        let isOn = editsSelection ? controller.hasSelection && controller.selectionColor == item : draws && controller.color == item
         return Button {
             Haptics.tap()
-            controller.color = item
+            if editsSelection { controller.recolorSelection(item) } else { controller.color = item }
         } label: {
             Circle()
                 .fill(item.color)
