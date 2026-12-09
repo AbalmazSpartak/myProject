@@ -52,6 +52,8 @@ struct GutenbergCatalogView: View {
     /// Почему список пуст: техработы у Gutenberg или нет интернета
     @State private var loadError: String?
     @State private var audiobooks: [LibriVox.Audiobook] = LibriVox.featured
+    /// Поиск аудиокниг не прошёл: LibriVox не ответил или нет интернета
+    @State private var audioLoadError: String?
     @State private var downloadingAudio: Set<Int> = []
     /// Аудиокнига, для которой спрашиваем: скачать целиком или слушать онлайн
     @State private var pendingAudio: LibriVox.Audiobook?
@@ -224,7 +226,13 @@ struct GutenbergCatalogView: View {
         defer { isLoading = false }
         if kind == .audiobooks {
             let text = query.trimmingCharacters(in: .whitespaces)
-            audiobooks = text.isEmpty ? LibriVox.featured : ((try? await LibriVox.search(text)) ?? [])
+            do {
+                audiobooks = text.isEmpty ? LibriVox.featured : try await LibriVox.search(text)
+                audioLoadError = nil
+            } catch {
+                audiobooks = []
+                audioLoadError = "Нет связи с LibriVox. Проверьте интернет и попробуйте ещё раз."
+            }
         } else {
             do {
                 entries = try await GutenbergCatalog.search(query)
@@ -248,7 +256,7 @@ struct GutenbergCatalogView: View {
             }
             .listRowBackground(Color.clear)
         } else if audiobooks.isEmpty {
-            Text("Ничего не нашлось. Попробуйте начало названия без «The» или фамилию автора на английском.")
+            Text(audioLoadError ?? "Ничего не нашлось. Попробуйте начало названия без «The» или фамилию автора на английском.")
                 .foregroundStyle(Color.brandMuted)
                 .listRowBackground(Color.clear)
         } else {
@@ -433,6 +441,7 @@ struct GutenbergCatalogView: View {
 /// Обложка из каталога. Не AsyncImage: в iOS 18 он вызывает своё замыкание из фонового потока отрисовки,
 /// а в Swift 6 замыкание считается «главнопоточным» — приложение падало (_dispatch_assert_queue_fail).
 /// Здесь сеть — в фоне, картинка ставится на главном потоке; скачанные хранятся в памяти на время работы
+/// и на диске (кэш каталога): при следующем открытии каталога и без интернета обложки уже есть
 private struct RemoteCover: View {
     let url: URL?
 
@@ -458,10 +467,20 @@ private struct RemoteCover: View {
             image = cached
             return
         }
-        guard let (data, _) = try? await URLSession.shared.data(from: url),
+        // Обложка не меняется — с диска в любом возрасте
+        let key = "cover|" + url.absoluteString
+        let saved = await Task.detached(priority: .userInitiated) { CatalogCache.read(key)?.data }.value
+        if let saved, let loaded = UIImage(data: saved) {
+            Self.cache.setObject(loaded, forKey: url as NSURL)
+            image = loaded
+            return
+        }
+        guard let (data, response) = try? await URLSession.shared.data(from: url),
+              (response as? HTTPURLResponse)?.statusCode == 200,
               let loaded = UIImage(data: data) else { return }
         Self.cache.setObject(loaded, forKey: url as NSURL)
         image = loaded
+        Task.detached(priority: .utility) { CatalogCache.write(data, key: key) }
     }
 }
 

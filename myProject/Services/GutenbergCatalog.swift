@@ -41,7 +41,7 @@ nonisolated enum GutenbergCatalog {
             ? [URLQueryItem(name: "sort_order", value: "downloads")]
             : [URLQueryItem(name: "query", value: trimmed)]
         guard let url = components?.url else { return [] }
-        let xml = String(decoding: try await fetch(url), as: UTF8.self)
+        let xml = String(decoding: try await cachedFetch(url), as: UTF8.self)
         return entries(in: xml)
     }
 
@@ -53,7 +53,7 @@ nonisolated enum GutenbergCatalog {
             ? [URLQueryItem(name: "sort", value: "popular")]
             : [URLQueryItem(name: "search", value: trimmed)]
         guard let url = components?.url else { return [] }
-        let data = try await fetch(url)
+        let data = try await cachedFetch(url)
         guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any],
               let results = json["results"] as? [[String: Any]] else { throw URLError(.cannotParseResponse) }
         return results.compactMap { book in
@@ -100,6 +100,11 @@ nonisolated enum GutenbergCatalog {
             let author = content.range(of: "^\\d+ downloads$", options: .regularExpression) == nil ? content : ""
             return Entry(id: id, title: HTMLText.decoded(title), author: HTMLText.decoded(author))
         }
+    }
+
+    /// Поиск — через кэш каталога: сутки без сети, без интернета — последний ответ
+    private static func cachedFetch(_ url: URL) async throws -> Data {
+        try await CatalogCache.fetch(url.absoluteString) { try await fetch(url) }
     }
 
     private static func fetch(_ url: URL) async throws -> Data {

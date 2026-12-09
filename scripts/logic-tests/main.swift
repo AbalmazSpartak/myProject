@@ -859,6 +859,36 @@ do {
     expectEqual(PageSegments.visibleParagraphs(lengths: [], from: 3, atEnd: false), 0..<0, "пустая глава")
 }
 
+// MARK: - Кэш каталога (поиск Gutenberg, LibriVox)
+
+do {
+    let folder = FileManager.default.temporaryDirectory.appending(path: "catalog-cache-test-\(UUID().uuidString)")
+    defer { try? FileManager.default.removeItem(at: folder) }
+    struct Offline: Error {}
+    final class Calls: @unchecked Sendable { var count = 0 }
+    let calls = Calls()
+
+    expect(CatalogCache.read("q", in: folder) == nil, "кэш: пусто — nil")
+    let first = try? await CatalogCache.fetch("q", in: folder) { calls.count += 1; return Data("v1".utf8) }
+    expectEqual(first.map { String(decoding: $0, as: UTF8.self) }, "v1", "кэш: первый раз — из сети")
+    let second = try? await CatalogCache.fetch("q", in: folder) { calls.count += 1; return Data("v2".utf8) }
+    expectEqual(second.map { String(decoding: $0, as: UTF8.self) }, "v1", "кэш: свежий ответ — без сети")
+    expectEqual(calls.count, 1, "кэш: в сеть ходили один раз")
+
+    // Состарить сохранённое на двое суток
+    let old = Date().addingTimeInterval(-2 * 24 * 60 * 60)
+    try? FileManager.default.setAttributes([.modificationDate: old], ofItemAtPath: CatalogCache.file("q", in: folder).path)
+    let offline = try? await CatalogCache.fetch("q", in: folder) { throw Offline() }
+    expectEqual(offline.map { String(decoding: $0, as: UTF8.self) }, "v1", "кэш: старый ответ, сеть не ответила — отдаём старый")
+    let refreshed = try? await CatalogCache.fetch("q", in: folder) { Data("v3".utf8) }
+    expectEqual(refreshed.map { String(decoding: $0, as: UTF8.self) }, "v3", "кэш: старый ответ, сеть ответила — новый")
+    expect((CatalogCache.read("q", in: folder)?.age ?? .infinity) < 60, "кэш: новый ответ сохранён свежим")
+
+    var failed = false
+    do { _ = try await CatalogCache.fetch("other", in: folder) { throw Offline() } } catch { failed = true }
+    expect(failed, "кэш: нет сохранённого и нет сети — ошибка, а не пустой ответ")
+}
+
 // MARK: - Итог
 
 if failures.isEmpty {

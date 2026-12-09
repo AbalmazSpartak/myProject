@@ -102,10 +102,16 @@ nonisolated enum LibriVox {
         let title = titlePrefix(query)
         let surname = query.split(separator: " ").last.map(String.init) ?? query
         guard !title.isEmpty else { return [] }
-        async let byTitle = (try? request(["title": "^" + title])) ?? []
-        async let byAuthor = (try? request(["author": surname])) ?? []
+        func attempt(_ parameters: [String: String]) async -> Result<[Audiobook], Error> {
+            do { return .success(try await request(parameters)) } catch { return .failure(error) }
+        }
+        async let byTitle = attempt(["title": "^" + title])
+        async let byAuthor = attempt(["author": surname])
+        let results = await [byTitle, byAuthor]
+        // Оба запроса не прошли — это не «ничего не нашлось», а нет связи
+        if results.allSatisfy({ (try? $0.get()) == nil }), case .failure(let error) = results[0] { throw error }
         var seen = Set<Int>()
-        return (await byTitle + byAuthor).filter { seen.insert($0.id).inserted }
+        return results.flatMap { (try? $0.get()) ?? [] }.filter { seen.insert($0.id).inserted }
     }
 
     /// Записи этой книги Gutenberg: сначала те, где читает один человек
@@ -135,11 +141,17 @@ nonisolated enum LibriVox {
             + [URLQueryItem(name: "format", value: "json"), URLQueryItem(name: "extended", value: "1"),
                URLQueryItem(name: "limit", value: "30")]
         guard let url = components?.url else { return [] }
-        var request = URLRequest(url: url, timeoutInterval: 90)
-        request.setValue(userAgent, forHTTPHeaderField: "User-Agent")
-        let (data, response) = try await URLSession.shared.data(for: request)
-        // «Ничего не нашлось» сервер отдаёт ошибкой 404 с {"error": …}
-        if let http = response as? HTTPURLResponse, http.statusCode == 404 { return [] }
+        // Записи меняются редко: сутки — из кэша каталога, без интернета — последний ответ
+        let data = try await CatalogCache.fetch(url.absoluteString) {
+            var request = URLRequest(url: url, timeoutInterval: 90)
+            request.setValue(userAgent, forHTTPHeaderField: "User-Agent")
+            let (data, response) = try await URLSession.shared.data(for: request)
+            guard let http = response as? HTTPURLResponse else { throw URLError(.badServerResponse) }
+            // «Ничего не нашлось» сервер отдаёт ошибкой 404 с {"error": …} — запоминаем как пустой ответ
+            if http.statusCode == 404 { return Data(#"{"books":[]}"#.utf8) }
+            guard http.statusCode == 200 else { throw URLError(.badServerResponse) }
+            return data
+        }
         guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any],
               let books = json["books"] as? [[String: Any]] else { return [] }
         return books.compactMap(parse)
