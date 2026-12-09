@@ -219,7 +219,7 @@ private struct HyphenatedLabel: UIViewRepresentable {
             } else if run.underlineStyle != nil {
                 result.addAttribute(.underlineStyle, value: NSUnderlineStyle.single.rawValue, range: range)
             }
-            // Полужирный (исключения) и курсив (разговорные формы)
+            // Курсив (разговорные формы); полужирный в подсветке больше не используется, но поддержан
             if let intent = run.inlinePresentationIntent {
                 var traits: UIFontDescriptor.SymbolicTraits = []
                 if intent.contains(.stronglyEmphasized) { traits.insert(.traitBold) }

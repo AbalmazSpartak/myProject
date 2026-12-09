@@ -105,7 +105,7 @@ struct PhonicsLegend: View {
         case .silent:
             Text("kn").strikethrough(true, color: PhonicsInk.silent).foregroundColor(PhonicsInk.silent) + Text("ife")
         case .exception:
-            Text("said").fontWeight(.semibold).padding(.horizontal, 4).background(PhonicsInk.exceptionFill, in: RoundedRectangle(cornerRadius: 3))
+            Text("said").padding(.horizontal, 4).background(PhonicsInk.exceptionFill, in: RoundedRectangle(cornerRadius: 3))
         case .colloquial:
             Text("knowed").italic().underline(pattern: .dashDot, color: PhonicsInk.colloquial)
         case .magicE:
@@ -133,7 +133,7 @@ struct PhonicsLegend: View {
     private func detail(_ option: PhonicsOption) -> String {
         switch option {
         case .silent: return "перечёркнуты — не читаются: knife, write, light"
-        case .exception: return "читается не по правилу; заливка и полужирный — где именно"
+        case .exception: return "читается не по правилу; заливка — где именно"
         case .colloquial: return "диалект старых книг: knowed = knew, a-going, de = the, ain’t"
         default: return PhonicsKind(rawValue: option.rawValue)?.example ?? ""
         }

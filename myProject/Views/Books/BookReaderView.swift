@@ -976,9 +976,10 @@ extension BookReaderView {
     /// линии разного вида у пар гласных, гласной + r и пар согласных, немые буквы перечёркнуты. Слова через дефис разбираются по частям
     nonisolated static func decorate(_ word: inout AttributedString, _ text: String, options: Set<PhonicsOption>,
                                      palette: PhonicsPalette, cache: inout [String: ReadingRules.Highlight?]) {
-        func fill(_ target: Range<AttributedString.Index>, _ entry: PhonicsPalette.Entry, bold: Bool = false) {
+        // Только заливка, без полужирного: полужирное слово шире, а страницы делятся по простому тексту —
+        // строки переносились бы иначе, и низ страницы залезал на номер, а нажатия попадали в соседнее слово
+        func fill(_ target: Range<AttributedString.Index>, _ entry: PhonicsPalette.Entry) {
             word[target].backgroundColor = Color(hex: entry.fill)
-            if bold { word[target].inlinePresentationIntent = .stronglyEmphasized }
         }
         func line(_ target: Range<AttributedString.Index>, _ entry: PhonicsPalette.Entry, pattern: Int) {
             let color = Color(hex: entry.ink)
@@ -1006,7 +1007,7 @@ extension BookReaderView {
             for span in highlight.spans {
                 guard let target = range(span.range) else { continue }
                 if span.irregular {
-                    fill(target, palette.exception, bold: true)
+                    fill(target, palette.exception)
                     continue
                 }
                 switch span.kind {
@@ -1025,9 +1026,9 @@ extension BookReaderView {
                 word[target].strikethroughStyle = Text.LineStyle(pattern: .solid, color: color)
                 word[target][PhonicsLineKey.self] = PhonicsLine(pattern: 0, color: palette.silent, strike: true)
             }
-            // Слово-исключение целиком: заливка и полужирный
+            // Слово-исключение целиком: заливка
             if highlight.isException, let target = range(NSRange(location: 0, length: (piece as NSString).length)) {
-                fill(target, palette.exception, bold: true)
+                fill(target, palette.exception)
             }
         }
     }
