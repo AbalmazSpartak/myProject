@@ -717,7 +717,8 @@ struct BookReaderView: View {
         isShowingPlayer = false
     }
 
-    /// Ссылки на слова для всей главы — в фоне, один раз; с подсветкой правил чтения, если она включена.
+    /// Подсветка правил чтения и статусы слов для всей главы — в фоне, один раз. Красить нечего — абзацы как есть.
+    /// В страницах глава видна сразу простым текстом: страницы делятся по нему, а цвета подставятся, когда будут готовы.
     /// Соседние главы готовятся следом, тоже в фоне: переход в них — без загрузки
     private func prepareChapter() async {
         guard let chapter else { return }
@@ -739,36 +740,62 @@ struct BookReaderView: View {
         let english = isEnglish
         let phonics = english ? style.phonics : nil
         let palette = style.phonicsPalette(isDark: isNight)
-        // Статусы слов: словарь читаем здесь (главный поток), окрашиваем в фоне
-        let statuses = english && style.showsStatus ? BookWordStatusSnapshot.make(in: modelContext) : nil
-        func link(_ paragraphs: [String], priority: TaskPriority) async -> [AttributedString] {
+        let showsStatus = english && style.showsStatus
+        let decorates = phonics != nil || showsStatus
+        func link(_ paragraphs: [String], statuses: BookWordStatusSnapshot?, priority: TaskPriority) async -> [AttributedString] {
             await Task.detached(priority: priority) {
                 var cache: [String: ReadingRules.Highlight?] = [:]
-                return paragraphs.enumerated().map {
-                    Self.linked($1, paragraph: $0, english: english, phonics: phonics, palette: palette, statuses: statuses, cache: &cache)
+                return paragraphs.map {
+                    Self.linked($0, english: english, phonics: phonics, palette: palette, statuses: statuses, cache: &cache)
                 }
             }.value
         }
-        if statusChanged || chapterCache.linked(chapterIndex) == nil {
-            let index = chapterIndex
-            chapterCache.setLinked(await link(chapter.paragraphs, priority: .userInitiated), chapter: index, key: key)
+        // Статусы слов из словаря — в фоне (слов могут быть тысячи) и один раз, пока статусы не сменились
+        func readStatuses() async -> BookWordStatusSnapshot? {
+            guard showsStatus else { return nil }
+            let version = statusVersion
+            if let cached = chapterCache.statuses, chapterCache.statusesVersion == version { return cached }
+            // Слово только что добавили в карточке — сохраняем, чтобы фоновое чтение его увидело
+            if modelContext.hasChanges { try? modelContext.save() }
+            let snapshot = await BookWordStatusSnapshot.make(container: modelContext.container)
+            chapterCache.statuses = snapshot
+            chapterCache.statusesVersion = version
+            return snapshot
+        }
+        let index = chapterIndex
+        var speechStarted = false
+        func startSpeech() {
+            speechStarted = true
+            speech.load(paragraphs: chapter.paragraphs, chapterTitle: chapter.title, bookTitle: book.title,
+                        author: book.author, cover: book.coverData, bookID: book.id, chapter: index)
+            if continuesReading {
+                continuesReading = false
+                speech.start(from: 0)
+            } else {
+                // Вошли послушать — голос только прогревается: модель в память, первые фразы — заранее; звук — по ▶️
+                warmUpSpeech()
+            }
+        }
+        if statusChanged || chapterCache.needsLinking(index) {
+            // Страницы — простой текст сразу, деление на страницы начинается, не дожидаясь цветов.
+            // В прокрутке ждём цвета: там глава при замене строится заново и прокрутка прыгнула бы
+            if decorates, style.layout == .pages, chapterCache.linked(index) == nil {
+                chapterCache.setLinked(chapter.paragraphs.map { AttributedString($0) }, chapter: index, key: key, isPlain: true)
+                linkedVersion += 1
+                startSpeech()
+            }
+            let statuses = await readStatuses()
+            chapterCache.setLinked(await link(chapter.paragraphs, statuses: statuses, priority: .userInitiated), chapter: index, key: key)
             linkedVersion += 1
             // Пока собирали, перешли в другую главу — она готовится своей задачей
             guard !Task.isCancelled else { return }
         }
-        speech.load(paragraphs: chapter.paragraphs, chapterTitle: chapter.title, bookTitle: book.title,
-                    author: book.author, cover: book.coverData, bookID: book.id, chapter: chapterIndex)
-        if continuesReading {
-            continuesReading = false
-            speech.start(from: 0)
-        } else {
-            // Вошли послушать — голос только прогревается: модель в память, первые фразы — заранее; звук — по ▶️
-            warmUpSpeech()
-        }
-        chapterCache.keep(around: chapterIndex)
-        for neighbor in [chapterIndex + 1, chapterIndex - 1] where chapters.indices.contains(neighbor) {
-            guard chapterCache.linked(neighbor) == nil else { continue }
-            chapterCache.setLinked(await link(chapters[neighbor].paragraphs, priority: .utility), chapter: neighbor, key: key)
+        if !speechStarted { startSpeech() }
+        chapterCache.keep(around: index)
+        for neighbor in [index + 1, index - 1] where chapters.indices.contains(neighbor) {
+            guard chapterCache.needsLinking(neighbor) else { continue }
+            let statuses = await readStatuses()
+            chapterCache.setLinked(await link(chapters[neighbor].paragraphs, statuses: statuses, priority: .utility), chapter: neighbor, key: key)
             guard !Task.isCancelled else { return }
         }
     }
@@ -875,15 +902,18 @@ struct BookReaderView: View {
         return result
     }
 
-    /// Абзац, где каждое слово — ссылка на себя: в английской книге — английские слова, в другой — слова любых букв.
+    /// Абзац с подсветкой правил чтения и статусами слов: в английской книге — английские слова, в другой — слова любых букв.
+    /// Ссылок у слов нет: нажатие на слово читалка разбирает сама по раскладке текста.
     /// phonics: nil — без подсветки, иначе что подсвечивать; cache — разбор слов главы
     /// Выражения для слов главы собираются один раз, а не на каждый абзац
     nonisolated(unsafe) private static let englishWordRegex = try? NSRegularExpression(pattern: "[A-Za-z]+(?:['’-][A-Za-z]+)*")
     nonisolated(unsafe) private static let anyWordRegex = try? NSRegularExpression(pattern: "\\p{L}+(?:['’-]\\p{L}+)*")
 
-    nonisolated static func linked(_ text: String, paragraph: Int, english: Bool = true, phonics: Set<PhonicsOption>? = nil,
+    nonisolated static func linked(_ text: String, english: Bool = true, phonics: Set<PhonicsOption>? = nil,
                                    palette: PhonicsPalette = .make(.paper), statuses: BookWordStatusSnapshot? = nil,
                                    cache: inout [String: ReadingRules.Highlight?]) -> AttributedString {
+        // Красить нечего — абзац как есть, без разбора на слова
+        guard phonics != nil || statuses?.isEmpty == false else { return AttributedString(text) }
         let ns = text as NSString
         guard let regex = english ? Self.englishWordRegex : Self.anyWordRegex else { return AttributedString(text) }
         let showsColloquial = english && phonics?.contains(.colloquial) == true
@@ -900,7 +930,6 @@ struct BookReaderView: View {
                 result += AttributedString(ns.substring(with: NSRange(location: last, length: range.location - last)))
             }
             var word = AttributedString(ns.substring(with: range))
-            word.link = URL(string: "\(wordScheme)://w/\(paragraph)/\(range.location)/\(range.length)")
             if let phonics {
                 decorate(&word, ns.substring(with: range), options: phonics, palette: palette, cache: &cache)
             }

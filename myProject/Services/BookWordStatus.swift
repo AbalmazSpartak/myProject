@@ -67,8 +67,14 @@ nonisolated struct BookWordStatusSnapshot: Sendable {
         return result
     }
 
+    /// То же, но в фоне: в словаре могут быть тысячи слов, и их загрузка не должна держать главный поток
+    static func make(container: ModelContainer) async -> BookWordStatusSnapshot {
+        await Task.detached(priority: .userInitiated) {
+            make(in: ModelContext(container))
+        }.value
+    }
+
     /// Слово в словаре — «учу», пока не дошло до устойчивых повторений (состояние «повторение»)
-    @MainActor
     static func make(in context: ModelContext) -> BookWordStatusSnapshot {
         let descriptor = FetchDescriptor<Word>(predicate: #Predicate { $0.isCustom || $0.reps > 0 || $0.isMistake || !$0.lists.isEmpty })
         var statuses: [String: BookWordStatus] = [:]
