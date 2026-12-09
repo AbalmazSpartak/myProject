@@ -418,7 +418,7 @@ struct InkCanvasView: UIViewRepresentable {
                 .concatenating(CGAffineTransform(scaleX: scale, y: scale))
                 .concatenating(CGAffineTransform(translationX: area.midX, y: area.midY))
             let current = drawing
-            let pasted = copied.strokes.map { stroke in
+            let pasted = InkGroup.rekeyed(copied.strokes).map { stroke in
                 var placed = stroke
                 placed.transform = stroke.transform.concatenating(place)
                 return placed
@@ -615,6 +615,7 @@ final class InkSelectionView: UIView, UIGestureRecognizerDelegate {
     private let rotateRightButton = UIButton(type: .system)
     private let mirrorButton = UIButton(type: .system)
     private let copyButton = UIButton(type: .system)
+    private let groupButton = UIButton(type: .system)
     /// Кнопки над рамкой: повернуть против и по часовой стрелке, удалить
     private let actions = UIStackView()
 
@@ -683,7 +684,10 @@ final class InkSelectionView: UIView, UIGestureRecognizerDelegate {
 
         actions.axis = .horizontal
         actions.spacing = 8
-        [rotateLeftButton, rotateRightButton, mirrorButton, copyButton, deleteButton].forEach(actions.addArrangedSubview)
+        groupButton.configuration = mirror
+        groupButton.addAction(UIAction { [weak self] _ in self?.toggleGroup() }, for: .touchUpInside)
+
+        [rotateLeftButton, rotateRightButton, mirrorButton, copyButton, groupButton, deleteButton].forEach(actions.addArrangedSubview)
         actions.isHidden = true
         addSubview(actions)
 
@@ -724,7 +728,7 @@ final class InkSelectionView: UIView, UIGestureRecognizerDelegate {
         let point = gesture.location(in: self)
         if let frame = selectionFrame(in: drawing), frame.contains(point) { return }
         if let index = Self.stroke(at: point, in: drawing) {
-            selected = [index]
+            selected = InkGroup.expanded([index], in: drawing)
             Haptics.tap()
         } else {
             selected = []
@@ -826,6 +830,28 @@ final class InkSelectionView: UIView, UIGestureRecognizerDelegate {
         updateFrame(selectionFrame(in: result))
     }
 
+    /// Выделенное — одна группа целиком (тогда кнопка разгруппирует)
+    private func selectionIsGroup(in drawing: PKDrawing) -> Bool {
+        let keys = Set(selected.map { drawing.strokes.indices.contains($0) ? InkGroup.key(of: drawing.strokes[$0]) : nil })
+        return selected.count > 1 && keys.count == 1 && keys.first != nil
+    }
+
+    /// «Сгруппировать» / «Разгруппировать»
+    private func toggleGroup() {
+        guard let drawing = session?.drawing, selected.count > 1 else { return }
+        let ungroup = selectionIsGroup(in: drawing)
+        let key = InkGroup.newKey()
+        let now = Date()
+        let result = PKDrawing(strokes: drawing.strokes.enumerated().map { index, stroke in
+            guard selected.contains(index) else { return stroke }
+            // Разгруппировать — каждой линии снова обычную дату создания
+            return InkGroup.marked(stroke, with: ungroup ? now.addingTimeInterval(Double(index) / 1000) : key)
+        })
+        session?.edit(result)
+        updateFrame(selectionFrame(in: result))
+        Haptics.tap()
+    }
+
     /// Выделить эти штрихи (вставка)
     func select(_ indices: Set<Int>) {
         selected = indices
@@ -840,7 +866,7 @@ final class InkSelectionView: UIView, UIGestureRecognizerDelegate {
         let originals = selected.sorted().compactMap { drawing.strokes.indices.contains($0) ? drawing.strokes[$0] : nil }
         InkClipboard.shared.store(originals)
         let offset = CGAffineTransform(translationX: 20, y: 20)
-        let copies = originals.map { stroke in
+        let copies = InkGroup.rekeyed(originals).map { stroke in
             var copy = stroke
             copy.transform = stroke.transform.concatenating(offset)
             return copy
@@ -930,7 +956,7 @@ final class InkSelectionView: UIView, UIGestureRecognizerDelegate {
         }
         guard let drawing = session?.drawing else { return }
         guard let path = lassoPath(), path.bounds.width > 12 || path.bounds.height > 12 else {
-            if let point = lasso.first, let index = Self.stroke(at: point, in: drawing) { selected = [index] }
+            if let point = lasso.first, let index = Self.stroke(at: point, in: drawing) { selected = InkGroup.expanded([index], in: drawing) }
             updateFrame(selectionFrame(in: drawing))
             return
         }
@@ -940,6 +966,7 @@ final class InkSelectionView: UIView, UIGestureRecognizerDelegate {
             let inside = points.filter { path.contains($0) }.count
             return inside * 2 >= points.count
         })
+        selected = InkGroup.expanded(selected, in: drawing)
         if !selected.isEmpty { Haptics.tap() }
         updateFrame(selectionFrame(in: drawing))
     }
@@ -977,6 +1004,13 @@ final class InkSelectionView: UIView, UIGestureRecognizerDelegate {
             return
         }
         frameLayer.path = UIBezierPath(rect: frame).cgPath
+        // Группа — одна кнопка: несколько линий — «Сгруппировать», целая группа — «Разгруппировать»
+        if let drawing {
+            let isGroup = selectionIsGroup(in: drawing)
+            groupButton.isHidden = selected.count < 2
+            groupButton.configuration?.image = UIImage(systemName: isGroup ? "rectangle.3.offgrid" : "rectangle.3.group")
+            groupButton.accessibilityLabel = isGroup ? "Разгруппировать" : "Сгруппировать"
+        }
         let handles = UIBezierPath()
         for corner in Self.corners(of: frame) {
             handles.append(UIBezierPath(arcCenter: corner, radius: Self.handleRadius, startAngle: 0, endAngle: .pi * 2, clockwise: true))
@@ -1084,8 +1118,14 @@ enum InkPlacement {
 
     /// Нарисованное на странице → штрихи книги: каждый держится за символ, ближайший к его середине
     static func strokes(from drawing: PKDrawing, layout: ReaderPageLayout, origin: CGPoint, fontSize: CGFloat) -> [InkStroke] {
-        drawing.strokes.compactMap { stroke in
-            let bounds = stroke.renderBounds
+        // Группа держится за одно слово — у своей середины: при смене шрифта переезжает целиком, не расползаясь
+        var groupBounds: [Date: CGRect] = [:]
+        for stroke in drawing.strokes {
+            guard let key = InkGroup.key(of: stroke) else { continue }
+            groupBounds[key] = groupBounds[key].map { $0.union(stroke.renderBounds) } ?? stroke.renderBounds
+        }
+        return drawing.strokes.compactMap { stroke in
+            let bounds = InkGroup.key(of: stroke).flatMap { groupBounds[$0] } ?? stroke.renderBounds
             let point = CGPoint(x: bounds.midX - origin.x, y: bounds.midY - origin.y)
             guard var index = layout.index(at: point, exact: false) else { return nil }
             // Между кусками абзацев — «\n»: берём последний символ куска перед ним
@@ -1109,6 +1149,44 @@ extension ReaderPageLayout {
             }
         }
         return nil
+    }
+}
+
+// MARK: - Группы
+
+/// Группа линий: метка — дата создания линии в 2001 году (настоящие линии нарисованы сейчас).
+/// Метка живёт внутри самой линии — переживает отмену, копирование, вставку и сохранение без отдельного списка групп
+enum InkGroup {
+    private static let limit: TimeInterval = 365 * 86_400
+
+    static func key(of stroke: PKStroke) -> Date? {
+        let seconds = stroke.path.creationDate.timeIntervalSinceReferenceDate
+        return seconds > 0 && seconds < limit ? stroke.path.creationDate : nil
+    }
+
+    static func newKey() -> Date { Date(timeIntervalSinceReferenceDate: .random(in: 1..<limit)) }
+
+    static func marked(_ stroke: PKStroke, with date: Date) -> PKStroke {
+        var result = stroke
+        result.path = PKStrokePath(controlPoints: Array(stroke.path), creationDate: date)
+        return result
+    }
+
+    /// Копия группы — своя группа, отдельная от оригинала
+    static func rekeyed(_ strokes: [PKStroke]) -> [PKStroke] {
+        var keys: [Date: Date] = [:]
+        return strokes.map { stroke in
+            guard let key = key(of: stroke) else { return stroke }
+            if keys[key] == nil { keys[key] = newKey() }
+            return marked(stroke, with: keys[key] ?? newKey())
+        }
+    }
+
+    /// Выделили часть группы — выделяется вся
+    static func expanded(_ indices: Set<Int>, in drawing: PKDrawing) -> Set<Int> {
+        let keys = Set(indices.compactMap { drawing.strokes.indices.contains($0) ? key(of: drawing.strokes[$0]) : nil })
+        guard !keys.isEmpty else { return indices }
+        return indices.union(drawing.strokes.indices.filter { index in key(of: drawing.strokes[index]).map(keys.contains) ?? false })
     }
 }
 
