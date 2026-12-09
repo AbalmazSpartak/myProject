@@ -195,6 +195,13 @@ final class InkController {
         UserDefaults.standard.set(true, forKey: Self.hintShownKey)
     }
 
+    /// «Вставить»: скопированное — на открытый лист, сразу выделенным, чтобы его можно было перетащить
+    func paste() {
+        guard let copied = InkClipboard.shared.drawing, let session else { return }
+        tool = .select
+        session.paste(copied)
+    }
+
     /// Сколько штрихов на листе было до новой линии — чтобы выпрямлять только что нарисованную
     var strokeCount: Int { history.last?.strokes.count ?? 0 }
 
@@ -367,6 +374,25 @@ struct InkCanvasView: UIViewRepresentable {
             preview(drawing)
             host?.selection.clear()
             schedule(drawing)
+        }
+
+        /// Вставка: скопированное ставится серединой в середину листа (большое — уменьшается, чтобы влезло)
+        func paste(_ copied: PKDrawing) {
+            guard let host, !copied.strokes.isEmpty else { return }
+            let size = copied.bounds.size, area = host.canvas.bounds
+            let scale = min(1, area.width * 0.8 / max(size.width, 1), area.height * 0.6 / max(size.height, 1))
+            let place = CGAffineTransform(translationX: -copied.bounds.midX, y: -copied.bounds.midY)
+                .concatenating(CGAffineTransform(scaleX: scale, y: scale))
+                .concatenating(CGAffineTransform(translationX: area.midX, y: area.midY))
+            let current = drawing
+            let pasted = copied.strokes.map { stroke in
+                var placed = stroke
+                placed.transform = stroke.transform.concatenating(place)
+                return placed
+            }
+            edit(PKDrawing(strokes: current.strokes + pasted))
+            host.selection.select(Set(current.strokes.count..<(current.strokes.count + pasted.count)))
+            Haptics.tap()
         }
 
         /// «Выделить» — лист не рисует, пальцы забирает слой выделения
@@ -555,6 +581,7 @@ final class InkSelectionView: UIView, UIGestureRecognizerDelegate {
     private let rotateLeftButton = UIButton(type: .system)
     private let rotateRightButton = UIButton(type: .system)
     private let mirrorButton = UIButton(type: .system)
+    private let copyButton = UIButton(type: .system)
     /// Кнопки над рамкой: повернуть против и по часовой стрелке, удалить
     private let actions = UIStackView()
 
@@ -583,14 +610,13 @@ final class InkSelectionView: UIView, UIGestureRecognizerDelegate {
         [lassoLayer, frameLayer, handlesLayer].forEach { layer.addSublayer($0) }
 
         var config = UIButton.Configuration.filled()
-        config.title = "Удалить"
         config.image = UIImage(systemName: "trash")
-        config.imagePadding = 4
         config.cornerStyle = .capsule
         config.baseBackgroundColor = .systemRed
         config.baseForegroundColor = .white
         config.buttonSize = .small
         deleteButton.configuration = config
+        deleteButton.accessibilityLabel = "Удалить"
         deleteButton.addAction(UIAction { [weak self] _ in self?.deleteSelected() }, for: .touchUpInside)
 
         for (button, icon, label, angle) in [(rotateLeftButton, "rotate.left", "Повернуть против часовой стрелки", -CGFloat.pi / 2),
@@ -615,9 +641,16 @@ final class InkSelectionView: UIView, UIGestureRecognizerDelegate {
         mirrorButton.accessibilityLabel = "Отразить зеркально"
         mirrorButton.addAction(UIAction { [weak self] _ in self?.mirrorSelected() }, for: .touchUpInside)
 
+        var copy = mirror
+        copy.image = UIImage(systemName: "plus.square.on.square")
+        copyButton.configuration = copy
+        copyButton.accessibilityLabel = "Копия"
+        copyButton.accessibilityHint = "Копия встаёт рядом; скопированное можно вставить и на другой странице"
+        copyButton.addAction(UIAction { [weak self] _ in self?.copySelected() }, for: .touchUpInside)
+
         actions.axis = .horizontal
         actions.spacing = 8
-        [rotateLeftButton, rotateRightButton, mirrorButton, deleteButton].forEach(actions.addArrangedSubview)
+        [rotateLeftButton, rotateRightButton, mirrorButton, copyButton, deleteButton].forEach(actions.addArrangedSubview)
         actions.isHidden = true
         addSubview(actions)
 
@@ -750,6 +783,32 @@ final class InkSelectionView: UIView, UIGestureRecognizerDelegate {
         if snaps, !isSnapped { Haptics.tap() }
         isSnapped = snaps
         return snaps ? nearest : angle
+    }
+
+    /// Выделить эти штрихи (вставка)
+    func select(_ indices: Set<Int>) {
+        selected = indices
+        mode = nil
+        base = nil
+        if let drawing = session?.drawing { updateFrame(selectionFrame(in: drawing)) }
+    }
+
+    /// «Копия»: рядом встаёт такая же (чуть ниже и правее) и выделяется; её же запоминаем — вставить на другой странице
+    private func copySelected() {
+        guard let drawing = session?.drawing, !selected.isEmpty else { return }
+        let originals = selected.sorted().compactMap { drawing.strokes.indices.contains($0) ? drawing.strokes[$0] : nil }
+        InkClipboard.shared.store(originals)
+        let offset = CGAffineTransform(translationX: 20, y: 20)
+        let copies = originals.map { stroke in
+            var copy = stroke
+            copy.transform = stroke.transform.concatenating(offset)
+            return copy
+        }
+        let result = PKDrawing(strokes: drawing.strokes + copies)
+        selected = Set(drawing.strokes.count..<result.strokes.count)
+        session?.edit(result)
+        updateFrame(selectionFrame(in: result))
+        Haptics.tap()
     }
 
     /// Отразить выделенное слева направо вокруг середины рамки (сверху вниз — отразить и повернуть на 180°)
@@ -1008,6 +1067,22 @@ extension ReaderPageLayout {
     }
 }
 
+// MARK: - Копирование
+
+/// Скопированный рисунок — общий для всех страниц и листов рукописных заметок, пока приложение открыто
+@Observable
+final class InkClipboard {
+    static let shared = InkClipboard()
+    private(set) var drawing: PKDrawing?
+
+    /// Штрихи — в точках листа, со всеми поворотами и растяжениями
+    func store(_ strokes: [PKStroke]) {
+        drawing = strokes.isEmpty ? nil : PKDrawing(strokes: strokes)
+    }
+
+    func clear() { drawing = nil }
+}
+
 // MARK: - Прямые линии
 
 /// Линия, законченная задержкой пальца, — прямая от начала до конца; почти ровная (до 8°) — строго по горизонтали или вертикали
@@ -1079,6 +1154,40 @@ struct InkToolPanel: View {
             .shadow(color: palette.shadow, radius: 16, y: 8))
         .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(palette.ink.opacity(colorScheme == .dark ? 0.08 : 0), lineWidth: 1))
         .animation(.easeInOut(duration: 0.2), value: isCompact)
+        // Что-то скопировано — над панелью справа «Вставить» (× — забыть скопированное)
+        .overlay(alignment: .topTrailing) {
+            if InkClipboard.shared.drawing != nil, !highlightsArrows {
+                pasteButton.offset(y: -46)
+            }
+        }
+    }
+
+    private var pasteButton: some View {
+        HStack(spacing: 0) {
+            Button {
+                Haptics.tap()
+                controller.paste()
+            } label: {
+                Label("Вставить", systemImage: "doc.on.clipboard")
+                    .font(.system(size: 14, weight: .semibold))
+                    .padding(.leading, 14)
+                    .padding(.trailing, 6)
+                    .frame(height: 36)
+            }
+            .buttonStyle(.plain)
+            Button {
+                InkClipboard.shared.clear()
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundStyle(palette.muted)
+                    .frame(width: 32, height: 36)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Забыть скопированное")
+        }
+        .foregroundStyle(palette.accent)
+        .background(Capsule().fill(palette.panel).shadow(color: palette.shadow, radius: 8, y: 3))
     }
 
     private var grabber: some View {
