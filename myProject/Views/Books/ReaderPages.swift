@@ -100,7 +100,7 @@ struct ReaderPagedText: View, Equatable {
 
     static let horizontalPadding: CGFloat = PadLayout.isPad ? 40 : 28
     static let topPadding: CGFloat = 16
-    private static let footerHeight: CGFloat = 34
+    static let footerHeight: CGFloat = 34
 
     static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.chapterID == rhs.chapterID && lhs.paragraphs.count == rhs.paragraphs.count && lhs.readerFont == rhs.readerFont

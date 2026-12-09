@@ -41,7 +41,10 @@ extension ReaderPagedText {
                           key: "\(index)-\(pages.count)-\(Int(textWidth))-\(fontSize)-\(lineSpacing)",
                           isEditing: isEditing,
                           controller: inkController,
-                          onSwipe: { turnWhileDrawing($0) }) { drawing in
+                          onSwipe: { turnWhileDrawing($0) },
+                          // Один рисунок выравнивается по колонке текста
+                          alignInsets: UIEdgeInsets(top: Self.topPadding, left: Self.horizontalPadding,
+                                                    bottom: Self.footerHeight, right: Self.horizontalPadding)) { drawing in
                 let placed = InkPlacement.strokes(from: drawing, layout: layout, origin: Self.textOrigin, fontSize: fontSize)
                 onInkChange(chapter, segments, placed)
             }

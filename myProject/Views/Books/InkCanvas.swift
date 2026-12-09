@@ -311,6 +311,8 @@ struct InkCanvasView: UIViewRepresentable {
     let controller: InkController
     /// Свайп двумя пальцами: −1 — назад, 1 — вперёд (листание страниц, пока один палец рисует)
     var onSwipe: ((Int) -> Void)?
+    /// Поля, по которым выравнивается один выделенный рисунок (на странице — колонка текста)
+    var alignInsets = UIEdgeInsets(top: 12, left: 12, bottom: 12, right: 12)
     /// Нарисованное — сохранить; зовётся через полсекунды после последнего штриха и при уходе со страницы
     let onCommit: (PKDrawing) -> Void
 
@@ -342,6 +344,7 @@ struct InkCanvasView: UIViewRepresentable {
         coordinator.parent = self
         host.isUserInteractionEnabled = isEditing
         host.onSwipe = isEditing ? onSwipe : nil
+        host.selection.alignInsets = alignInsets
         if !isEditing || coordinator.key != key {
             // Не редактируют (или сменилась страница) — показываем сохранённое
             if coordinator.key != key || canvas.drawing.strokes.count != drawing.strokes.count
@@ -628,6 +631,7 @@ final class InkSelectionView: UIView, UIGestureRecognizerDelegate {
     private let groupButton = UIButton(type: .system)
     private let orderButton = UIButton(type: .system)
     private let lockButton = UIButton(type: .system)
+    var alignInsets = UIEdgeInsets(top: 12, left: 12, bottom: 12, right: 12)
     /// Кнопки над рамкой: повернуть против и по часовой стрелке, удалить
     private let actions = UIStackView()
 
@@ -702,13 +706,25 @@ final class InkSelectionView: UIView, UIGestureRecognizerDelegate {
         var order = mirror
         order.image = UIImage(systemName: "square.3.layers.3d")
         orderButton.configuration = order
-        orderButton.accessibilityLabel = "Порядок"
+        orderButton.accessibilityLabel = "Расположить"
         orderButton.showsMenuAsPrimaryAction = true
+        // «Расположить»: порядок «кто сверху» и выравнивание — одной кнопкой, иначе ряд не влезает в ширину iPhone
+        let align: [(String, String, Edge)] = [("По левому краю", "align.horizontal.left", .left),
+                                              ("По центру", "align.horizontal.center", .centerX),
+                                              ("По правому краю", "align.horizontal.right", .right),
+                                              ("По верху", "align.vertical.top", .top),
+                                              ("По середине", "align.vertical.center", .centerY),
+                                              ("По низу", "align.vertical.bottom", .bottom)]
         orderButton.menu = UIMenu(children: [
-            UIAction(title: "На передний план", image: UIImage(systemName: "arrow.up.to.line")) { [weak self] _ in self?.reorder(.front) },
-            UIAction(title: "Вперёд", image: UIImage(systemName: "arrow.up")) { [weak self] _ in self?.reorder(.forward) },
-            UIAction(title: "Назад", image: UIImage(systemName: "arrow.down")) { [weak self] _ in self?.reorder(.backward) },
-            UIAction(title: "На задний план", image: UIImage(systemName: "arrow.down.to.line")) { [weak self] _ in self?.reorder(.back) }
+            UIMenu(title: "Порядок", options: .displayInline, children: [
+                UIAction(title: "На передний план", image: UIImage(systemName: "arrow.up.to.line")) { [weak self] _ in self?.reorder(.front) },
+                UIAction(title: "Вперёд", image: UIImage(systemName: "arrow.up")) { [weak self] _ in self?.reorder(.forward) },
+                UIAction(title: "Назад", image: UIImage(systemName: "arrow.down")) { [weak self] _ in self?.reorder(.backward) },
+                UIAction(title: "На задний план", image: UIImage(systemName: "arrow.down.to.line")) { [weak self] _ in self?.reorder(.back) }
+            ]),
+            UIMenu(title: "Выровнять", options: .displayInline, children: align.map { title, icon, edge in
+                UIAction(title: title, image: UIImage(systemName: icon)) { [weak self] _ in self?.align(edge) }
+            })
         ])
 
         lockButton.configuration = mirror
@@ -870,6 +886,44 @@ final class InkSelectionView: UIView, UIGestureRecognizerDelegate {
         let lock = !isLockedSelection
         let result = PKDrawing(strokes: drawing.strokes.enumerated().map { index, stroke in
             selected.contains(index) ? InkLock.set(stroke, locked: lock) : stroke
+        })
+        session?.edit(result)
+        updateFrame(selectionFrame(in: result))
+        Haptics.tap()
+    }
+
+    private enum Edge { case left, centerX, right, top, centerY, bottom }
+
+    /// Выровнять: несколько рисунков (группа — один рисунок) — друг по другу, по краю общей рамки;
+    /// один — по полям листа (на странице — по колонке текста)
+    private func align(_ edge: Edge) {
+        guard let drawing = session?.drawing else { return }
+        var objects: [String: [Int]] = [:]
+        for index in selected where drawing.strokes.indices.contains(index) {
+            let stroke = drawing.strokes[index]
+            let key = InkGroup.key(of: stroke).map { "g\($0.timeIntervalSinceReferenceDate)" } ?? "s\(index)"
+            objects[key, default: []].append(index)
+        }
+        let bounds = objects.values.map { indices in
+            indices.dropFirst().reduce(drawing.strokes[indices[0]].renderBounds) { $0.union(drawing.strokes[$1].renderBounds) }
+        }
+        guard !bounds.isEmpty else { return }
+        let target = bounds.count > 1 ? bounds.dropFirst().reduce(bounds[0]) { $0.union($1) } : self.bounds.inset(by: alignInsets)
+        var shifts: [Int: CGAffineTransform] = [:]
+        for (indices, box) in zip(objects.values, bounds) {
+            let dx: CGFloat, dy: CGFloat
+            switch edge {
+            case .left: (dx, dy) = (target.minX - box.minX, 0)
+            case .centerX: (dx, dy) = (target.midX - box.midX, 0)
+            case .right: (dx, dy) = (target.maxX - box.maxX, 0)
+            case .top: (dx, dy) = (0, target.minY - box.minY)
+            case .centerY: (dx, dy) = (0, target.midY - box.midY)
+            case .bottom: (dx, dy) = (0, target.maxY - box.maxY)
+            }
+            for index in indices { shifts[index] = CGAffineTransform(translationX: dx, y: dy) }
+        }
+        let result = PKDrawing(strokes: drawing.strokes.enumerated().map { index, stroke in
+            shifts[index].map { InkPlacement.moved(stroke, by: $0) } ?? stroke
         })
         session?.edit(result)
         updateFrame(selectionFrame(in: result))
