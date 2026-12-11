@@ -32,9 +32,35 @@ enum ContextMeaning {
         #endif
         return nil
     }
+
+    /// Короткое английское пояснение выражения в предложении («gave it up» → «stopped trying»); nil — модель недоступна.
+    /// Вид выражения у модели не спрашиваем: на проверке она путала фразовый глагол и идиому — вид берётся из базы
+    static func meaning(ofPhrase phrase: String, in sentence: String) async throws -> String? {
+        #if canImport(FoundationModels)
+        if #available(iOS 26, *), SystemLanguageModel.default.isAvailable {
+            let session = LanguageModelSession(instructions: """
+                You help a learner of English understand a phrase in a sentence from a book. \
+                Explain the phrase only as it is used in the sentence.
+                """)
+            let response = try await session.respond(to: "Sentence: \"\(sentence)\"\nPhrase: \"\(phrase)\"",
+                                                     generating: PhraseSense.self,
+                                                     options: GenerationOptions(temperature: 0.2))
+            let meaning = response.content.meaning.trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters))
+            return meaning.isEmpty ? nil : meaning
+        }
+        #endif
+        return nil
+    }
 }
 
 #if canImport(FoundationModels)
+@available(iOS 26, *)
+@Generable
+private struct PhraseSense {
+    @Guide(description: "A short simple English explanation (3-10 words) of what the phrase means in THIS sentence")
+    var meaning: String
+}
+
 @available(iOS 26, *)
 @Generable
 private struct Sense {

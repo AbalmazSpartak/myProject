@@ -53,9 +53,18 @@ struct ReaderSelectionPanel: View {
     /// Добавленное слово или фраза и пример на его карточке — пример можно дотянуть сразу после добавления
     @State private var addedWord: Word?
     @State private var addedExample: BookExample.Draft?
+    /// Предложение, в котором целиком лежит выделенная фраза: по нему Apple Intelligence поясняет фразу
+    @State private var phraseSentence: String?
+    /// Выражение базы внутри выделенной фразы (выделили «gave it up» → give up): перевод и вид — из базы
+    @State private var baseExpression: BookExpression?
 
     private var isSingleWord: Bool {
         text.trimmingCharacters(in: .whitespacesAndNewlines).split(whereSeparator: \.isWhitespace).count == 1
+    }
+
+    /// Фраза 2–6 слов: её поясняет Apple Intelligence и в ней ищется выражение базы
+    private var isShortPhrase: Bool {
+        isEnglish && (2...6).contains(text.split(whereSeparator: \.isWhitespace).count)
     }
 
     /// Перевод для словаря: у слова — от переводчика iOS, у фразы — вписанный
@@ -139,6 +148,24 @@ struct ReaderSelectionPanel: View {
                     .foregroundColor(Color.brandMuted)
             }
 
+            if let baseExpression {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Из словаря · \(baseExpression.kind)")
+                        .scaledFont(size: 12, weight: .semibold)
+                        .foregroundColor(Color.brandMuted)
+                    Text("\(baseExpression.text) — \(baseExpression.russian)")
+                        .scaledFont(size: 16)
+                        .foregroundColor(.brandDark)
+                        .lineLimit(4)
+                        .textSelection(.enabled)
+                }
+            }
+            if let phraseSentence, ContextMeaning.isAvailable {
+                PhraseExplanationView(phrase: text.trimmingCharacters(in: .whitespacesAndNewlines), sentence: phraseSentence,
+                                      delay: .milliseconds(500))
+                    .id(text)
+            }
+
             if let passage {
                 VStack(alignment: .leading, spacing: 3) {
                     Text("В переводе книги")
@@ -212,6 +239,7 @@ struct ReaderSelectionPanel: View {
         .task(id: text) {
             passage = passageLookup()
             baseWord = findBaseWord()
+            await findPhraseContext()
         }
         // Звук слова — заранее, пока вы читаете перевод: «Озвучить» тогда звучит сразу. Пока тянете ручки выделения, не готовим
         .task(id: text) {
@@ -232,7 +260,24 @@ struct ReaderSelectionPanel: View {
             manualTranslation = ""
             addedWord = nil
             addedExample = nil
+            phraseSentence = nil
+            baseExpression = nil
         }
+    }
+
+    /// Выделена фраза в одном предложении — предложение для пояснения и выражение базы в ней
+    private func findPhraseContext() async {
+        guard isShortPhrase, let context = sentenceLookup() else { return }
+        let selected = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard context.sentence.localizedCaseInsensitiveContains(selected) else { return }
+        phraseSentence = context.sentence
+        let sentence = context.sentence
+        let range = context.range
+        let found = await Task.detached(priority: .userInitiated) {
+            TextWordExtractor.phrases(within: range, in: sentence, index: BookPhrases.bundled).first
+        }.value
+        guard !Task.isCancelled else { return }
+        baseExpression = found.flatMap { BookExpression.make($0, in: sentence, context: modelContext) }
     }
 
     /// После «В словарь»: пример на карточке и кнопки «ещё в начале / в конце» — до запятой, тире или соседнего предложения абзаца
@@ -382,8 +427,8 @@ struct ReaderSelectionPanel: View {
                         if dictionaryTranslation != nil {
                             add()
                         } else {
-                            // Подсказка из перевода книги — сразу в поле, поправить можно
-                            manualTranslation = bookSuggestion ?? ""
+                            // Подсказка из перевода книги или из выражения базы — сразу в поле, поправить можно
+                            manualTranslation = bookSuggestion ?? baseExpression?.words.first?.russian ?? ""
                             isEnteringTranslation = true
                             isTranslationFocused = true
                         }

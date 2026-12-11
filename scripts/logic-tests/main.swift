@@ -1056,6 +1056,79 @@ do {
     try? FileManager.default.removeItem(at: folder)
 }
 
+// MARK: - Выражения при нажатии на слово в книге
+
+do {
+    let csv = #"""
+    Word,PoS,IPA,Translation,Example,Level,Topic,Tags
+    give up,phr. v.,ɡɪv ʌp,"сдаваться, бросать",He <b>gave up</b>.,B1,,
+    look after,phr. v.,,присматривать,,A2,,
+    look forward to,phr. v.,,ждать с нетерпением,,B1,,
+    turn off,phr. v.,,выключать,,A2,,
+    kind of,phr.,,вроде,,B1,,
+    at last,phr.,,наконец,,A2,,
+    ice cream,n.,,мороженое,,A1,,
+    take off,phr. v.,,снимать,,A2,,
+    take off,phr. v.,,взлетать,,B1,,
+    run,v.,,бежать,,A1,,
+    """#
+    let patterns = BookPhrases.patterns(csv: csv)
+    expectEqual(patterns.count, 8, "выражения: из CSV только строки из нескольких слов, повтор take off — одно выражение")
+    expectEqual(patterns.first?.text ?? "", "give up", "выражения: порядок как в базе")
+    expectEqual(BookPhrases.kind(of: "phr. v."), "фразовый глагол", "выражения: вид из базы — фразовый глагол")
+    expectEqual(BookPhrases.kind(of: "phr."), "устойчивое выражение", "выражения: вид из базы — устойчивое выражение")
+    let index = TextWordExtractor.PhraseIndex(patterns)
+    expectEqual(index.count, 8, "выражения: все разобраны на слова")
+
+    /// Выражение базы при нажатии на слово (первое вхождение целым словом) и как оно написано в книге
+    func tap(_ word: String, in sentence: String) -> (text: String, surface: String)? {
+        guard let range = sentence.range(of: "\\b\(word)\\b", options: .regularExpression),
+              let found = TextWordExtractor.phrase(at: range, in: sentence, index: index) else { return nil }
+        return (found.phrase.text, String(sentence[found.range]))
+    }
+
+    let gaveUp = "At last he gave it up and went home."
+    expectEqual(tap("gave", in: gaveUp)?.text ?? "", "give up", "выражения: gave → give up (форма глагола)")
+    expectEqual(tap("gave", in: gaveUp)?.surface ?? "", "gave it up", "выражения: в книге — с разрывом «gave it up»")
+    expectEqual(tap("up", in: gaveUp)?.text ?? "", "give up", "выражения: нажали частицу up → give up")
+    expect(tap("it", in: gaveUp) == nil, "выражения: слово в разрыве (it) в выражение не входит")
+    expectEqual(tap("last", in: gaveUp)?.text ?? "", "at last", "выражения: at last в том же предложении")
+    expect(tap("went", in: gaveUp) == nil, "выражения: обычное слово — без выражения")
+    expectEqual(tap("looked", in: "She looked after her little brother.")?.text ?? "", "look after", "выражения: looked after → look after")
+    expectEqual(tap("forward", in: "We are looking forward to the holidays.")?.text ?? "", "look forward to",
+                "выражения: длинное выражение раньше короткого")
+    expectEqual(tap("turn", in: "Please turn the light off.")?.text ?? "", "turn off", "выражения: частица оторвана — turn the light off")
+    expect(tap("gave", in: "He gave me a book.") == nil, "выражения: gave без up — просто «давать»")
+    expectEqual(tap("cream", in: "The children ate ice cream.")?.text ?? "", "ice cream", "выражения: составное слово ice cream")
+    expectEqual(tap("kind", in: "I kind of liked it.")?.text ?? "", "kind of", "выражения: kind of — «вроде»")
+    expect(tap("kind", in: "It was a kind of fish.") == nil, "выражения: a kind of fish — «вид», не «вроде»")
+    expect(tap("kinds", in: "There were all kinds of birds.") == nil, "выражения: all kinds of — «виды», не «вроде»")
+
+    // Выделили фразу: выражение базы целиком внутри выделенного
+    let selected = gaveUp.range(of: "he gave it up and")!
+    expectEqual(TextWordExtractor.phrases(within: selected, in: gaveUp, index: index).map(\.phrase.text), ["give up"],
+                "выражения: в выделенном «he gave it up and» — give up")
+    let partial = gaveUp.range(of: "he gave")!
+    expect(TextWordExtractor.phrases(within: partial, in: gaveUp, index: index).isEmpty, "выражения: выделили «he gave» — выражения нет")
+
+    // Настоящая база: сотни выражений, разбор один раз — быстро
+    if let real = try? String(contentsOfFile: "myProject/Resources/words.csv", encoding: .utf8) {
+        let all = BookPhrases.patterns(csv: real)
+        expect(all.count > 300, "выражения базы: больше 300 (\(all.count))")
+        expect(all.contains { $0.text == "give up" && $0.partOfSpeech == "phr. v." }, "выражения базы: give up — фразовый глагол")
+        let start = Date()
+        let realIndex = TextWordExtractor.PhraseIndex(all)
+        let seconds = Date().timeIntervalSince(start)
+        expect(realIndex.count == all.count, "выражения базы: все разобраны (\(realIndex.count) из \(all.count))")
+        expect(seconds < 3, "выражения базы: разбор за \(String(format: "%.2f", seconds)) с")
+        let sentence = "She could not make up her mind whether to stay or go."
+        let found = TextWordExtractor.phrase(at: sentence.range(of: "make")!, in: sentence, index: realIndex)
+        print("выражения базы: \(all.count), разбор \(String(format: "%.2f", seconds)) с; «make» → \(found?.phrase.text ?? "нет")")
+    } else {
+        expect(false, "выражения базы: words.csv не прочитан")
+    }
+}
+
 // MARK: - Итог
 
 if failures.isEmpty {

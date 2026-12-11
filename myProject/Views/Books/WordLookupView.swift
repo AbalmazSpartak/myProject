@@ -48,6 +48,8 @@ struct WordLookupView: View {
     @State private var editedExample: BookExample.Draft?
     /// Слово, добавленное из этого окна: расширенный после добавления пример сразу сохраняется в него
     @State private var addedWord: Word?
+    /// Выражение из базы, в которое входит слово («gave» в «gave it up» → give up): показывается первым, слово — под ним
+    @State private var expression: BookExpression?
 
     private var bookList: WordList? {
         let name = bookTitle.trimmingCharacters(in: .whitespaces)
@@ -58,9 +60,17 @@ struct WordLookupView: View {
         bookList?.words.contains { $0.english.caseInsensitiveCompare(lemma) == .orderedSame } ?? false
     }
 
+    private var isExpressionAdded: Bool {
+        guard let expression, let words = bookList?.words else { return false }
+        return words.contains { word in expression.words.contains { $0.persistentModelID == word.persistentModelID } }
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
+                if let expression {
+                    ExpressionCard(expression: expression, sentence: tapped.sentence, isAdded: isExpressionAdded, onAdd: addExpression)
+                }
                 wordHeader
                 if let colloquial {
                     colloquialBanner(colloquial)
@@ -506,7 +516,21 @@ struct WordLookupView: View {
         if let formWord, baseWord === formWord { baseWord = matches.first { $0.english.caseInsensitiveCompare(found.lemma) == .orderedSame } }
         if baseWord == nil { requestTranslation() }
         refinePassageHighlights()
-        findContextMeaning()
+        Task {
+            expression = await findExpression()
+            // Слово внутри выражения Apple Intelligence поясняет вместе с выражением — в его карточке
+            if expression == nil { findContextMeaning() }
+        }
+    }
+
+    /// Выражение базы вокруг слова — ищется вне главного потока (первый раз база выражений ещё и разбирается)
+    private func findExpression() async -> BookExpression? {
+        let sentence = tapped.sentence
+        let range = tapped.range
+        let found = await Task.detached(priority: .userInitiated) {
+            TextWordExtractor.phrase(at: range, in: sentence, index: BookPhrases.bundled)
+        }.value
+        return found.flatMap { BookExpression.make($0, in: sentence, context: modelContext) }
     }
 
     /// Apple Intelligence — сразу (бесплатно, без сети); где его нет или он не ответил — кнопка ИИ-подсказки
@@ -567,6 +591,16 @@ struct WordLookupView: View {
     }
 
     // MARK: - В словарь
+
+    /// Выражение — строкой базы со своим прогрессом, пример — предложение из книги с выделенным выражением
+    private func addExpression() {
+        guard let expression, let word = expression.words.first else { return }
+        let list = WordList.named(bookTitle, context: modelContext)
+        if !word.lists.contains(where: { $0.id == list.id }) { word.lists.append(list) }
+        word.setBookExample(expression.example(in: tapped.sentence), source: bookTitle)
+        modelContext.saveReporting()
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
+    }
 
     /// Слово из базы — ссылкой со своим прогрессом; новое — своим словом. У обоих — пример из книги
     /// (у слова из базы словарный пример остаётся, на карточке показывается книжный)

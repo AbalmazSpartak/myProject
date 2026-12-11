@@ -328,6 +328,8 @@ struct BookReaderView: View {
         .readableColumn(PadLayout.readerWidth)
         .onAppear(perform: setUpListening)
         .task {
+            // Выражения базы для окна слова разбираются заранее, в фоне: первое нажатие на слово их уже не ждёт
+            Task.detached(priority: .utility) { _ = BookPhrases.bundled.count }
             await open()
             speech.onChapterEnd = {
                 // Таймер сна «в конце главы» — дальше не читаем

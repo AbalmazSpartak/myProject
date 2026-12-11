@@ -75,7 +75,7 @@ nonisolated enum TextWordExtractor {
 
         if !phrases.isEmpty {
             let textTokens = Self.tokens(of: text, sentences: sentences)
-            for match in findPhrases(phrases, in: textTokens) {
+            for match in findPhrases(PhraseIndex(phrases), in: textTokens) {
                 for index in match.tokens { consumed.insert(textTokens[index].range.lowerBound) }
                 let key = normalized(match.phrase.text)
                 if found[key] != nil {
@@ -158,7 +158,7 @@ nonisolated enum TextWordExtractor {
     // MARK: - Выражения
 
     /// Слово текста для поиска выражений: как написано и словарная форма, в нижнем регистре
-    private struct Token {
+    fileprivate struct Token {
         let surface: String
         let lemma: String
         let range: Range<String.Index>
@@ -181,6 +181,56 @@ nonisolated enum TextWordExtractor {
     private static let possessives: Set<String> = ["my", "your", "his", "her", "its", "our", "their"]
     /// Сколько слов может стоять между глаголом и частицей
     private static let maxGap = 3
+    /// «kind of» — «вроде, как бы» только без слова-определителя перед ним: в «a kind of fish», «all kinds of» это «вид, сорт»
+    private static let hedges: Set<String> = ["kind of", "sort of"]
+    private static let determiners: Set<String> = [
+        "a", "an", "the", "this", "that", "these", "those", "what", "which", "every", "each", "some", "any", "no",
+        "one", "same", "other", "another", "all", "many", "two", "several", "my", "your", "his", "her", "its", "our", "their"
+    ]
+
+    /// Выражения, заранее разобранные на слова. Разбор теггером — самое долгое, поэтому он делается один раз,
+    /// а не при каждом поиске: нажатие на слово в книге ищет выражения базы в одном предложении
+    nonisolated struct PhraseIndex: Sendable {
+        fileprivate let patterns: [(phrase: PhrasePattern, words: [Token])]
+        /// Номера выражений по первому слову (как написано и словарной форме)
+        fileprivate let byFirstWord: [String: [Int]]
+
+        init(_ phrases: [PhrasePattern]) {
+            let patterns = phrases
+                .map { (phrase: $0, words: TextWordExtractor.tokens(of: $0.text, sentences: [])) }
+                .filter { $0.words.count >= 2 }
+            var byFirstWord: [String: [Int]] = [:]
+            for (index, pattern) in patterns.enumerated() {
+                for key in Set([pattern.words[0].surface, pattern.words[0].lemma]) {
+                    byFirstWord[key, default: []].append(index)
+                }
+            }
+            self.patterns = patterns
+            self.byFirstWord = byFirstWord
+        }
+
+        var count: Int { patterns.count }
+    }
+
+    /// Выражение, в которое входит слово на этом месте предложения: «gave» в «At last he gave it up» → give up.
+    /// Слово в разрыве («it» в «gave it up») в выражение не входит
+    static func phrase(at range: Range<String.Index>, in sentence: String,
+                       index: PhraseIndex) -> (phrase: PhrasePattern, range: Range<String.Index>)? {
+        guard index.count > 0 else { return nil }
+        let tokens = tokens(of: sentence, sentences: [])
+        return findPhrases(index, in: tokens)
+            .first { match in match.tokens.contains { tokens[$0].range.overlaps(range) } }
+            .map { ($0.phrase, $0.range) }
+    }
+
+    /// Выражения, целиком лежащие в выделенном куске предложения: выделили «gave it up» или «he gave up and» → give up
+    static func phrases(within range: Range<String.Index>, in sentence: String,
+                        index: PhraseIndex) -> [(phrase: PhrasePattern, range: Range<String.Index>)] {
+        guard index.count > 0 else { return [] }
+        return findPhrases(index, in: tokens(of: sentence, sentences: []))
+            .filter { $0.range.lowerBound >= range.lowerBound && $0.range.upperBound <= range.upperBound }
+            .map { ($0.phrase, $0.range) }
+    }
 
     private static func normalized(_ text: String) -> String {
         text.lowercased().replacingOccurrences(of: "’", with: "'")
@@ -209,16 +259,9 @@ nonisolated enum TextWordExtractor {
     /// Сначала все возможные совпадения, потом выбор без пересечений: длинные выражения раньше коротких
     /// (look forward to раньше look forward), при равной длине устойчивое выражение раньше фразового глагола
     /// (в «went on holiday» — on holiday, а не go on), дальше — что раньше в тексте
-    private static func findPhrases(_ phrases: [PhrasePattern], in tokens: [Token]) -> [PhraseMatch] {
-        let patterns = phrases
-            .map { (phrase: $0, words: Self.tokens(of: $0.text, sentences: [])) }
-            .filter { $0.words.count >= 2 }
-        var byFirstWord: [String: [Int]] = [:]
-        for (index, pattern) in patterns.enumerated() {
-            for key in Set([pattern.words[0].surface, pattern.words[0].lemma]) {
-                byFirstWord[key, default: []].append(index)
-            }
-        }
+    private static func findPhrases(_ index: PhraseIndex, in tokens: [Token]) -> [PhraseMatch] {
+        let patterns = index.patterns
+        let byFirstWord = index.byFirstWord
 
         var candidates: [(pattern: Int, positions: [Int])] = []
         for start in tokens.indices {
@@ -252,6 +295,10 @@ nonisolated enum TextWordExtractor {
     /// Номера слов текста, составивших выражение, или nil. Разрыв допускается только между фразовым глаголом и его частицей
     private static func match(_ pattern: (phrase: PhrasePattern, words: [Token]), at start: Int, in tokens: [Token]) -> [Int]? {
         let words = pattern.words
+        if hedges.contains(normalized(pattern.phrase.text)), start > 0, tokens[start - 1].sentence == tokens[start].sentence,
+           determiners.contains(tokens[start - 1].surface) {
+            return nil
+        }
         let separable = pattern.phrase.partOfSpeech == "phr. v." && separableParticles.contains(words[1].surface)
         var positions = [start]
         var next = start + 1
