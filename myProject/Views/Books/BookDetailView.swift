@@ -15,6 +15,11 @@ struct BookDetailView: View {
     /// Уровень английской книги (A1–C2); считается в фоне после details, хранится в Caches
     @State private var difficulty: BookDifficulty?
     @State private var isShowingLevel = false
+    /// «Для вас»: оценка по «Моему уровню» и словарю; словарь перечитывается после читалки и карточек
+    @Environment(\.modelContext) private var modelContext
+    @AppStorage(BookPersonalFit.levelKey) private var readerLevel = ""
+    @State private var dictionary = BookWordStatusSnapshot(statuses: [:])
+    @State private var personal: BookPersonalFit?
     @AppStorage(AppDesign.storageKey) private var design = AppDesign.classic.rawValue
     @State private var isReading = false
     @State private var listensOnOpen = false
@@ -96,7 +101,7 @@ struct BookDetailView: View {
         }
         .sheet(isPresented: $isShowingLevel) {
             if let difficulty {
-                BookLevelSheet(difficulty: difficulty)
+                BookLevelSheet(difficulty: difficulty, dictionary: dictionary)
                     .appThemedColorScheme()
             }
         }
@@ -112,7 +117,12 @@ struct BookDetailView: View {
                 isReading = true
             }
             await loadDifficulty()
+            await refreshPersonal()
         }
+        .onChange(of: readerLevel) { _, _ in updatePersonal() }
+        // Слова могли выучить в читалке или в карточках книги — пересчитать «Для вас»
+        .onChange(of: isReading) { _, reading in if !reading { Task { await refreshPersonal() } } }
+        .onChange(of: isReviewingBookWords) { _, reviewing in if !reviewing { Task { await refreshPersonal() } } }
     }
 
     // MARK: - Обложка (по холсту «Страница книги»: по центру, без размытого фона)
@@ -165,6 +175,13 @@ struct BookDetailView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityHint("Что значит уровень и как его считали")
+            }
+            if let personal {
+                Button { isShowingLevel = true } label: {
+                    chip("Для вас: " + personal.verdict.title.lowercased(), isSoft: true)
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint("Сколько слов книги вам знакомо")
             }
             chip("Прочитано \(Int((book.progress * 100).rounded()))%", isSoft: false)
             if !book.format.isEmpty {
@@ -294,6 +311,7 @@ struct BookDetailView: View {
             difficulty = nil
             await loadDetails()
             await loadDifficulty()
+            updatePersonal()
         } catch {
             if !silently { textError = GutenbergCatalog.failureText(error, action: "Загрузить текст") }
         }
@@ -687,6 +705,17 @@ struct BookDetailView: View {
             BookDifficulty.store(result, key: key)
             return result
         }.value
+    }
+
+    /// Перечитать словарь (в фоне) и пересчитать «Для вас»
+    private func refreshPersonal() async {
+        guard difficulty != nil else { return }
+        dictionary = await BookWordStatusSnapshot.make(container: modelContext.container)
+        updatePersonal()
+    }
+
+    private func updatePersonal() {
+        personal = difficulty?.personalFit(level: BookDifficulty.Level(name: readerLevel), dictionary: dictionary)
     }
 
     private func remainingText(_ details: Details) -> String {

@@ -1,10 +1,12 @@
 import SwiftUI
 
-/// Пояснение к значку «Уровень B1» на странице книги: что значит уровень, сколько новых слов на страницу
-/// встретит читатель каждого уровня, чем сложна грамматика и как считали
+/// Пояснение к значку «Уровень B1» на странице книги: что значит уровень, «Для вас» (по своему уровню и словарю),
+/// сколько новых слов на страницу встретит читатель каждого уровня, чем сложна грамматика и как считали
 struct BookLevelSheet: View {
     @Environment(\.dismiss) private var dismiss
     let difficulty: BookDifficulty
+    let dictionary: BookWordStatusSnapshot
+    @AppStorage(BookPersonalFit.levelKey) private var readerLevel = ""
 
     var body: some View {
         VStack(spacing: 0) {
@@ -16,7 +18,9 @@ struct BookLevelSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     header
-                    sectionLabel("Новых слов на страницу")
+                    sectionLabel("Для вас")
+                    BookPersonalSection(difficulty: difficulty, dictionary: dictionary)
+                    sectionLabel("Новых слов на страницу по уровням")
                     LXGroup {
                         ForEach(BookDifficulty.Level.allCases, id: \.self) { reader in
                             readerRow(reader)
@@ -84,17 +88,11 @@ struct BookLevelSheet: View {
         let perPage = difficulty.newWordsPerPage(for: reader)
         let fits = reader == difficulty.level
         return HStack(spacing: 12) {
-            Text("Ваш уровень \(reader.name)")
+            Text("Уровень \(reader.name)")
                 .scaledFont(size: 16, weight: fits ? .semibold : .regular)
                 .foregroundStyle(Color.brandDark)
-            if fits {
-                Text("подходит")
-                    .scaledFont(size: 12, weight: .semibold)
-                    .foregroundStyle(Color.brandOnSoft)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 3)
-                    .background(Capsule().fill(Color.brandAccent))
-            }
+            if fits { pill("подходит") }
+            if reader.name == readerLevel { pill("вы") }
             Spacer(minLength: 8)
             Text(perPage < 1 ? "почти нет" : "≈ \(perPage)")
                 .scaledFont(size: 16, weight: fits ? .semibold : .regular)
@@ -104,6 +102,15 @@ struct BookLevelSheet: View {
         .padding(.horizontal, 14)
         .frame(minHeight: 48)
         .accessibilityElement(children: .combine)
+    }
+
+    private func pill(_ text: String) -> some View {
+        Text(text)
+            .scaledFont(size: 12, weight: .semibold)
+            .foregroundStyle(Color.brandOnSoft)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 3)
+            .background(Capsule().fill(Color.brandAccent))
     }
 
     private func sectionLabel(_ text: String) -> some View {

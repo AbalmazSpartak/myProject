@@ -15,6 +15,9 @@ nonisolated struct BookDifficulty: Codable, Sendable, Equatable {
 
         var name: String { ["A1", "A2", "B1", "B2", "C1"][rawValue] }
 
+        /// «B1 · средний» — для выбора своего уровня
+        var title: String { name + " · " + ["начинающий", "элементарный", "средний", "выше среднего", "продвинутый"][rawValue] }
+
         init?(name: String) {
             guard let found = Self.allCases.first(where: { $0.name == name.uppercased() }) else { return nil }
             self = found
@@ -39,6 +42,37 @@ nonisolated struct BookDifficulty: Codable, Sendable, Equatable {
     let words: Int
     /// Оценка примерная: много слов вне базы, уровень на границе или мало текста
     let isApproximate: Bool
+    /// Слова выборки — для личной оценки по уровню и словарю человека (BookPersonalFit.swift)
+    let profile: Profile
+
+    /// Словарь выборки: слово (словарная форма) и его уровень по базе (0…4 — A1…C1, 5 — не из базы);
+    /// текст — номера слов подряд, в порядке книги (имена не входят)
+    struct Profile: Codable, Sendable, Equatable {
+        let words: [String]
+        let levels: [Int]
+        let text: [Int]
+
+        init(_ items: [(key: String, level: Int)]) {
+            var index: [String: Int] = [:]
+            var words: [String] = [], levels: [Int] = [], text: [Int] = []
+            text.reserveCapacity(items.count)
+            for item in items {
+                if let found = index[item.key] {
+                    // Разные формы одного слова — у словарной формы самый простой уровень
+                    levels[found] = min(levels[found], item.level)
+                    text.append(found)
+                } else {
+                    index[item.key] = words.count
+                    text.append(words.count)
+                    words.append(item.key)
+                    levels.append(item.level)
+                }
+            }
+            self.words = words
+            self.levels = levels
+            self.text = text
+        }
+    }
 
     /// «B1», «B1+», «C2»
     var label: String {
@@ -132,7 +166,10 @@ nonisolated struct BookDifficulty: Codable, Sendable, Equatable {
         let total = items.count
         guard total >= minimumWords else { return nil }
 
-        let newWords = Self.newWords(items)
+        let profile = Profile(items)
+        let newWords = Level.allCases.map { reader in
+            distinctPer1000(profile.text) { profile.levels[$0] > reader.rawValue }
+        }
         let level = Level.allCases.first { newWords[$0.rawValue] <= comfortable }
         let rare = Double(rareCount) / Double(total)
 
@@ -168,19 +205,18 @@ nonisolated struct BookDifficulty: Codable, Sendable, Equatable {
 
         return BookDifficulty(level: level, harderGrammar: harderGrammar && level != nil, newWords: newWords, rare: rare,
                               sentenceLength: averageSentence, grammarReasons: harderGrammar ? reasons : [],
-                              words: total, isApproximate: isApproximate)
+                              words: total, isApproximate: isApproximate, profile: profile)
     }
 
-    /// Разных незнакомых слов на 1000 для читателя каждого уровня: среднее по кускам текста в 1000 слов
-    /// (так короткая и толстая книги сравниваются одинаково); текст короче 1000 слов — пересчёт на 1000
-    static func newWords(_ items: [(key: String, level: Int)]) -> [Double] {
+    /// Разных новых слов на 1000 слов текста: среднее по кускам текста в 1000 слов (так короткая и толстая книги
+    /// сравниваются одинаково); текст короче 1000 слов — пересчёт на 1000. isNew — по номеру слова из Profile.words
+    static func distinctPer1000(_ text: [Int], isNew: (Int) -> Bool) -> Double {
+        guard !text.isEmpty else { return 0 }
         let window = 1000
-        let chunks = items.count < window ? [items[...]] : stride(from: 0, through: items.count - window, by: window).map { items[$0..<$0 + window] }
-        let scale = Double(window) / Double(min(items.count, window))
-        return Level.allCases.map { reader in
-            let sum = chunks.reduce(0) { sum, chunk in sum + Set(chunk.lazy.filter { $0.level > reader.rawValue }.map(\.key)).count }
-            return Double(sum) / Double(chunks.count) * scale
-        }
+        let chunks = text.count < window ? [text[...]] : stride(from: 0, through: text.count - window, by: window).map { text[$0..<$0 + window] }
+        let scale = Double(window) / Double(min(text.count, window))
+        let sum = chunks.reduce(0) { sum, chunk in sum + Set(chunk.filter(isNew)).count }
+        return Double(sum) / Double(chunks.count) * scale
     }
 
     /// Пороги грамматики (подобраны на книгах Gutenberg)
@@ -376,7 +412,7 @@ nonisolated extension BookDifficulty {
 
 nonisolated extension BookDifficulty {
     /// Номер способа подсчёта: поменяли подсчёт — старые результаты не берём
-    static let version = 1
+    static let version = 2
 
     /// Файл с результатом: книга + размер текста (текст поменялся — считаем заново) + версия подсчёта
     static func cacheKey(book: UUID, textSize: Int) -> String {

@@ -25,6 +25,7 @@ struct SettingsView: View {
     @AppStorage(AppMode.askKey) private var asksMode = false
     @AppStorage(AppMode.readerOnlyKey) private var readerOnly = false
     @AppStorage(AppMode.learningOnlyKey) private var learningOnly = false
+    @AppStorage(BookPersonalFit.levelKey) private var readerLevel = ""
     /// После перестройки из «Оформления» — сразу открыть его снова
     @State private var showAppearance = false
     @State private var showDeveloper = false
@@ -141,6 +142,23 @@ struct SettingsView: View {
         }
     }
 
+    /// Мой уровень английского: по нему книги показывают, сколько слов знакомо («Для вас» на странице книги)
+    private var levelSection: some View {
+        Section {
+            Picker("Мой уровень", selection: $readerLevel) {
+                Text("Не знаю").tag("")
+                ForEach(BookDifficulty.Level.allCases, id: \.self) { level in
+                    Text(level.title).tag(level.name)
+                }
+            }
+        } header: {
+            Self.header("Английский")
+        } footer: {
+            Text("По нему английские книги показывают, сколько слов вам знакомо и сколько новых на страницу. Не уверены — выберите примерно: уровень можно поменять в любой момент.")
+                .textSelection(.enabled)
+        }
+    }
+
     /// Стиль, тема, цвета, книги, «Обзор» — на отдельном экране
     private var appearanceLink: some View {
         Section {
@@ -168,6 +186,8 @@ struct SettingsView: View {
                         modeSection
                         speechLink
                     }
+
+                    levelSection
 
                     // Обучение — на отдельном экране, как «Озвучка»; только в «Изучении»
                     if mode == .learning { learningLink }

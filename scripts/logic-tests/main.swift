@@ -924,9 +924,9 @@ do {
     expect(lexicon.level(of: "zorble", lemma: nil) == nil, "уровень: слова нет в базе — нет уровня")
 
     func book(_ paragraph: String, times: Int) -> [String] { Array(repeating: paragraph, count: times) }
-    // Слово из одних букв по номеру: 12 → «zqbc»
+    // Слово из одних букв по номеру: 12 → «zqcf». Буквы без окончаний (s, d, ed, ing…) — выдуманные слова не сводятся друг к другу
     func fake(_ prefix: String, _ number: Int) -> String {
-        prefix + String(String(number).map { Array("abcdefghij")[$0.wholeNumberValue ?? 0] })
+        prefix + String(String(number).map { Array("bcfhkmpqvw")[$0.wholeNumberValue ?? 0] })
     }
     // Каждый абзац — 9 простых слов и одно «новое»; новые идут по кругу из distinct разных слов
     func mixed(_ prefix: String, distinct: Int, paragraphs: Int = 400) -> [String] {
@@ -997,6 +997,44 @@ do {
     expect(sample.contains { $0.hasPrefix("p850 ") }, "уровень: последний кусок — с 85% книги")
     let small = BookDifficulty.sample([BookChapter(title: "1", paragraphs: ["CHAPTER IV", "the cat sat"])])
     expectEqual(small, ["the cat sat"], "уровень: тонкая книга — целиком, без заголовка")
+
+    // Слова выборки сохраняются для личной оценки: 9 простых + 100 разных A2
+    expectEqual(middle?.profile.words.count, 107, "для вас: в словаре книги 7 простых и 100 новых слов")
+    expectEqual(middle?.profile.text.count, middle?.words, "для вас: текст выборки сохранён целиком (без имён)")
+
+    // Личная оценка: уровень не выбран — не считаем
+    let noDictionary = BookWordStatusSnapshot(statuses: [:])
+    expect(middle?.personalFit(level: nil, dictionary: noDictionary) == nil, "для вас: без своего уровня — нет оценки")
+    // Читатель A1: 100 новых слов на 1000 — «Вызов»; читатель A2 — все слова знакомы, «Легко»
+    let forA1 = middle?.personalFit(level: .a1, dictionary: noDictionary)
+    expect(abs((forA1?.known ?? 0) - 0.9) < 0.001, "для вас: читателю A1 знакомо 90% слов")
+    expectEqual(forA1?.newWords, 100, "для вас: читателю A1 — 100 новых слов на 1000")
+    expectEqual(forA1?.verdict, .challenge, "для вас: 100 новых на 1000 — «Вызов»")
+    expectEqual(forA1?.newWordsPerPage, 30, "для вас: 30 новых слов на страницу")
+    let forA2 = middle?.personalFit(level: .a2, dictionary: noDictionary)
+    expectEqual(forA2?.known, 1, "для вас: читателю A2 знакомо всё")
+    expectEqual(forA2?.verdict, .easy, "для вас: новых нет — «Легко»")
+
+    // Словарь: 50 слов выучены, 30 — «учу» → новых 20 на 1000, знакомо 95%, учу 3%
+    var statuses: [String: BookWordStatus] = [:]
+    for number in 0..<50 { statuses[fake("zq", number)] = .learned }
+    for number in 50..<80 { statuses[fake("zq", number)] = .learning }
+    let withDictionary = middle?.personalFit(level: .a1, dictionary: BookWordStatusSnapshot(statuses: statuses))
+    expect(abs((withDictionary?.known ?? 0) - 0.95) < 0.001, "для вас: выученные слова словаря — знакомые")
+    expect(abs((withDictionary?.learning ?? 0) - 0.03) < 0.001, "для вас: слова «учу» посчитаны отдельно")
+    expectEqual(withDictionary?.newWords, 20, "для вас: «учу» и выученные не новые")
+    expectEqual(withDictionary?.verdict, .easy, "для вас: 20 новых на 1000 — «Легко»")
+
+    // Форма слова в книге, словарная форма в словаре: walked ↔ walk
+    let walkBook = BookDifficulty.analyze(paragraphs: book("The cat walked on the mat and the dog ran.", times: 40), lexicon: lexicon, lemmatize: false)
+    let walkFit = walkBook?.personalFit(level: .a1, dictionary: BookWordStatusSnapshot(statuses: ["walk": .learned]))
+    expectEqual(walkFit?.known, 1, "для вас: walked знакомо, если в словаре выучено walk")
+
+    // Оценки по числу новых слов на 1000
+    expectEqual(BookPersonalFit.Verdict(newWords: 25), .easy, "для вас: 25 — «Легко»")
+    expectEqual(BookPersonalFit.Verdict(newWords: 26), .comfortable, "для вас: 26 — «По силам»")
+    expectEqual(BookPersonalFit.Verdict(newWords: 70), .effort, "для вас: 70 — «С небольшим усилием»")
+    expectEqual(BookPersonalFit.Verdict(newWords: 71), .challenge, "для вас: 71 — «Вызов»")
 
     // Хранение: прочитать сохранённое, старые результаты книги убрать
     let folder = FileManager.default.temporaryDirectory.appending(path: "difficulty-\(UUID().uuidString)")
