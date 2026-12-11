@@ -889,6 +889,135 @@ do {
     expect(failed, "кэш: нет сохранённого и нет сети — ошибка, а не пустой ответ")
 }
 
+// MARK: - Уровень книги
+
+do {
+    // База из CSV: столбцы по заголовку, у слова несколько строк — самый простой уровень, выражения пропускаем
+    let csv = #"""
+    Word,PoS,IPA,Translation,Example,Level,Topic,Tags
+    cat,noun,kæt,"кот, кошка",The <b>cat</b> sleeps.,B2,Animals,
+    cat,noun,kæt,кошка,A <b>cat</b>.,A1,Animals,
+    look after,verb,lʊk,присматривать,<b>Look after</b> him.,A2,Verbs,
+    run,verb,rʌn,"бегать, ""мчаться""",I <b>run</b>.,A2,Verbs,
+    odd,adj,ɒd,странный,An <b>odd</b> day.,C2,Misc,
+    """#
+    let fromCSV = BookDifficulty.Lexicon(csv: csv)
+    expectEqual(fromCSV.count, 2, "уровень: из CSV — cat и run (выражение и уровень C2 не берём)")
+    expectEqual(fromCSV.level(of: "cat", lemma: nil), .a1, "уровень: у слова несколько строк — самый простой уровень")
+    expectEqual(fromCSV.level(of: "run", lemma: nil), .a2, "уровень: строка с кавычками и запятыми внутри")
+    expect(!fromCSV.contains("look after"), "уровень: выражения из нескольких слов не берём")
+    expectEqual(BookDifficulty.Lexicon.fields("a,\"b, c\",d"), ["a", "b, c", "d"], "уровень: CSV — запятая в кавычках")
+    expectEqual(BookDifficulty.Lexicon.fields("\"x \"\"y\"\"\",z"), ["x \"y\"", "z"], "уровень: CSV — кавычка внутри поля")
+
+    // Формы слов
+    let lexicon = BookDifficulty.Lexicon(levels: [
+        "the": .a1, "cat": .a1, "sat": .a1, "on": .a1, "mat": .a1, "and": .a1, "dog": .a1, "ran": .a1, "it": .a1, "a": .a1,
+        "have": .a1, "do": .a1, "need": .b1, "walk": .a2, "garden": .b1, "thou": .a1,
+    ])
+    expectEqual(lexicon.level(of: "had", lemma: nil), .a1, "уровень: had → have (неправильная форма)")
+    expectEqual(lexicon.level(of: "walked", lemma: nil), .a2, "уровень: walked → walk (окончание)")
+    expectEqual(lexicon.level(of: "gardens", lemma: nil), .b1, "уровень: gardens → garden")
+    expectEqual(lexicon.level(of: "it's", lemma: nil), .a1, "уровень: it's → it")
+    expectEqual(lexicon.level(of: "cat's", lemma: nil), .a1, "уровень: cat's → cat")
+    expectEqual(lexicon.level(of: "needn't", lemma: nil), .b1, "уровень: needn't → need")
+    expectEqual(lexicon.level(of: "walking", lemma: "walk"), .a2, "уровень: форма от теггера")
+    expect(lexicon.level(of: "zorble", lemma: nil) == nil, "уровень: слова нет в базе — нет уровня")
+
+    func book(_ paragraph: String, times: Int) -> [String] { Array(repeating: paragraph, count: times) }
+    // Слово из одних букв по номеру: 12 → «zqbc»
+    func fake(_ prefix: String, _ number: Int) -> String {
+        prefix + String(String(number).map { Array("abcdefghij")[$0.wholeNumberValue ?? 0] })
+    }
+    // Каждый абзац — 9 простых слов и одно «новое»; новые идут по кругу из distinct разных слов
+    func mixed(_ prefix: String, distinct: Int, paragraphs: Int = 400) -> [String] {
+        (0..<paragraphs).map { "The cat sat on the mat and the dog " + fake(prefix, $0 % distinct) + "." }
+    }
+
+    // Все слова простые → A1
+    let easy = BookDifficulty.analyze(paragraphs: book("The cat sat on the mat and the dog ran.", times: 40), lexicon: lexicon, lemmatize: false)
+    expectEqual(easy?.label, "A1", "уровень: все слова A1 — книга A1")
+    expectEqual(easy?.words, 400, "уровень: посчитаны все 400 слов")
+    expectEqual(easy?.newWords.first, 0, "уровень: читателю A1 новых слов нет")
+    expectEqual(easy?.isApproximate, true, "уровень: меньше 3000 слов — оценка примерная")
+    expectEqual(easy?.approximateReason, "текст короткий", "уровень: пояснение — текст короткий")
+
+    // На каждые 1000 слов — 100 разных слов A2 → читателю A1 многовато, читателю A2 новых нет → A2
+    var withA2 = [String: BookDifficulty.Level]()
+    for number in 0..<100 { withA2[fake("zq", number)] = .a2 }
+    let lexiconA2 = BookDifficulty.Lexicon(levels: withA2.merging(["the": .a1, "cat": .a1, "sat": .a1, "on": .a1, "mat": .a1, "and": .a1, "dog": .a1, "ran": .a1]) { $1 })
+    let middle = BookDifficulty.analyze(paragraphs: mixed("zq", distinct: 100), lexicon: lexiconA2, lemmatize: false)
+    expectEqual(middle?.level, .a2, "уровень: 100 разных слов A2 на 1000 — книга A2")
+    expectEqual(middle?.newWords[0], 100, "уровень: читателю A1 — 100 новых слов на 1000")
+    expectEqual(middle?.isApproximate, false, "уровень: 4000 слов, не на границе — оценка точная")
+    expect(middle?.approximateReason == nil, "уровень: у точной оценки нет пояснения «примерно»")
+    expectEqual(middle?.newWordsPerPage(for: .a1), 30, "уровень: 100 на 1000 — 30 новых слов на страницу")
+    // Одно и то же слово A2 повторяется — новое одно, книга A1
+    let repeated = BookDifficulty.analyze(paragraphs: mixed("zq", distinct: 1), lexicon: lexiconA2, lemmatize: false)
+    expectEqual(repeated?.label, "A1", "уровень: повтор одного слова — не много новых слов")
+    // 72 разных слова — около порога 70: уровень A2, но примерно
+    let border = BookDifficulty.analyze(paragraphs: mixed("zq", distinct: 72), lexicon: lexiconA2, lemmatize: false)
+    expectEqual(border?.level, .a2, "уровень: 72 новых слова на 1000 — ещё A2")
+    expectEqual(border?.isApproximate, true, "уровень: на границе уровней — оценка примерная")
+    expectEqual(border?.approximateReason, "книга на границе двух уровней", "уровень: пояснение — на границе")
+
+    // 100 разных слов не из базы (со строчной) → даже читателю C1 многовато: C2, примерно
+    let hard = BookDifficulty.analyze(paragraphs: mixed("zr", distinct: 100), lexicon: lexicon, lemmatize: false)
+    expectEqual(hard?.label, "C2", "уровень: много разных слов не из базы — C2")
+    expect(abs((hard?.rare ?? 0) - 0.1) < 0.001, "уровень: доля слов не из базы посчитана")
+    expectEqual(hard?.isApproximate, true, "уровень: много слов не из базы — оценка примерная")
+    expect(hard?.approximateReason?.hasPrefix("много слов") == true, "уровень: пояснение — много слов не из базы")
+
+    // Имена (всегда с большой буквы) не считаются, даже если похожи на слово базы с окончанием (Peter → pet)
+    let petLexicon = BookDifficulty.Lexicon(levels: ["pet": .c1, "sat": .a1, "on": .a1, "the": .a1, "mat": .a1, "and": .a1, "dog": .a1, "ran": .a1])
+    let names = BookDifficulty.analyze(paragraphs: book("Peter sat on the mat and Zorg ran.", times: 50), lexicon: petLexicon, lemmatize: false)
+    expectEqual(names?.words, 300, "уровень: имена героев не посчитаны")
+    expectEqual(names?.newWords.first, 0, "уровень: имена не новые слова")
+
+    // Очень длинные предложения → полступени сверху
+    let long = Array(repeating: "the cat and the dog", count: 7).joined(separator: " and ") + "."
+    let longBook = BookDifficulty.analyze(paragraphs: book(long, times: 20), lexicon: lexicon, lemmatize: false)
+    expectEqual(longBook?.label, "A1+", "уровень: очень длинные предложения — «+»")
+    expect(longBook?.grammarReasons.isEmpty == false, "уровень: у «+» есть пояснение")
+    // Старинный язык, но слов не хватает даже до C1 — «C2» без плюса
+    let archaic = BookDifficulty.analyze(paragraphs: mixed("zr", distinct: 100).map { "Thou " + $0 }, lexicon: lexicon, lemmatize: false)
+    expectEqual(archaic?.label, "C2", "уровень: у C2 «+» нет")
+    expect(archaic?.grammarReasons.isEmpty == false, "уровень: у C2 причина сложной грамматики сохраняется")
+
+    expect(BookDifficulty.analyze(paragraphs: ["The cat sat."], lexicon: lexicon, lemmatize: false) == nil, "уровень: слишком мало текста — не оцениваем")
+
+    // Предложения: «Mr.» и инициалы не делят
+    expectEqual(BookDifficulty.sentences(in: "Mr. Brown met J. Smith. They sat!"), [5, 2], "уровень: Mr. и инициалы не делят предложение")
+
+    // Выборка из толстой книги: 5 кусков из разных мест, заголовки без строчных не берём
+    let bigParagraphs = (0..<1000).map { "p\($0) " + Array(repeating: "word", count: 49).joined(separator: " ") }
+    let sample = BookDifficulty.sample([BookChapter(title: "1", paragraphs: ["CHAPTER IV"] + bigParagraphs)], limit: 5000)
+    let sampleWords = sample.reduce(0) { $0 + $1.split(separator: " ").count }
+    expect(sampleWords >= 5000 && sampleWords <= 5250, "уровень: выборка около предела (\(sampleWords))")
+    expect(sample.first?.hasPrefix("p50 ") == true, "уровень: первый кусок — с 5% книги")
+    expect(sample.contains { $0.hasPrefix("p850 ") }, "уровень: последний кусок — с 85% книги")
+    let small = BookDifficulty.sample([BookChapter(title: "1", paragraphs: ["CHAPTER IV", "the cat sat"])])
+    expectEqual(small, ["the cat sat"], "уровень: тонкая книга — целиком, без заголовка")
+
+    // Хранение: прочитать сохранённое, старые результаты книги убрать
+    let folder = FileManager.default.temporaryDirectory.appending(path: "difficulty-\(UUID().uuidString)")
+    let id = UUID()
+    let oldKey = BookDifficulty.cacheKey(book: id, textSize: 100)
+    let newKey = BookDifficulty.cacheKey(book: id, textSize: 200)
+    let other = BookDifficulty.cacheKey(book: UUID(), textSize: 100)
+    if let easy, let middle {
+        BookDifficulty.store(easy, key: oldKey, in: folder)
+        BookDifficulty.store(easy, key: other, in: folder)
+        expectEqual(BookDifficulty.cached(oldKey, in: folder), easy, "уровень: сохранённое читается")
+        BookDifficulty.store(middle, key: newKey, in: folder)
+        expect(BookDifficulty.cached(oldKey, in: folder) == nil, "уровень: текст книги поменялся — старый результат убран")
+        expectEqual(BookDifficulty.cached(newKey, in: folder), middle, "уровень: новый результат сохранён")
+        expect(BookDifficulty.cached(other, in: folder) != nil, "уровень: результат другой книги не тронут")
+    } else {
+        expect(false, "уровень: тексты для хранения не посчитались")
+    }
+    try? FileManager.default.removeItem(at: folder)
+}
+
 // MARK: - Итог
 
 if failures.isEmpty {

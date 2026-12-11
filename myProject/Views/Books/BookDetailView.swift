@@ -12,6 +12,9 @@ struct BookDetailView: View {
     @Query private var lists: [WordList]
     @State private var isReviewingBookWords = false
     @State private var details: Details?
+    /// Уровень английской книги (A1–C2); считается в фоне после details, хранится в Caches
+    @State private var difficulty: BookDifficulty?
+    @State private var isShowingLevel = false
     @AppStorage(AppDesign.storageKey) private var design = AppDesign.classic.rawValue
     @State private var isReading = false
     @State private var listensOnOpen = false
@@ -91,6 +94,12 @@ struct BookDetailView: View {
             BookDictionaryView(book: book)
                 .appThemedColorScheme()
         }
+        .sheet(isPresented: $isShowingLevel) {
+            if let difficulty {
+                BookLevelSheet(difficulty: difficulty)
+                    .appThemedColorScheme()
+            }
+        }
         .task {
             // Книга без текста (Gutenberg не отвечал) — пробуем скачать текст молча
             if book.isTextPending { await loadText(silently: true) }
@@ -102,6 +111,7 @@ struct BookDetailView: View {
                 listenChapter = nil
                 isReading = true
             }
+            await loadDifficulty()
         }
     }
 
@@ -148,6 +158,13 @@ struct BookDetailView: View {
         FlowLayout(spacing: 8) {
             if let details {
                 chip(Self.languageName(details.language), isSoft: true)
+            }
+            if let difficulty {
+                Button { isShowingLevel = true } label: {
+                    chip("Уровень " + (difficulty.isApproximate ? "≈ " : "") + difficulty.label, isSoft: true)
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint("Что значит уровень и как его считали")
             }
             chip("Прочитано \(Int((book.progress * 100).rounded()))%", isSoft: false)
             if !book.format.isEmpty {
@@ -274,7 +291,9 @@ struct BookDetailView: View {
             textError = nil
             // Пересчитать главы и слова уже по настоящему тексту
             details = nil
+            difficulty = nil
             await loadDetails()
+            await loadDifficulty()
         } catch {
             if !silently { textError = GutenbergCatalog.failureText(error, action: "Загрузить текст") }
         }
@@ -652,6 +671,21 @@ struct BookDetailView: View {
                 return title.isEmpty ? "Глава \(index + 1)" : title
             }
             return Details(chapters: chapters.count, words: words, wordsRead: wordsRead, language: BookLanguage.detect(chapters), titles: titles)
+        }.value
+    }
+
+    /// Уровень английской книги: из сохранённого или подсчётом в фоне (секунда-две на толстой книге)
+    private func loadDifficulty() async {
+        guard difficulty == nil, details?.language == BookLanguage.english else { return }
+        let data = book.chaptersData
+        let key = BookDifficulty.cacheKey(book: book.id, textSize: data.count)
+        difficulty = await Task.detached(priority: .utility) {
+            if let cached = BookDifficulty.cached(key) { return cached }
+            guard let lexicon = BookDifficulty.Lexicon.bundled,
+                  let chapters = try? JSONDecoder().decode([BookChapter].self, from: data),
+                  let result = BookDifficulty.analyze(chapters, lexicon: lexicon) else { return nil }
+            BookDifficulty.store(result, key: key)
+            return result
         }.value
     }
 
