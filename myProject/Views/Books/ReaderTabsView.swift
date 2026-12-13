@@ -15,10 +15,10 @@ struct ReaderTabsView: View {
 
     private static let order: [Tab] = [.library, .subscriptions, .bookmarks, .profile]
     private static let sketchItems = [
-        SketchTabItem(title: "Библиотека", icon: "book", selectedIcon: "book.fill"),
-        SketchTabItem(title: "Подписки", icon: "arrow.down.circle", selectedIcon: "arrow.down.circle.fill"),
-        SketchTabItem(title: "Закладки", icon: "bookmark", selectedIcon: "bookmark.fill"),
-        SketchTabItem(title: "Профиль", icon: "person", selectedIcon: "person.fill")
+        SketchTabItem(title: String(localized: "Библиотека"), icon: "book", selectedIcon: "book.fill"),
+        SketchTabItem(title: String(localized: "Подписки"), icon: "arrow.down.circle", selectedIcon: "arrow.down.circle.fill"),
+        SketchTabItem(title: String(localized: "Закладки"), icon: "bookmark", selectedIcon: "bookmark.fill"),
+        SketchTabItem(title: String(localized: "Профиль"), icon: "person", selectedIcon: "person.fill")
     ]
 
     var body: some View {
@@ -87,10 +87,10 @@ private struct ReaderProfileView: View {
 
     private var greeting: String {
         switch Calendar.current.component(.hour, from: Date()) {
-        case 5..<12: "Доброе утро"
-        case 12..<18: "Добрый день"
-        case 18..<23: "Добрый вечер"
-        default: "Доброй ночи"
+        case 5..<12: String(localized: "Доброе утро")
+        case 12..<18: String(localized: "Добрый день")
+        case 18..<23: String(localized: "Добрый вечер")
+        default: String(localized: "Доброй ночи")
         }
     }
 
@@ -178,10 +178,10 @@ private struct ReaderProfileView: View {
                 .foregroundColor(.brandDark)
             // Четыре равные колонки на всю ширину — ряд по центру на любом экране
             HStack(spacing: 0) {
-                section("Читаю", icon: "book") { openLibrary(.mine) }
-                section("Аудиокниги", icon: "headphones") { openLibrary(.audio) }
-                section("Закладки", icon: "bookmark") { openBookmarks() }
-                section("Подписки", icon: "arrow.down.circle") { openLibrary(.subscriptions) }
+                section(String(localized: "Читаю"), icon: "book") { openLibrary(.mine) }
+                section(String(localized: "Аудиокниги"), icon: "headphones") { openLibrary(.audio) }
+                section(String(localized: "Закладки"), icon: "bookmark") { openBookmarks() }
+                section(String(localized: "Подписки"), icon: "arrow.down.circle") { openLibrary(.subscriptions) }
             }
         }
         .frame(maxWidth: .infinity)
@@ -209,10 +209,10 @@ private struct ReaderProfileView: View {
         let reading = books.filter { $0.progress > 0 && $0.progress < 0.98 }.count
         let finished = books.filter { $0.progress >= 0.98 }.count
         return VStack(spacing: 10) {
-            StatCard(title: "Книги", note: "всего \(books.count) в библиотеке") {
+            StatCard(title: String(localized: "Книги"), note: String(localized: "всего \(books.count) в библиотеке")) {
                 HStack(alignment: .bottom, spacing: 28) {
-                    statNumber("Читаю", reading, .brandScale2)
-                    statNumber("Прочитано", finished, .brandScale4)
+                    statNumber(String(localized: "Читаю"), reading, .brandScale2)
+                    statNumber(String(localized: "Прочитано"), finished, .brandScale4)
                     Spacer(minLength: 0)
                 }
                 if reading + finished > 0 {
@@ -226,13 +226,13 @@ private struct ReaderProfileView: View {
                     .frame(height: 8)
                 }
             }
-            soonCard("Время чтения", note: "минут в день")
-            soonCard("Страницы по месяцам", note: "последние 6 месяцев")
+            soonCard(String(localized: "Время чтения"), note: String(localized: "минут в день"))
+            soonCard(String(localized: "Страницы по месяцам"), note: String(localized: "последние 6 месяцев"))
             // Слова в словарь и аудио — обучение и озвучка: в Stream их нет
             if !AppScope.isReaderApp {
                 HStack(spacing: 10) {
-                    soonTile("Слова из книг в словаре")
-                    soonTile("Прослушано в аудио")
+                    soonTile(String(localized: "Слова из книг в словаре"))
+                    soonTile(String(localized: "Прослушано в аудио"))
                 }
             }
         }

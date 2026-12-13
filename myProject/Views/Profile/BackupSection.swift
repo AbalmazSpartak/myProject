@@ -31,7 +31,7 @@ struct BackupSection: View {
     @State private var message: String?
 
     var body: some View {
-        Section(header: SettingsView.header("Резервная копия"),
+        Section(header: SettingsView.header(String(localized: "Резервная копия")),
                 footer: Text("Копия — один файл: сохраните его в iCloud Drive, Google Drive (если установлено приложение) или на iPhone. В копию входят прогресс слов, свои слова и словари, профиль, статистика, настройки и ваши темы. Картинки к словам загружаются заново сами.")) {
             Toggle("Включить книги и аудио", isOn: $includeMedia)
 
@@ -56,7 +56,7 @@ struct BackupSection: View {
         .fileExporter(isPresented: $isExporting, document: document, contentType: .json,
                       defaultFilename: Backup.fileName()) { result in
             if case .failure(let error) = result { message = error.localizedDescription }
-            else { message = "Копия сохранена." }
+            else { message = String(localized: "Копия сохранена.") }
             document = nil
         }
         .fileImporter(isPresented: $isImporting, allowedContentTypes: [.json]) { result in
@@ -69,7 +69,7 @@ struct BackupSection: View {
                 message = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
             }
         }
-        .lxAlert("Восстановить из копии?", isPresented: Binding(get: { pendingRestore != nil }, set: { if !$0 { pendingRestore = nil } })) {
+        .lxAlert(String(localized: "Восстановить из копии?"), isPresented: Binding(get: { pendingRestore != nil }, set: { if !$0 { pendingRestore = nil } })) {
             Button("Отмена", role: .cancel) {}
             Button("Восстановить", role: .destructive) { restore() }
         } message: {
@@ -77,7 +77,7 @@ struct BackupSection: View {
                 Text("Копия от \(backup.createdAt.formatted(date: .long, time: .shortened)): \(backup.summary).\n\nТекущий прогресс, словари и настройки заменятся данными из копии. На всякий случай они сохранятся в «Файлы» → «На iPhone» → папка приложения.")
             }
         }
-        .lxAlert("Резервная копия", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
+        .lxAlert(String(localized: "Резервная копия"), isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
             Button("OK", role: .cancel) {}
         } message: {
             Text(message ?? "")
@@ -108,9 +108,9 @@ struct BackupSection: View {
             defer { isPreparing = false }
             do {
                 try await Backup.restore(backup, context: modelContext)
-                message = "Готово: \(backup.summary)."
+                message = String(localized: "Готово: \(backup.summary).")
             } catch {
-                message = "Не получилось восстановить: \(error.localizedDescription). Данные не изменились."
+                message = String(localized: "Не получилось восстановить: \(error.localizedDescription). Данные не изменились.")
             }
         }
     }

@@ -47,10 +47,10 @@ enum BookImportCheck {
         let taken = Set(books.map { BookDuplicates.normalized($0.title) })
         guard taken.contains(BookDuplicates.normalized(base)) else { return base }
         for number in 2...20 {
-            let candidate = "\(base) (издание \(number))"
+            let candidate = String(localized: "\(base) (издание \(number))")
             if !taken.contains(BookDuplicates.normalized(candidate)) { return candidate }
         }
-        return base + " (другое издание)"
+        return base + String(localized: " (другое издание)")
     }
 }
 
@@ -120,7 +120,10 @@ private struct BookImportPrompts: ViewModifier {
 
     private var duplicate: PendingBookImport? { pending?.verdict == .duplicate ? pending : nil }
     private var edition: PendingBookImport? { pending?.verdict == .edition ? pending : nil }
-    private var dialogTitle: String { "«\(duplicate?.existing.title ?? "")» уже есть в библиотеке" }
+    private var dialogTitle: String {
+        let title = duplicate?.existing.title ?? ""
+        return String(localized: "«\(title)» уже есть в библиотеке")
+    }
 }
 
 extension View {
@@ -184,10 +187,10 @@ struct BookEditionSheet: View {
                         }
                     }
 
-                    field("Название", text: $title)
-                    field("Автор или издание", text: $author)
+                    field(String(localized: "Название"), text: $title)
+                    field(String(localized: "Автор или издание"), text: $author)
 
-                    LXButton(title: "Добавить книгу", action: { onAdd(title.trimmingCharacters(in: .whitespaces), author.trimmingCharacters(in: .whitespaces), cover) })
+                    LXButton(title: String(localized: "Добавить книгу"), action: { onAdd(title.trimmingCharacters(in: .whitespaces), author.trimmingCharacters(in: .whitespaces), cover) })
                         .padding(.top, 4)
                 }
                 .padding(20)
@@ -237,9 +240,9 @@ private struct DuplicateBookSheet: View {
                 .scaledFont(size: 15)
                 .foregroundStyle(Color.brandMuted)
             VStack(spacing: 10) {
-                LXButton(title: "Открыть эту книгу", action: onOpen)
-                LXButton(title: "Это другое издание…", style: .soft, action: onEdition)
-                LXButton(title: "Не добавлять", style: .outline, action: onCancel)
+                LXButton(title: String(localized: "Открыть эту книгу"), action: onOpen)
+                LXButton(title: String(localized: "Это другое издание…"), style: .soft, action: onEdition)
+                LXButton(title: String(localized: "Не добавлять"), style: .outline, action: onCancel)
             }
             .padding(.top, 6)
             Spacer(minLength: 0)

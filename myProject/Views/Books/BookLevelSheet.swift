@@ -10,25 +10,25 @@ struct BookLevelSheet: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            LXNavBar(title: "Уровень книги") {
-                LXTextButton(title: "Закрыть", isMuted: true) { dismiss() }
+            LXNavBar(title: String(localized: "Уровень книги")) {
+                LXTextButton(title: String(localized: "Закрыть"), isMuted: true) { dismiss() }
             } trailing: {
                 EmptyView()
             }
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     header
-                    sectionLabel("Для вас")
+                    sectionLabel(String(localized: "Для вас"))
                     BookPersonalSection(difficulty: difficulty, dictionary: dictionary)
-                    sectionLabel("Новых слов на страницу по уровням")
+                    sectionLabel(String(localized: "Новых слов на страницу по уровням"))
                     LXGroup {
                         ForEach(BookDifficulty.Level.allCases, id: \.self) { reader in
                             readerRow(reader)
                         }
                     }
-                    note("Удобно, когда новых слов на странице не больше 20: их можно нажать — перевод появится сразу. Одно слово, которое повторяется, считается один раз.")
+                    note(String(localized: "Удобно, когда новых слов на странице не больше 20: их можно нажать — перевод появится сразу. Одно слово, которое повторяется, считается один раз."))
                     if !difficulty.grammarReasons.isEmpty {
-                        sectionLabel("Грамматика")
+                        sectionLabel(String(localized: "Грамматика"))
                         LXCard {
                             VStack(alignment: .leading, spacing: 6) {
                                 ForEach(difficulty.grammarReasons, id: \.self) { reason in
@@ -41,8 +41,8 @@ struct BookLevelSheet: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                         }
                     }
-                    sectionLabel("Как считали")
-                    note("Слова книги сравниваются с базой приложения: у каждого слова есть уровень от A1 до C1. Имена героев и мест не считаются. Всё считается на телефоне, без интернета.")
+                    sectionLabel(String(localized: "Как считали"))
+                    note(String(localized: "Слова книги сравниваются с базой приложения: у каждого слова есть уровень от A1 до C1. Имена героев и мест не считаются. Всё считается на телефоне, без интернета."))
                 }
                 .padding(.horizontal, 16)
                 .padding(.top, 6)
@@ -91,8 +91,8 @@ struct BookLevelSheet: View {
             Text("Уровень \(reader.name)")
                 .scaledFont(size: 16, weight: fits ? .semibold : .regular)
                 .foregroundStyle(Color.brandDark)
-            if fits { pill("подходит") }
-            if reader.name == readerLevel { pill("вы") }
+            if fits { pill(String(localized: "подходит")) }
+            if reader.name == readerLevel { pill(String(localized: "вы")) }
             Spacer(minLength: 8)
             Text(perPage < 1 ? "почти нет" : "≈ \(perPage)")
                 .scaledFont(size: 16, weight: fits ? .semibold : .regular)
@@ -133,12 +133,12 @@ struct BookLevelSheet: View {
     /// Что значит уровень — простыми словами
     private var meaning: String {
         switch difficulty.level {
-        case .a1: "Очень простые слова — можно читать с самого начала."
-        case .a2: "Простой текст: в основном частые, знакомые слова."
-        case .b1: "Средний уровень: обычная живая речь, новые слова встречаются иногда."
-        case .b2: "Выше среднего: богатый язык, новые слова встречаются часто."
-        case .c1: "Продвинутый: много редких и книжных слов."
-        case nil: "Сложнее нашей базы слов: много редких, старинных или диалектных слов. Трудные слова можно нажимать — перевод появится сразу."
+        case .a1: String(localized: "Очень простые слова — можно читать с самого начала.")
+        case .a2: String(localized: "Простой текст: в основном частые, знакомые слова.")
+        case .b1: String(localized: "Средний уровень: обычная живая речь, новые слова встречаются иногда.")
+        case .b2: String(localized: "Выше среднего: богатый язык, новые слова встречаются часто.")
+        case .c1: String(localized: "Продвинутый: много редких и книжных слов.")
+        case nil: String(localized: "Сложнее нашей базы слов: много редких, старинных или диалектных слов. Трудные слова можно нажимать — перевод появится сразу.")
         }
     }
 }

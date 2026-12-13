@@ -203,7 +203,7 @@ struct ReaderPagedText: View, Equatable {
     func reportPageParagraphs() {
         guard let segments = pages[safe: page], let first = segments.first?.paragraph, let last = segments.last?.paragraph else { return }
         onPageParagraphs(first...last)
-        inkController?.pageText = "стр. \(page + 1) из \(pages.count)"
+        inkController?.pageText = String(localized: "стр. \(page + 1) из \(pages.count)")
     }
 
     /// Страница с найденным словом: абзац и место слова в нём
@@ -223,13 +223,13 @@ struct ReaderPagedText: View, Equatable {
             if let preview = neighborPage(chapterID - 1, last: true) {
                 previewPage(preview.segments, paragraphs: preview.paragraphs)
             } else {
-                edgePage("‹ Предыдущая глава")
+                edgePage(String(localized: "‹ Предыдущая глава"))
             }
         } else if index == pages.count {
             if let preview = neighborPage(chapterID + 1, last: false) {
                 previewPage(preview.segments, paragraphs: preview.paragraphs)
             } else {
-                edgePage("Следующая глава ›")
+                edgePage(String(localized: "Следующая глава ›"))
             }
         } else if let segments = pages[safe: index] {
             pageBody(segments, page: index)

@@ -176,19 +176,19 @@ struct BookDetailView: View {
             }
             if let difficulty {
                 Button { isShowingLevel = true } label: {
-                    chip("Уровень " + (difficulty.isApproximate ? "≈ " : "") + difficulty.label, isSoft: true)
+                    chip(String(localized: "Уровень ") + (difficulty.isApproximate ? "≈ " : "") + difficulty.label, isSoft: true)
                 }
                 .buttonStyle(.plain)
                 .accessibilityHint("Что значит уровень и как его считали")
             }
             if let personal {
                 Button { isShowingLevel = true } label: {
-                    chip("Для вас: " + personal.verdict.title.lowercased(), isSoft: true)
+                    chip(String(localized: "Для вас: ") + personal.verdict.title.lowercased(), isSoft: true)
                 }
                 .buttonStyle(.plain)
                 .accessibilityHint("Сколько слов книги вам знакомо")
             }
-            chip("Прочитано \(Int((book.progress * 100).rounded()))%", isSoft: false)
+            chip(String(localized: "Прочитано \(Int((book.progress * 100).rounded()))%"), isSoft: false)
             if !book.format.isEmpty {
                 chip(book.format, isSoft: false)
             }
@@ -235,7 +235,7 @@ struct BookDetailView: View {
                 listenChapter = nil
                 isReading = true
             } label: {
-                NewButtonLabel(title: isStarted ? "Продолжить" : "Читать", systemImage: "book.closed", isMain: true)
+                NewButtonLabel(title: isStarted ? String(localized: "Продолжить") : String(localized: "Читать"), systemImage: "book.closed", isMain: true)
             }
             if AppScope.hasVoice {
                 Button {
@@ -243,7 +243,7 @@ struct BookDetailView: View {
                     listenChapter = nil
                     isReading = true
                 } label: {
-                    NewButtonLabel(title: "Слушать", systemImage: "headphones")
+                    NewButtonLabel(title: String(localized: "Слушать"), systemImage: "headphones")
                 }
             }
         }
@@ -298,7 +298,7 @@ struct BookDetailView: View {
             if isLoadingText {
                 ProgressView().frame(maxWidth: .infinity)
             } else {
-                LXButton(title: "Загрузить текст", systemImage: "arrow.down.circle", style: .soft) {
+                LXButton(title: String(localized: "Загрузить текст"), systemImage: "arrow.down.circle", style: .soft) {
                     Task { await loadText(silently: false) }
                 }
             }
@@ -322,7 +322,7 @@ struct BookDetailView: View {
             await loadDifficulty()
             updatePersonal()
         } catch {
-            if !silently { textError = GutenbergCatalog.failureText(error, action: "Загрузить текст") }
+            if !silently { textError = GutenbergCatalog.failureText(error, action: String(localized: "Загрузить текст")) }
         }
     }
 
@@ -343,14 +343,14 @@ struct BookDetailView: View {
             let due = words.filter { $0.state != .new && $0.dueDate <= now }.count
             let fresh = words.filter { $0.state == .new }.count
             VStack(alignment: .leading, spacing: 10) {
-                LXSectionLabel(text: "Слова из этой книги")
+                LXSectionLabel(text: String(localized: "Слова из этой книги"))
                 Text(DictionaryCounts.words(words.count))
                     .scaledFont(size: 22, weight: .medium, design: .serif)
                     .foregroundStyle(Color.brandDark)
                 Text(due > 0 ? "Пора повторить: \(due)" : (fresh > 0 ? "Новых, ещё не начатых: \(fresh)" : "Всё повторено, можно освежить"))
                     .scaledFont(size: 14)
                     .foregroundStyle(Color.brandMuted)
-                LXButton(title: "Повторить слова книги", systemImage: "rectangle.stack", style: .soft) {
+                LXButton(title: String(localized: "Повторить слова книги"), systemImage: "rectangle.stack", style: .soft) {
                     isReviewingBookWords = true
                 }
             }
@@ -367,13 +367,13 @@ struct BookDetailView: View {
     private var aboutRows: some View {
         VStack(spacing: 0) {
             if let details {
-                row("Язык", Self.languageName(details.language))
+                row(String(localized: "Язык"), Self.languageName(details.language))
                 LXDivider()
-                row("Глав", "\(details.realChapters)")
+                row(String(localized: "Глав"), "\(details.realChapters)")
                 LXDivider()
-                row("Слов в книге", details.words.formatted())
+                row(String(localized: "Слов в книге"), details.words.formatted())
                 LXDivider()
-                row("Всего читать", duration(minutes: Double(details.words) / Self.wordsPerMinute))
+                row(String(localized: "Всего читать"), duration(minutes: Double(details.words) / Self.wordsPerMinute))
             } else {
                 ProgressView()
                     .frame(maxWidth: .infinity)
@@ -394,7 +394,7 @@ struct BookDetailView: View {
     }
 
     private var dictionaryButton: some View {
-        LXButton(title: "Слова из книги", systemImage: "text.book.closed", style: .soft) { isShowingDictionary = true }
+        LXButton(title: String(localized: "Слова из книги"), systemImage: "text.book.closed", style: .soft) { isShowingDictionary = true }
     }
 
     // MARK: - Озвучка
@@ -415,13 +415,13 @@ struct BookDetailView: View {
     /// «Голоса по героям (тест): размечены главы 0–3. Mr. Bennet — George, …»
     private func castDescription(_ script: SpeakerScript) -> String {
         let chapters = script.chapters.sorted()
-        let range = chapters.count > 1 ? "главы \(chapters.first ?? 0)–\(chapters.last ?? 0)" : "глава \(chapters.first ?? 0)"
+        let range = chapters.count > 1 ? String(localized: "главы \(chapters.first ?? 0)–\(chapters.last ?? 0)") : String(localized: "глава \(chapters.first ?? 0)")
         let heroes = script.voices.sorted { $0.key < $1.key }.map { hero, voice in
             let name = voice.split(separator: "_").last.map { $0.prefix(1).uppercased() + $0.dropFirst() } ?? voice
             return "\(hero) — \(name)"
         }
-        return "Голоса по героям (тест): размечены \(range) (номера с нуля). " + heroes.joined(separator: ", ")
-            + ". Реплики без разметки читает голос реплик."
+        return String(localized: "Голоса по героям (тест): размечены \(range) (номера с нуля). ") + heroes.joined(separator: ", ")
+            + String(localized: ". Реплики без разметки читает голос реплик.")
     }
 
     /// Голоса для реплик: у Kokoro на нейроядре — все 28, на процессоре — 11, которые у него есть
@@ -494,15 +494,15 @@ struct BookDetailView: View {
 
     private var audiobookCard: some View {
         VStack(alignment: .leading, spacing: 12) {
-            LXSectionLabel(text: "Озвучка")
+            LXSectionLabel(text: String(localized: "Озвучка"))
             if let details {
                 if recorder.isRecording(book.id), let job = recorder.job {
                     ProgressView(value: job.fraction)
                         .tint(.brandTint)
-                    Text("Записываю: \(job.chapterText.lowercased()) · \(Int(job.fraction * 100))%" + (job.remainingText.map { " · осталось \($0)" } ?? "") + ". Не закрывайте приложение, экран не погаснет.")
+                    Text(String(localized: "Записываю: \(job.chapterText.lowercased()) · \(Int(job.fraction * 100))%") + (job.remainingText.map { String(localized: " · осталось \($0)") } ?? "") + String(localized: ". Не закрывайте приложение, экран не погаснет."))
                         .scaledFont(size: 13)
                         .foregroundColor(Color.brandMuted)
-                    audiobookButton("Остановить", systemImage: "stop.circle") { recorder.cancel() }
+                    audiobookButton(String(localized: "Остановить"), systemImage: "stop.circle") { recorder.cancel() }
                     chaptersList(details)
                 } else if audiobookVoice == nil {
                     Text("Нужен нейросетевой голос: Настройки → Озвучка → Нейросетевой голос. Записанная озвучка читается им же.")
@@ -520,12 +520,12 @@ struct BookDetailView: View {
                     }
                     multiVoiceControls
                     if !complete {
-                        audiobookButton(recordedChapters == 0 && startedSet.isEmpty ? "Записать озвучку" : "Продолжить запись", systemImage: "arrow.down.circle") {
+                        audiobookButton(recordedChapters == 0 && startedSet.isEmpty ? String(localized: "Записать озвучку") : String(localized: "Продолжить запись"), systemImage: "arrow.down.circle") {
                             recorder.start(bookID: book.id, title: book.title, chaptersData: book.chaptersData, language: details.language)
                         }
                     }
                     if audioSize > 0 {
-                        audiobookButton("Удалить озвучку", systemImage: "trash", role: .destructive) { isConfirmingDelete = true }
+                        audiobookButton(String(localized: "Удалить озвучку"), systemImage: "trash", role: .destructive) { isConfirmingDelete = true }
                     }
                     chaptersList(details)
                     Text("Книга читается записью без ожидания, подсветка предложений и скорость работают как обычно. Если сменить голос в «Озвучке», запись нужно сделать заново.")
@@ -541,7 +541,7 @@ struct BookDetailView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Color.cardBackground))
         .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Color.brandBorder, lineWidth: 1))
-        .lxDialog("Удалить озвучку этой книги?", isPresented: $isConfirmingDelete, titleVisibility: .visible) {
+        .lxDialog(String(localized: "Удалить озвучку этой книги?"), isPresented: $isConfirmingDelete, titleVisibility: .visible) {
             Button("Удалить", role: .destructive) {
                 AudiobookStore.delete(book: book.id)
                 refreshAudiobook()
@@ -648,18 +648,18 @@ struct BookDetailView: View {
         }
         .buttonStyle(.plain)
         .disabled(!isRecorded && (isBusy || audiobookVoice == nil))
-        .accessibilityLabel(isRecorded ? "Слушать с главы \(index + 1): \(title)" + (multiVoice && narratorKokoroID != nil ? ", многоголосая" : "")
-                                       : (startedSet.contains(index) ? "Продолжить запись главы" : "Записать главу") + " \(index + 1): \(title)")
+        .accessibilityLabel(isRecorded ? String(localized: "Слушать с главы \(index + 1): \(title)") + (multiVoice && narratorKokoroID != nil ? String(localized: ", многоголосая") : "")
+                                       : (startedSet.contains(index) ? String(localized: "Продолжить запись главы") : String(localized: "Записать главу")) + " \(index + 1): \(title)")
     }
 
     private func audiobookStatus(_ details: Details, complete: Bool) -> String {
         let megabytes = ByteCountFormatter.string(fromByteCount: audioSize, countStyle: .file)
-        if complete { return "Записано: все \(details.chapters) глав · \(megabytes)" }
-        if recordedChapters > 0 { return "Записано \(recordedChapters) из \(details.chapters) глав · \(megabytes)" }
+        if complete { return String(localized: "Записано: все \(details.chapters) глав · \(megabytes)") }
+        if recordedChapters > 0 { return String(localized: "Записано \(recordedChapters) из \(details.chapters) глав · \(megabytes)") }
         // ~150 слов в минуту речи
         let estimate = Double(details.words) / 150 * AudiobookStore.megabytesPerMinute
-        let dialogue = multiVoice ? narratorKokoroID.map { ", реплики — \(dialogueVoice(narrator: $0).name)" } ?? "" : ""
-        return "Не записана. Размер около \(Int(estimate.rounded())) МБ, запись идёт, пока приложение открыто. Голос: \(NeuralVoice.shared.bookVoiceTitle(details.language))\(dialogue)."
+        let dialogue = multiVoice ? narratorKokoroID.map { String(localized: ", реплики — \(dialogueVoice(narrator: $0).name)") } ?? "" : ""
+        return String(localized: "Не записана. Размер около \(Int(estimate.rounded())) МБ, запись идёт, пока приложение открыто. Голос: \(NeuralVoice.shared.bookVoiceTitle(details.language))\(dialogue).")
     }
 
     private func audiobookButton(_ title: String, systemImage: String, role: ButtonRole? = nil, action: @escaping () -> Void) -> some View {
@@ -706,7 +706,7 @@ struct BookDetailView: View {
             }
             let titles = chapters.enumerated().map { index, chapter -> String in
                 let title = chapter.title.trimmingCharacters(in: .whitespacesAndNewlines)
-                return title.isEmpty ? "Глава \(index + 1)" : title
+                return title.isEmpty ? String(localized: "Глава \(index + 1)") : title
             }
             return Details(chapters: chapters.count, words: words, wordsRead: wordsRead, language: BookLanguage.detect(chapters), titles: titles)
         }.value
@@ -740,14 +740,14 @@ struct BookDetailView: View {
 
     private func remainingText(_ details: Details) -> String {
         let left = Double(max(details.words - details.wordsRead, 0)) / Self.wordsPerMinute
-        return left < 1 ? "Дочитана" : "Осталось ≈ \(duration(minutes: left))"
+        return left < 1 ? String(localized: "Дочитана") : String(localized: "Осталось ≈ \(duration(minutes: left))")
     }
 
     private func duration(minutes: Double) -> String {
         let total = Int(minutes.rounded())
         let hours = total / 60, rest = total % 60
-        if hours == 0 { return "\(max(rest, 1)) мин" }
-        return rest == 0 ? "\(hours) ч" : "\(hours) ч \(rest) мин"
+        if hours == 0 { return String(localized: "\(max(rest, 1)) мин") }
+        return rest == 0 ? String(localized: "\(hours) ч") : String(localized: "\(hours) ч \(rest) мин")
     }
 
     private static func languageName(_ code: String) -> String {

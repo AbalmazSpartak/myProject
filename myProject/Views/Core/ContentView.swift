@@ -115,13 +115,13 @@ struct ContentView: View {
             widgetListens = false
             widgetBook = book
         })
-        .lxAlert("Не удалось сохранить", isPresented: Binding(get: { SaveIssue.shared.message != nil }, set: { if !$0 { SaveIssue.shared.message = nil } })) {
+        .lxAlert(String(localized: "Не удалось сохранить"), isPresented: Binding(get: { SaveIssue.shared.message != nil }, set: { if !$0 { SaveIssue.shared.message = nil } })) {
             Button("OK", role: .cancel) {}
         } message: {
             Text(SaveIssue.shared.message ?? "")
         }
         .overlay { if isOpeningFile { BookImportProgressView(progress: openProgress) } }
-        .lxAlert("Не получилось", isPresented: Binding(get: { importError != nil }, set: { if !$0 { importError = nil } })) {
+        .lxAlert(String(localized: "Не получилось"), isPresented: Binding(get: { importError != nil }, set: { if !$0 { importError = nil } })) {
             Button("OK", role: .cancel) {}
         } message: {
             Text(importError ?? "")
@@ -234,10 +234,10 @@ struct ContentView: View {
             .tag(3)
         }
         .environment(\.sketchTabBar, SketchTabBarConfig(
-            items: [SketchTabItem(title: "Обзор", icon: "house", selectedIcon: "house.fill"),
-                    SketchTabItem(title: "Практика", icon: "square.stack.3d.up", selectedIcon: "square.stack.3d.up.fill"),
-                    SketchTabItem(title: "Словарь", icon: "books.vertical", selectedIcon: "books.vertical.fill"),
-                    SketchTabItem(title: "Профиль", icon: "person", selectedIcon: "person.fill")],
+            items: [SketchTabItem(title: String(localized: "Обзор"), icon: "house", selectedIcon: "house.fill"),
+                    SketchTabItem(title: String(localized: "Практика"), icon: "square.stack.3d.up", selectedIcon: "square.stack.3d.up.fill"),
+                    SketchTabItem(title: String(localized: "Словарь"), icon: "books.vertical", selectedIcon: "books.vertical.fill"),
+                    SketchTabItem(title: String(localized: "Профиль"), icon: "person", selectedIcon: "person.fill")],
             selected: selectedTab, select: { selectedTab = $0 }))
         .onAppear {
             // Перестройка из Настроек (открытых и не из «Профиля») — вернуться на «Профиль», там Настройки откроются снова
@@ -304,7 +304,7 @@ struct ContentView: View {
         case .books:
             BooksView()
         case .topic(let topic):
-            TopicView(topic: topic, backTitle: "Обзор")
+            TopicView(topic: topic, backTitle: String(localized: "Обзор"))
         case .bookmarks:
             BookmarksView()
                 .readableColumn()

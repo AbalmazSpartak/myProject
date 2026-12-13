@@ -467,7 +467,7 @@ struct BookReaderView: View {
             }
         }
         .animation(.easeInOut(duration: 0.25), value: isShowingPlayer)
-        .lxDialog("Сменить чтеца?", isPresented: Binding(get: { pendingLiveRecording != nil }, set: { if !$0 { pendingLiveRecording = nil } }),
+        .lxDialog(String(localized: "Сменить чтеца?"), isPresented: Binding(get: { pendingLiveRecording != nil }, set: { if !$0 { pendingLiveRecording = nil } }),
                             titleVisibility: .visible, presenting: pendingLiveRecording) { audiobook in
             Button("Сменить и удалить скачанное", role: .destructive) {
                 if (try? LiveAudioPlayer.shared.replaceRecording(book: book.id, with: audiobook)) != nil { openLive(audiobook) }
@@ -584,10 +584,10 @@ struct BookReaderView: View {
         // Перешли на прокрутку — рисование только на страницах
         .onChange(of: style.layout == .pages) { _, isPages in if !isPages { finishDrawing() } }
         .sheet(isPresented: Binding(get: { noteDraft != nil }, set: { if !$0 { noteDraft = nil } })) {
-            NoteEditorSheet(title: "Заметка", quote: noteDraft?.text ?? "", text: $noteText, color: $noteColor, onSave: saveNote)
+            NoteEditorSheet(title: String(localized: "Заметка"), quote: noteDraft?.text ?? "", text: $noteText, color: $noteColor, onSave: saveNote)
                 .appThemedColorScheme()
         }
-        .lxAlert("Закладка", isPresented: $isAddingBookmark) {
+        .lxAlert(String(localized: "Закладка"), isPresented: $isAddingBookmark) {
             TextField("Заметка (можно пусто)", text: $bookmarkNote)
             Button("Отмена", role: .cancel) {}
             Button("Добавить", action: addBookmark)
@@ -611,18 +611,18 @@ struct BookReaderView: View {
                     .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
             }
         }
-        .lxAlert("Не получилось", isPresented: Binding(get: { translationError != nil }, set: { if !$0 { translationError = nil } })) {
+        .lxAlert(String(localized: "Не получилось"), isPresented: Binding(get: { translationError != nil }, set: { if !$0 { translationError = nil } })) {
             Button("OK", role: .cancel) {}
         } message: {
             Text(translationError ?? "")
         }
-        .lxAlert("Начать книгу с этого места?", isPresented: $isConfirmingTrim) {
+        .lxAlert(String(localized: "Начать книгу с этого места?"), isPresented: $isConfirmingTrim) {
             Button("Отмена", role: .cancel) {}
             Button("Убрать начало", role: .destructive, action: trimBeforeCurrentPosition)
         } message: {
             Text("Всё, что стоит до открытой страницы (абзацев: \(book.position)) — обложка, оглавление, служебные строки, — будет убрано из книги. Вернуть можно, добавив книгу заново.")
         }
-        .lxAlert("Убрать перевод?", isPresented: $isConfirmingTranslationRemoval) {
+        .lxAlert(String(localized: "Убрать перевод?"), isPresented: $isConfirmingTranslationRemoval) {
             Button("Отмена", role: .cancel) {}
             Button("Убрать", role: .destructive, action: removeTranslation)
         } message: {

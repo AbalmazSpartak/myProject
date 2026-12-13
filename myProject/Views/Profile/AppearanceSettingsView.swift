@@ -56,7 +56,7 @@ struct AppearanceSettingsView: View {
                 showFonts = true
             }
         }
-        .lxDialog("Сбросить цвета?", isPresented: $askReset, titleVisibility: .visible) {
+        .lxDialog(String(localized: "Сбросить цвета?"), isPresented: $askReset, titleVisibility: .visible) {
             Button("Сбросить", role: .destructive, action: resetColors)
             Button("Отмена", role: .cancel) {}
         } message: {
@@ -85,7 +85,7 @@ struct AppearanceSettingsView: View {
                 .pickerStyle(.segmented)
             }
         } header: {
-            SettingsView.header("Стиль")
+            SettingsView.header(String(localized: "Стиль"))
         } footer: {
             Text("«Скетч» — контуры «от руки», цветные тени, пастельные цвета и другие шрифты; расположение экранов то же. Подключается к экранам по одному, остальные пока классические. После выбора приложение перерисуется. Данные не меняются, вернуться можно в любой момент.")
                 .textSelection(.enabled)
@@ -109,7 +109,7 @@ struct AppearanceSettingsView: View {
                 }
             }
         } header: {
-            SettingsView.header("Тема")
+            SettingsView.header(String(localized: "Тема"))
         } footer: {
             Text("«Чёрный фон ночью» — в тёмной теме фон чисто чёрный: на экране iPhone это бережёт батарею.")
                 .textSelection(.enabled)
@@ -119,7 +119,7 @@ struct AppearanceSettingsView: View {
     private struct ThemeOption: Hashable, Identifiable {
         let id: String
         let title: String
-        static let all = [ThemeOption(id: "system", title: "Системная"), ThemeOption(id: "light", title: "Светлая"), ThemeOption(id: "dark", title: "Тёмная")]
+        static let all = [ThemeOption(id: "system", title: String(localized: "Системная")), ThemeOption(id: "light", title: String(localized: "Светлая")), ThemeOption(id: "dark", title: String(localized: "Тёмная"))]
     }
 
     private var themePicker: some View {
@@ -147,7 +147,7 @@ struct AppearanceSettingsView: View {
         let isSketch = AppDesign.isSketch
         return Section {
             // Третья часть кружка: у «Скетча» — главная заливка (жёлтая сейчас), у «Классики» — акцент
-            schemeRow(title: "Сейчас", day: AppPalette.background.bg.0, night: AppPalette.background.bg.1,
+            schemeRow(title: String(localized: "Сейчас"), day: AppPalette.background.bg.0, night: AppPalette.background.bg.1,
                       accent: isSketch ? 0xEBBF47 : AppPalette.accent.tint.0, id: "")
             ForEach(isSketch ? StylePalette.sketch : StylePalette.classic) { item in
                 schemeRow(title: item.title, day: item.bg.0, night: item.bg.1,
@@ -157,7 +157,7 @@ struct AppearanceSettingsView: View {
                 Button("Сбросить по умолчанию", role: .destructive) { askReset = true }
             }
         } header: {
-            SettingsView.header("Палитра · \(isSketch ? "Скетч" : "Классика")")
+            SettingsView.header(isSketch ? String(localized: "Палитра · Скетч") : String(localized: "Палитра · Классика"))
         } footer: {
             Text(isSketch
                  ? "Палитра меняет все цвета «Скетча» в светлой и тёмной теме: фон, карточки, текст, главную заливку вместо жёлтой и цветные тени. Кружок: дневной фон, ночной фон и главная заливка. У «Классики» палитра выбирается отдельно. Цвета ниже, если выбрать их вручную, меняют палитру поверх."
@@ -213,8 +213,8 @@ struct AppearanceSettingsView: View {
     @ViewBuilder
     private var paletteSection: some View {
         Section {
-            swatchRow("Основной цвет", selection: Binding(get: { shownAccent }, set: { pickedAccent = $0 }))
-            swatchRow("Цвет кнопок", selection: Binding(get: { shownButton }, set: { pickedButton = $0 }))
+            swatchRow(String(localized: "Основной цвет"), selection: Binding(get: { shownAccent }, set: { pickedAccent = $0 }))
+            swatchRow(String(localized: "Цвет кнопок"), selection: Binding(get: { shownButton }, set: { pickedButton = $0 }))
             backgroundRow
             if hasPaletteChanges {
                 Button("Применить цвета") {
@@ -236,7 +236,7 @@ struct AppearanceSettingsView: View {
                 }
             }
         } header: {
-            SettingsView.header("Цвета приложения")
+            SettingsView.header(String(localized: "Цвета приложения"))
         } footer: {
             Text(shownPalette.isEmpty
                  ? "Кружки фона: слева — светлая тема, справа — тёмная. Основной цвет — вкладки, значки и подсветка; цвет кнопок — «Читать», «Слушать», «Войти» и другие. После «Применить» приложение перерисуется."
@@ -315,12 +315,12 @@ struct AppearanceSettingsView: View {
                 HStack {
                     Text("Шрифты").foregroundStyle(Color.brandDark)
                     Spacer()
-                    Text(current?.title ?? "Обычные").foregroundStyle(Color.brandMuted).lineLimit(1)
+                    Text(current?.title ?? String(localized: "Обычные")).foregroundStyle(Color.brandMuted).lineLimit(1)
                     Image(systemName: "chevron.right").scaledFont(size: 13, weight: .semibold).foregroundStyle(Color.brandMuted)
                 }
             }
         } header: {
-            SettingsView.header("Шрифты")
+            SettingsView.header(String(localized: "Шрифты"))
         } footer: {
             Text("Заголовки и текст на экранах приложения, отдельно для «Классики» и «Скетча». Шрифт внутри книг — в разделе «Книги».")
                 .textSelection(.enabled)
@@ -347,7 +347,7 @@ struct AppearanceSettingsView: View {
                 Toggle("Кот в домике", isOn: $showsCat)
             }
         } header: {
-            SettingsView.header("Книги")
+            SettingsView.header(String(localized: "Книги"))
         } footer: {
             Text("Тема книги, шрифт, размер, интервал, переносы, страницы или лента — то же, что кнопка «Оформление» в читалке. Общее для всех книг. Кот живёт в домике справа внизу в Библиотеке и читалке: дважды коснитесь домика — выйдет.")
                 .textSelection(.enabled)
@@ -355,7 +355,7 @@ struct AppearanceSettingsView: View {
     }
 
     private var overviewSection: some View {
-        Section(header: SettingsView.header("Обзор")) {
+        Section(header: SettingsView.header(String(localized: "Обзор"))) {
             NavigationLink {
                 OverviewSettingsView()
             } label: {

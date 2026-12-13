@@ -172,21 +172,21 @@ nonisolated struct DevFontSet: Identifiable, Hashable, Sendable {
 
     /// Первый в списке — как сейчас (id пустой)
     static let classic: [DevFontSet] = [
-        DevFontSet(id: "", title: "Обычные · Newsreader и Inter", serif: nil, sans: nil, hand: nil),
-        DevFontSet(id: "f1", title: "Literata и Inter", serif: "Literata", sans: "Inter", hand: nil),
-        DevFontSet(id: "f2", title: "PT Serif и PT Sans", serif: "PT Serif", sans: "PT Sans", hand: nil),
-        DevFontSet(id: "f3", title: "Lora и Manrope", serif: "Lora", sans: "Manrope", hand: nil),
-        DevFontSet(id: "f4", title: "EB Garamond и Source Sans 3", serif: "EB Garamond", sans: "Source Sans 3", hand: nil),
-        DevFontSet(id: "f5", title: "Spectral и Golos Text", serif: "Spectral", sans: "Golos Text", hand: nil),
+        DevFontSet(id: "", title: String(localized: "Обычные · Newsreader и Inter"), serif: nil, sans: nil, hand: nil),
+        DevFontSet(id: "f1", title: String(localized: "Literata и Inter"), serif: "Literata", sans: "Inter", hand: nil),
+        DevFontSet(id: "f2", title: String(localized: "PT Serif и PT Sans"), serif: "PT Serif", sans: "PT Sans", hand: nil),
+        DevFontSet(id: "f3", title: String(localized: "Lora и Manrope"), serif: "Lora", sans: "Manrope", hand: nil),
+        DevFontSet(id: "f4", title: String(localized: "EB Garamond и Source Sans 3"), serif: "EB Garamond", sans: "Source Sans 3", hand: nil),
+        DevFontSet(id: "f5", title: String(localized: "Spectral и Golos Text"), serif: "Spectral", sans: "Golos Text", hand: nil),
     ]
 
     static let sketch: [DevFontSet] = [
-        DevFontSet(id: "", title: "Обычные · Neucha, PT Serif и PT Sans", serif: nil, sans: nil, hand: nil),
-        DevFontSet(id: "s1", title: "Caveat, Lora и Nunito", serif: "Lora", sans: "Nunito", hand: "Caveat"),
-        DevFontSet(id: "s2", title: "Pangolin, Kurale и PT Sans", serif: "Kurale", sans: "PT Sans", hand: "Pangolin"),
-        DevFontSet(id: "s3", title: "Balsamiq Sans и Alegreya", serif: "Alegreya", sans: "Balsamiq Sans", hand: "Balsamiq Sans"),
-        DevFontSet(id: "s4", title: "Marck Script, PT Serif и Rubik", serif: "PT Serif", sans: "Rubik", hand: "Marck Script"),
-        DevFontSet(id: "s5", title: "Shantell Sans и Spectral", serif: "Spectral", sans: "Shantell Sans", hand: "Shantell Sans"),
+        DevFontSet(id: "", title: String(localized: "Обычные · Neucha, PT Serif и PT Sans"), serif: nil, sans: nil, hand: nil),
+        DevFontSet(id: "s1", title: String(localized: "Caveat, Lora и Nunito"), serif: "Lora", sans: "Nunito", hand: "Caveat"),
+        DevFontSet(id: "s2", title: String(localized: "Pangolin, Kurale и PT Sans"), serif: "Kurale", sans: "PT Sans", hand: "Pangolin"),
+        DevFontSet(id: "s3", title: String(localized: "Balsamiq Sans и Alegreya"), serif: "Alegreya", sans: "Balsamiq Sans", hand: "Balsamiq Sans"),
+        DevFontSet(id: "s4", title: String(localized: "Marck Script, PT Serif и Rubik"), serif: "PT Serif", sans: "Rubik", hand: "Marck Script"),
+        DevFontSet(id: "s5", title: String(localized: "Shantell Sans и Spectral"), serif: "Spectral", sans: "Shantell Sans", hand: "Shantell Sans"),
     ]
 
     func family(for design: Font.Design) -> String? {

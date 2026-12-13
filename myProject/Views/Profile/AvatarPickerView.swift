@@ -13,9 +13,9 @@ struct AvatarPickerView: View {
         var id: String { rawValue }
         var title: String {
             switch self {
-            case .animals: return "Животные"
-            case .icons: return "Иконки"
-            case .initials: return "Инициалы"
+            case .animals: return String(localized: "Животные")
+            case .icons: return String(localized: "Иконки")
+            case .initials: return String(localized: "Инициалы")
             }
         }
     }

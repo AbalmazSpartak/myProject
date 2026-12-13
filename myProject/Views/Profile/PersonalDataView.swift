@@ -34,7 +34,7 @@ struct PersonalDataView: View {
 
                         VStack(alignment: .leading, spacing: 6) {
                             // Подпись PhotosPicker — Sendable-замыкание: профиль читаем заранее
-                            let photoButtonTitle = profile.avatarData == nil ? "Загрузить фото" : "Изменить фото"
+                            let photoButtonTitle = profile.avatarData == nil ? String(localized: "Загрузить фото") : String(localized: "Изменить фото")
                             PhotosPicker(selection: $selectedPhotoItem, matching: .images) {
                                 Text(photoButtonTitle)
                                     .scaledFont(size: 15, weight: .semibold)

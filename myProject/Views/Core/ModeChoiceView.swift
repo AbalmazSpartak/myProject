@@ -22,12 +22,12 @@ struct ModeChoiceView: View {
                 .foregroundStyle(Color.brandMuted)
                 .padding(.bottom, 6)
 
-            option(.both, icon: "book.and.wrench", title: "Читаем и учим слова",
-                   text: "Книги с переводом по нажатию и тренировки слов. Режимы переключаются сверху.")
-            option(.reading, icon: "books.vertical", title: "Читаем",
-                   text: "Только библиотека и читалка: книги на английском и русском, озвучка, закладки и заметки.")
-            option(.learning, icon: "graduationcap", title: "Учим английский",
-                   text: "Слова, повторения и тренировки. Без читалки.")
+            option(.both, icon: "book.and.wrench", title: String(localized: "Читаем и учим слова"),
+                   text: String(localized: "Книги с переводом по нажатию и тренировки слов. Режимы переключаются сверху."))
+            option(.reading, icon: "books.vertical", title: String(localized: "Читаем"),
+                   text: String(localized: "Только библиотека и читалка: книги на английском и русском, озвучка, закладки и заметки."))
+            option(.learning, icon: "graduationcap", title: String(localized: "Учим английский"),
+                   text: String(localized: "Слова, повторения и тренировки. Без читалки."))
             // Снизу места вдвое больше — выбор стоит выше середины экрана
             Spacer()
             Spacer()

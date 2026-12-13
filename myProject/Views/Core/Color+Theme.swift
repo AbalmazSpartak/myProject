@@ -106,29 +106,29 @@ nonisolated struct StylePalette: Identifiable, Sendable {
     static let sketchKey = "palette_sketch_scheme"
 
     static let classic: [StylePalette] = [
-        StylePalette(id: "ink", title: "К1 · Чернила и туман",
+        StylePalette(id: "ink", title: String(localized: "К1 · Чернила и туман"),
                      bg: (0xF4F6F8, 0x141920), card: (0xFFFFFF, 0x1C232D), fill: (0xE4E9EF, 0x27303C), line: (0xDAE0E8, 0x333D4B), accent: (0x2C4E85, 0x8EB1E8),
                      soft: (0xDEE7F4, 0x1D2B42), onSoft: (0x213F70, 0xC2D5F4), onAccent: (0xFFFFFF, 0x0E1828), text: (0x1B2230, 0xE3E8EF), text2: (0x566173, 0x9DA8B8)),
-        StylePalette(id: "clay", title: "К2 · Глина и песок",
+        StylePalette(id: "clay", title: String(localized: "К2 · Глина и песок"),
                      bg: (0xF7F0E6, 0x1D1713), card: (0xFFFCF7, 0x28201B), fill: (0xEEE2D0, 0x352B24), line: (0xE6D9C6, 0x473A31), accent: (0xA2482C, 0xE39A7B),
                      soft: (0xF4DFD3, 0x3D2920), onSoft: (0x7B3519, 0xF2C8B5), onAccent: (0xFFFFFF, 0x231109), text: (0x2A201A, 0xEEE5DA), text2: (0x6B5D52, 0xB3A597)),
-        StylePalette(id: "plum", title: "К3 · Графит и слива",
+        StylePalette(id: "plum", title: String(localized: "К3 · Графит и слива"),
                      bg: (0xF4F4F3, 0x161617), card: (0xFFFFFF, 0x202022), fill: (0xE7E7E6, 0x2B2B2E), line: (0xDDDDDB, 0x3A3A3D), accent: (0x6A3E62, 0xD2A5CA),
                      soft: (0xEEE2EC, 0x392735), onSoft: (0x552F4E, 0xEBCEE4), onAccent: (0xFFFFFF, 0x231521), text: (0x1D1D1F, 0xE6E6E4), text2: (0x5D5E62, 0xA2A2A6)),
     ]
 
     static let sketch: [StylePalette] = [
-        StylePalette(id: "apricot", title: "Ш1 · Абрикос и какао",
+        StylePalette(id: "apricot", title: String(localized: "Ш1 · Абрикос и какао"),
                      bg: (0xFBF4EA, 0x1E1814), card: (0xFFFDF8, 0x29211B), fill: (0xF2E6D6, 0x362B23), line: (0xEADCC9, 0x4A3C31), accent: (0x8E4220, 0xE79A70),
                      soft: (0xF7E2D3, 0x3F2A1F), onSoft: (0x773616, 0xF4C9B0), onAccent: (0xFFFFFF, 0x231208), text: (0x2A1F18, 0xF0E6DA), text2: (0x6C5B4F, 0xB5A596),
                      main: (0xF2A25C, 0xE8975A), onMain: (0x2A1F18, 0x1E140E), mainShadow: (0xA97140, 0x805332),
                      shadow: (0xB98A6E, 0x6E4F3D), shadow2: (0xF0CF7E, 0x7A6430)),
-        StylePalette(id: "mint", title: "Ш2 · Мята и черника",
+        StylePalette(id: "mint", title: String(localized: "Ш2 · Мята и черника"),
                      bg: (0xF3F7F6, 0x131A1C), card: (0xFFFFFF, 0x1B2427), fill: (0xE1EAE8, 0x253033), line: (0xD5DFDD, 0x324044), accent: (0x2F4A8C, 0x9DB3EE),
                      soft: (0xDFE6F4, 0x1E2A44), onSoft: (0x263E76, 0xC9D5F6), onAccent: (0xFFFFFF, 0x0F1830), text: (0x1A2228, 0xE2EAEA), text2: (0x55616A, 0x9AA9AC),
                      main: (0x8CD2B8, 0x6FC3A6), onMain: (0x1A2228, 0x0F1A16), mainShadow: (0x629381, 0x3D6B5B),
                      shadow: (0x8E9DE2, 0x3B4C8C), shadow2: (0xC6B7EA, 0x564779)),
-        StylePalette(id: "lavender", title: "Ш3 · Лаванда и графит",
+        StylePalette(id: "lavender", title: String(localized: "Ш3 · Лаванда и графит"),
                      bg: (0xF5F5F4, 0x171719), card: (0xFFFFFF, 0x212125), fill: (0xE8E7EA, 0x2C2C31), line: (0xDEDDE1, 0x3B3B41), accent: (0x3B3A45, 0xD6D3E2),
                      soft: (0xE9E6F3, 0x2F2B40), onSoft: (0x3A3450, 0xDCD6F2), onAccent: (0xFFFFFF, 0x18181C), text: (0x1C1C20, 0xE7E6EA), text2: (0x5E5E66, 0xA3A2AB),
                      main: (0xC2B5EB, 0xB2A2E6), onMain: (0x1C1C20, 0x16141E), mainShadow: (0x887FA4, 0x62597F),
@@ -158,12 +158,12 @@ nonisolated enum AppPalette {
         var id: String { rawValue }
         var title: String {
             switch self {
-            case .teal: "Бирюзовый"
-            case .indigo: "Индиго"
-            case .plum: "Слива"
-            case .clay: "Глина"
-            case .forest: "Хвоя"
-            case .ocean: "Океан"
+            case .teal: String(localized: "Бирюзовый")
+            case .indigo: String(localized: "Индиго")
+            case .plum: String(localized: "Слива")
+            case .clay: String(localized: "Глина")
+            case .forest: String(localized: "Хвоя")
+            case .ocean: String(localized: "Океан")
             }
         }
         /// (день, ночь)
@@ -205,10 +205,10 @@ nonisolated enum AppPalette {
         var id: String { rawValue }
         var title: String {
             switch self {
-            case .paper: "Бумага"
-            case .white: "Белый"
-            case .mist: "Туман"
-            case .sand: "Песок"
+            case .paper: String(localized: "Бумага")
+            case .white: String(localized: "Белый")
+            case .mist: String(localized: "Туман")
+            case .sand: String(localized: "Песок")
             }
         }
         var bg: Pair {

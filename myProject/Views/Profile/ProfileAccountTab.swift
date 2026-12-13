@@ -29,7 +29,7 @@ struct ProfileAccountTab: View {
             case .reading: readingPart
             case .learning: learningPart
             }
-            header("Общее")
+            header(String(localized: "Общее"))
             general
             if AppScope.hasAccount, account.isSignedIn { signOutButton }
         }
@@ -44,7 +44,7 @@ struct ProfileAccountTab: View {
                 .presentationDetents([.medium, .large])
                 .appThemedColorScheme()
         }
-        .lxDialog("Выйти из аккаунта?", isPresented: $askSignOut, titleVisibility: .visible) {
+        .lxDialog(String(localized: "Выйти из аккаунта?"), isPresented: $askSignOut, titleVisibility: .visible) {
             Button("Выйти", role: .destructive) { Task { await account.signOut() } }
             Button("Отмена", role: .cancel) {}
         } message: {
@@ -85,22 +85,22 @@ struct ProfileAccountTab: View {
             // Заглушки «скоро»: закладки и заметки уже есть во вкладке «Закладки» — в Stream не показываем
             if !AppScope.isReaderApp {
                 VStack(spacing: 0) {
-                    row("bookmark", "Закладки", value: "скоро", showsChevron: false)
+                    row("bookmark", String(localized: "Закладки"), value: String(localized: "скоро"), showsChevron: false)
                     divider
-                    row("note.text", "Заметки", value: "скоро", showsChevron: false)
+                    row("note.text", String(localized: "Заметки"), value: String(localized: "скоро"), showsChevron: false)
                 }
                 .card()
             }
             // В Stream блока «Читалка» в профиле нет (решение пользователя 2026-12-13): шрифт, размер и страница
             // настраиваются в самой читалке, а озвучки в Stream нет
             if !AppScope.isReaderApp {
-                header(AppScope.hasVoice ? "Читалка и озвучка" : "Читалка")
+                header(AppScope.hasVoice ? String(localized: "Читалка и озвучка") : String(localized: "Читалка"))
                 VStack(spacing: 0) {
                     if AppScope.hasVoice {
                         NavigationLink { SpeechSettingsView(mode: .reading) } label: { row("speaker.wave.2", "Озвучка и голос") }
                         divider
                     }
-                    Button { showBookAppearance = true } label: { row("textformat.size", "Шрифт, размер и страница") }
+                    Button { showBookAppearance = true } label: { row("textformat.size", String(localized: "Шрифт, размер и страница")) }
                 }
                 .buttonStyle(.plain)
                 .card()
@@ -111,16 +111,16 @@ struct ProfileAccountTab: View {
     private var learningPart: some View {
         VStack(alignment: .leading, spacing: 12) {
             VStack(spacing: 0) {
-                NavigationLink { LearningSettingsView() } label: { row("arrow.triangle.2.circlepath", "Повторение и карточки") }
+                NavigationLink { LearningSettingsView() } label: { row("arrow.triangle.2.circlepath", String(localized: "Повторение и карточки")) }
                 divider
                 NavigationLink { SpeechSettingsView(mode: .learning) } label: { row("mic", "Произношение и озвучка") }
                 divider
-                Button { showSettings = true } label: { row("bell", "Тихое напоминание", value: "в Настройках") }
+                Button { showSettings = true } label: { row("bell", String(localized: "Тихое напоминание"), value: String(localized: "в Настройках")) }
             }
             .buttonStyle(.plain)
             .card()
             VStack(spacing: 0) {
-                row("folder", "Свои темы", value: "скоро", showsChevron: false)
+                row("folder", String(localized: "Свои темы"), value: String(localized: "скоро"), showsChevron: false)
             }
             .card()
         }
@@ -131,15 +131,15 @@ struct ProfileAccountTab: View {
     private var general: some View {
         VStack(spacing: 0) {
             // Стиль, тема, цвета, книги — всё про внешний вид на одном экране
-            NavigationLink { AppearanceSettingsView() } label: { row("paintpalette", "Оформление", value: themeTitle) }
+            NavigationLink { AppearanceSettingsView() } label: { row("paintpalette", String(localized: "Оформление"), value: themeTitle) }
             divider
             if AppScope.hasAccount {
                 NavigationLink { AccountView() } label: {
-                    row("arrow.triangle.2.circlepath.icloud", "Синхронизация", value: account.isSignedIn ? "Включена" : "Войдите")
+                    row("arrow.triangle.2.circlepath.icloud", String(localized: "Синхронизация"), value: account.isSignedIn ? String(localized: "Включена") : String(localized: "Войдите"))
                 }
                 divider
             }
-            Button { showSettings = true } label: { row("gearshape", "Все настройки") }
+            Button { showSettings = true } label: { row("gearshape", String(localized: "Все настройки")) }
         }
         .buttonStyle(.plain)
         .card()
@@ -147,9 +147,9 @@ struct ProfileAccountTab: View {
 
     private var themeTitle: String {
         switch theme {
-        case "light": "Светлая"
-        case "dark": "Тёмная"
-        default: "Как в системе"
+        case "light": String(localized: "Светлая")
+        case "dark": String(localized: "Тёмная")
+        default: String(localized: "Как в системе")
         }
     }
 
@@ -237,14 +237,14 @@ struct ProfileHeaderCard: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(profile.name).scaledFont(size: 18, weight: .semibold).foregroundColor(.brandDark).lineLimit(1)
                     if AppScope.hasAccount {
-                        Text(account.email ?? "Вход не выполнен")
+                        Text(account.email ?? String(localized: "Вход не выполнен"))
                             .scaledFont(size: 13).foregroundColor(.brandMuted).lineLimit(1)
                     }
                 }
                 Spacer(minLength: 0)
             }
             HStack(spacing: 10) {
-                Button { showPersonalData = true } label: { outlined("Изменить", "pencil") }
+                Button { showPersonalData = true } label: { outlined(String(localized: "Изменить"), "pencil") }
                 if AppScope.hasAccount {
                     NavigationLink { AccountView() } label: { outlined("Аккаунт", "person") }
                 }

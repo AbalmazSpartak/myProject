@@ -45,7 +45,7 @@ struct SketchEditorSheet: View {
             if let initial, let saved = try? PKDrawing(data: initial) { drawing = saved }
             isLoaded = true
         }
-        .lxDialog("Удалить рукописную заметку?", isPresented: $isConfirmingDelete, titleVisibility: .visible) {
+        .lxDialog(String(localized: "Удалить рукописную заметку?"), isPresented: $isConfirmingDelete, titleVisibility: .visible) {
             Button("Удалить", role: .destructive) {
                 onDelete?()
                 dismiss()

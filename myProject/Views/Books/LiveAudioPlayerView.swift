@@ -95,7 +95,7 @@ struct LiveAudioPlayerView: View {
             BookReaderView(book: book, listensOnOpen: true, listenFromChapter: chapter, listenFromFraction: readerFraction)
                 .toolbar(.hidden, for: .navigationBar)
         }
-        .lxDialog("Сменить чтеца?", isPresented: Binding(get: { pendingRecording != nil }, set: { if !$0 { pendingRecording = nil } }),
+        .lxDialog(String(localized: "Сменить чтеца?"), isPresented: Binding(get: { pendingRecording != nil }, set: { if !$0 { pendingRecording = nil } }),
                             titleVisibility: .visible, presenting: pendingRecording) { audiobook in
             Button("Сменить и удалить скачанное", role: .destructive) { useRecording(audiobook) }
             Button("Отмена", role: .cancel) {}
@@ -185,7 +185,7 @@ struct LiveAudioPlayerView: View {
                                                 paragraphCount: book.paragraphCount) {
             word = LiveAlignment.mark(at: player.time, in: saved.marks)
         }
-        let titles = book.chapters.enumerated().map { $1.title.isEmpty ? "Глава \($0 + 1)" : $1.title }
+        let titles = book.chapters.enumerated().map { $1.title.isEmpty ? String(localized: "Глава \($0 + 1)") : $1.title }
         var chapter = 0
         if let sections = player.audiobook?.sections, let index = sections.firstIndex(where: { $0.number == player.section }) {
             chapter = ChapterMatch.chapter(section: sections[index], sectionIndex: index, sectionCount: sections.count, titles: titles)
@@ -220,7 +220,7 @@ struct LiveAudioPlayerView: View {
     private var subtitle: String {
         let reader = player.currentSection?.reader ?? ""
         let author = book.author.trimmingCharacters(in: .whitespacesAndNewlines)
-        return [author, reader.isEmpty ? "" : "читает \(reader)"].filter { !$0.isEmpty }.joined(separator: " · ")
+        return [author, reader.isEmpty ? "" : String(localized: "читает \(reader)")].filter { !$0.isEmpty }.joined(separator: " · ")
     }
 
     // MARK: - Время и кнопки
@@ -249,8 +249,8 @@ struct LiveAudioPlayerView: View {
     /// Как у плеера озвучки текста; вместо «абзац назад/вперёд» — 15 и 30 секунд записи
     private var controls: some View {
         HStack(spacing: 18) {
-            control("backward.end.fill", label: "Предыдущая глава") { player.previousSection() }
-            control("gobackward.15", label: "Назад на 15 секунд") { player.skip(-15) }
+            control("backward.end.fill", label: String(localized: "Предыдущая глава")) { player.previousSection() }
+            control("gobackward.15", label: String(localized: "Назад на 15 секунд")) { player.skip(-15) }
             Button {
                 if !player.isPlaying { LiveAudioStore.setPrefersLive(true, book: book.id) }
                 player.togglePlay()
@@ -280,8 +280,8 @@ struct LiveAudioPlayerView: View {
             .disabled(player.isLoading)
             .animation(.easeInOut(duration: 0.2), value: player.isLoading)
             .accessibilityLabel(player.isLoading ? "Запись загружается" : player.isPlaying ? "Пауза" : "Слушать")
-            control("goforward.30", label: "Вперёд на 30 секунд") { player.skip(30) }
-            control("forward.end.fill", label: "Следующая глава") { player.nextSection() }
+            control("goforward.30", label: String(localized: "Вперёд на 30 секунд")) { player.skip(30) }
+            control("forward.end.fill", label: String(localized: "Следующая глава")) { player.nextSection() }
         }
         .buttonStyle(.plain)
     }
@@ -302,13 +302,13 @@ struct LiveAudioPlayerView: View {
     private var highlightNote: some View {
         let section = player.section
         let note: String? = if LiveTranscriber.shared.isWorking(book: book.id, section: section) {
-            "Готовлю подсветку текста — один раз для этой главы… \(Int(LiveTranscriber.shared.progress * 100))%"
+            String(localized: "Готовлю подсветку текста — один раз для этой главы… \(Int(LiveTranscriber.shared.progress * 100))%")
         } else if let reason = LiveTranscriber.shared.unavailable {
             reason
         } else if LiveTranscriber.shared.hasFailed(book: book.id, section: section) {
-            "Не получилось подготовить подсветку для этой главы."
+            String(localized: "Не получилось подготовить подсветку для этой главы.")
         } else if let section, !LiveAudioStore.isDownloaded(book: book.id, section: section) {
-            "Подсветка текста — для скачанных глав"
+            String(localized: "Подсветка текста — для скачанных глав")
         } else {
             nil
         }
@@ -342,13 +342,13 @@ struct LiveAudioPlayerView: View {
     private var tools: some View {
         HStack(spacing: 0) {
             LXMenu {
-                LXMenuPicker(title: "Скорость", selection: $player.speed, options: LiveAudioPlayer.speeds) { Text(Self.speedTitle($0)) }
+                LXMenuPicker(title: String(localized: "Скорость"), selection: $player.speed, options: LiveAudioPlayer.speeds) { Text(Self.speedTitle($0)) }
             } label: {
                 tool("speedometer", Self.speedTitle(player.speed))
             }
             if let onText {
                 Button(action: onText) {
-                    tool("text.book.closed", "Текст")
+                    tool("text.book.closed", String(localized: "Текст"))
                 }
             }
         }

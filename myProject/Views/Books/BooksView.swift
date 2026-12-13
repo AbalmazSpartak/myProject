@@ -133,12 +133,12 @@ struct BooksView: View {
             GutenbergCatalogView()
                 .appThemedColorScheme()
         }
-        .lxAlert("Не получилось", isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
+        .lxAlert(String(localized: "Не получилось"), isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
             Button("OK", role: .cancel) {}
         } message: {
             Text(errorMessage ?? "")
         }
-        .lxAlert("Удалить книгу?", isPresented: Binding(get: { bookToDelete != nil }, set: { if !$0 { bookToDelete = nil } })) {
+        .lxAlert(String(localized: "Удалить книгу?"), isPresented: Binding(get: { bookToDelete != nil }, set: { if !$0 { bookToDelete = nil } })) {
             Button("Отмена", role: .cancel) {}
             Button("Удалить", role: .destructive) {
                 if let bookToDelete {
@@ -412,7 +412,7 @@ struct BooksView: View {
             if isHome {
                 // Крупный заголовок слева, как в дизайне LexiStream
                 HStack {
-                    Text(fixedTab?.title ?? "Библиотека")
+                    Text(fixedTab?.title ?? String(localized: "Библиотека"))
                         .scaledFont(size: design == AppDesign.sketch.rawValue ? 38 : 34, weight: .semibold, design: design == AppDesign.sketch.rawValue ? .rounded : .serif)
                         .foregroundColor(.brandDark)
                         .padding(.leading, 20)
@@ -457,9 +457,9 @@ enum LibraryTab: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .mine: "Мои книги"
-        case .audio: "Аудиокниги"
-        case .subscriptions: "Подписки"
+        case .mine: String(localized: "Мои книги")
+        case .audio: String(localized: "Аудиокниги")
+        case .subscriptions: String(localized: "Подписки")
         }
     }
 }
@@ -472,10 +472,10 @@ enum BookSort: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .opened: "Недавно открытые"
-        case .added: "Недавно добавленные"
-        case .title: "По алфавиту"
-        case .progress: "По прогрессу чтения"
+        case .opened: String(localized: "Недавно открытые")
+        case .added: String(localized: "Недавно добавленные")
+        case .title: String(localized: "По алфавиту")
+        case .progress: String(localized: "По прогрессу чтения")
         }
     }
 }

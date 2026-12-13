@@ -368,10 +368,10 @@ extension BookReaderView {
                 }
             }
             HStack(spacing: 0) {
-                barButton(isNight ? "sun.max" : "moon", isNight ? "День" : "Ночь") { toggleDayNight() }
-                barButton("magnifyingglass", "Поиск") { isShowingSearch = true }
-                barButton("bookmark", bookmarks.isEmpty ? "Закладки" : "Закладки \(bookmarks.count)") { isShowingBookmarks = true }
-                barButton("list.bullet", "Меню") { isShowingMenu = true }
+                barButton(isNight ? "sun.max" : "moon", isNight ? String(localized: "День") : String(localized: "Ночь")) { toggleDayNight() }
+                barButton("magnifyingglass", String(localized: "Поиск")) { isShowingSearch = true }
+                barButton("bookmark", bookmarks.isEmpty ? String(localized: "Закладки") : String(localized: "Закладки \(bookmarks.count)")) { isShowingBookmarks = true }
+                barButton("list.bullet", String(localized: "Меню")) { isShowingMenu = true }
             }
         }
         .padding(.horizontal, 20)

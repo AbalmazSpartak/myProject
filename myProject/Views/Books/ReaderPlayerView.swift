@@ -10,9 +10,9 @@ enum SleepTimer: Hashable {
 
     var title: String {
         switch self {
-        case .off: return "Выключен"
-        case .minutes(let minutes): return "Через \(minutes) мин"
-        case .chapterEnd: return "В конце главы"
+        case .off: return String(localized: "Выключен")
+        case .minutes(let minutes): return String(localized: "Через \(minutes) мин")
+        case .chapterEnd: return String(localized: "В конце главы")
         }
     }
 }
@@ -244,9 +244,9 @@ struct ReaderPlayerView: View {
 
     private var controls: some View {
         HStack(spacing: 18) {
-            control("backward.end.fill", label: "Предыдущая глава") { onChapter(-1) }
+            control("backward.end.fill", label: String(localized: "Предыдущая глава")) { onChapter(-1) }
                 .disabled(chapterNumber <= 1)
-            control("backward.fill", label: "Предложение назад") { speech.previousSentence() }
+            control("backward.fill", label: String(localized: "Предложение назад")) { speech.previousSentence() }
             Button(action: onToggle) {
                 ZStack {
                     if isVoiceLoading {
@@ -273,8 +273,8 @@ struct ReaderPlayerView: View {
             .disabled(isVoiceLoading)
             .animation(.easeInOut(duration: 0.2), value: isVoiceLoading)
             .accessibilityLabel(isVoiceLoading ? "Голос загружается" : speech.isPlaying ? "Пауза" : "Читать вслух")
-            control("forward.fill", label: "Предложение вперёд") { speech.nextSentence() }
-            control("forward.end.fill", label: "Следующая глава") { onChapter(1) }
+            control("forward.fill", label: String(localized: "Предложение вперёд")) { speech.nextSentence() }
+            control("forward.end.fill", label: String(localized: "Следующая глава")) { onChapter(1) }
                 .disabled(chapterNumber >= chapterCount)
         }
         .buttonStyle(.plain)
@@ -317,7 +317,7 @@ struct ReaderPlayerView: View {
     private var tools: some View {
         HStack(spacing: 0) {
             LXMenu {
-                LXMenuPicker(title: "Таймер сна", selection: Binding(get: { sleep }, set: { onSleep($0) }), options: SleepTimer.options) { Text($0.title) }
+                LXMenuPicker(title: String(localized: "Таймер сна"), selection: Binding(get: { sleep }, set: { onSleep($0) }), options: SleepTimer.options) { Text($0.title) }
             } label: {
                 tool("moon.zzz", sleepTitle)
             }
@@ -328,12 +328,12 @@ struct ReaderPlayerView: View {
             }
             // Повтор предложения: текущее звучит по кругу, пока не выключат
             Button { speech.setRepeatsSentence(!speech.repeatsSentence) } label: {
-                tool("repeat.1", "Повтор", isOn: speech.repeatsSentence)
+                tool("repeat.1", String(localized: "Повтор"), isOn: speech.repeatsSentence)
             }
             .accessibilityLabel("Повтор предложения")
             .accessibilityValue(speech.repeatsSentence ? "включён" : "выключен")
             Button(action: onText) {
-                tool("text.book.closed", "Текст")
+                tool("text.book.closed", String(localized: "Текст"))
             }
         }
         .buttonStyle(.plain)
@@ -364,14 +364,14 @@ struct ReaderPlayerView: View {
 
     private var sleepTitle: String {
         switch sleep {
-        case .off: return "Таймер сна"
-        case .chapterEnd: return "До конца главы"
-        case .minutes: return sleepEndsAt.map { Self.remaining(until: $0) } ?? "Таймер сна"
+        case .off: return String(localized: "Таймер сна")
+        case .chapterEnd: return String(localized: "До конца главы")
+        case .minutes: return sleepEndsAt.map { Self.remaining(until: $0) } ?? String(localized: "Таймер сна")
         }
     }
 
     private static func remaining(until date: Date) -> String {
-        "Ещё \(max(Int((date.timeIntervalSinceNow / 60).rounded(.up)), 1)) мин"
+        String(localized: "Ещё \(max(Int((date.timeIntervalSinceNow / 60).rounded(.up)), 1)) мин")
     }
 
     private func speedTitle(_ value: Double) -> String {
