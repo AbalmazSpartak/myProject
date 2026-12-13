@@ -7601,6 +7601,16 @@
         }
       }
     },
+    "Слова в книгах переводятся на язык телефона, какой бы язык приложения ни был выбран." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Words in books are translated into your phone’s language, whatever app language you choose."
+          }
+        }
+      }
+    },
     "Слова для повторения появятся после занятий в приложении" : {
       "localizations" : {
         "en" : {
@@ -9417,6 +9427,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Book language"
+          }
+        }
+      }
+    },
+    "Язык приложения" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App language"
           }
         }
       }

@@ -21,6 +21,8 @@ struct MyApp: App {
     /// Шрифты приложения (Настройки → «Оформление» → «Шрифты»): смена перестраивает приложение
     @AppStorage(DevFontSet.classicKey) private var devFontsClassic = ""
     @AppStorage(DevFontSet.sketchKey) private var devFontsSketch = ""
+    /// Язык интерфейса (Stream): смена перестраивает приложение
+    @AppStorage(AppLanguage.storageKey) private var appLanguage = ""
 
     // Создаем ModelContainer один раз и храним его в свойстве
     private var container: ModelContainer?
@@ -32,6 +34,7 @@ struct MyApp: App {
     init() {
         // Выпуск — читалка: режим «Только читалка» до того, как кто-то прочтёт настройки (AppScope)
         AppScope.applyAtLaunch()
+        AppLanguage.applyAtLaunch()
         AppFonts.register()
         SketchChrome.apply(AppDesign.isSketch)
         do {
@@ -85,7 +88,8 @@ struct MyApp: App {
             if let container {
                 ContentView()
                     // Цвета читаются при отрисовке — после «Применить» в Настройках корень строится заново
-                    .id("\(paletteAccent)|\(paletteButton)|\(paletteBackground)|\(paletteBlack)|\(classicPalette)|\(sketchPalette)|\(appDesign)|\(devFontsClassic)|\(devFontsSketch)")
+                    .id("\(paletteAccent)|\(paletteButton)|\(paletteBackground)|\(paletteBlack)|\(classicPalette)|\(sketchPalette)|\(appDesign)|\(devFontsClassic)|\(devFontsSketch)|\(appLanguage)")
+                    .environment(\.locale, AppLanguage.locale ?? .autoupdatingCurrent)
                     .modelContext(container.mainContext)
                     .appThemedColorScheme()
                     // Текст растёт по «Размеру текста» iPhone, но не до самых огромных размеров, где ломаются шапки и карточки
