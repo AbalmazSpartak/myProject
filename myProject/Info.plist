@@ -14,7 +14,7 @@
 			<string>com.personalteam.lexistream</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>lexistream</string>
+				<string>streamreader</string>
 			</array>
 		</dict>
 	</array>

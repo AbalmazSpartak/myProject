@@ -6,10 +6,10 @@ import Foundation
 /// общая папка в *.entitlements и адрес ссылок в Info.plist. Сверку делает scripts/check_reader_plist.py
 nonisolated enum AppBrand {
     /// Имя в текстах приложения и виджетов
-    static let name = "LexiStream"
-    /// Адрес ссылок (виджеты, Siri, Spotlight): lexistream://read/<id книги>. У двух приложений на одном iPhone
+    static let name = "Stream"
+    /// Адрес ссылок (виджеты, Siri, Spotlight): streamreader://read/<id книги>. У двух приложений на одном iPhone
     /// адреса должны быть разными — иначе ссылку может открыть не то приложение
-    static let urlScheme = "lexistream"
+    static let urlScheme = "streamreader"
     /// Общая папка приложения и виджетов
-    static let appGroupID = "group.com.personalteam.lexistream"
+    static let appGroupID = "group.com.personalteam.stream"
 }
