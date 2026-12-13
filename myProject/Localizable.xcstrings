@@ -5871,6 +5871,16 @@
         }
       }
     },
+    "Перезапустите приложение" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restart the app"
+          }
+        }
+      }
+    },
     "Перейти в Обучение" : {
       "localizations" : {
         "en" : {
@@ -9937,6 +9947,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "App language"
+          }
+        }
+      }
+    },
+    "Язык сменится после перезапуска: закройте приложение (смахните его вверх в списке открытых приложений) и откройте снова." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The language will change after a restart: close the app (swipe it up in the app switcher) and open it again."
+          }
+        }
+      }
+    },
+    "Язык сменится, когда вы закроете приложение (смахните его вверх в списке открытых приложений) и откроете снова." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The language will change when you close the app (swipe it up in the app switcher) and open it again."
           }
         }
       }

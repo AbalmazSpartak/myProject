@@ -26,6 +26,8 @@ struct SettingsView: View {
     @AppStorage(AppMode.readerOnlyKey) private var readerOnly = false
     @AppStorage(AppMode.learningOnlyKey) private var learningOnly = false
     @AppStorage(BookPersonalFit.levelKey) private var readerLevel = ""
+    @AppStorage(AppLanguage.storageKey) private var appLanguage = ""
+    @State private var askRestart = false
     /// После перестройки из «Оформления» — сразу открыть его снова
     @State private var showAppearance = false
     @State private var showDeveloper = false
@@ -142,12 +144,13 @@ struct SettingsView: View {
         }
     }
 
-    /// Язык интерфейса: сразу, без перезапуска; после перестройки приложения Настройки открываются снова
+    /// Язык интерфейса: действует со следующего запуска (как выбор языка приложения в Настройках iPhone)
     private var languageSection: some View {
         Section {
-            Picker("Язык приложения", selection: Binding(get: { AppLanguage.stored }, set: { code in
-                SettingsReturn.isPending = true
+            Picker("Язык приложения", selection: Binding(get: { appLanguage }, set: { code in
                 AppLanguage.set(code)
+                appLanguage = code
+                askRestart = AppLanguage.needsRestart
             })) {
                 Text("Как в системе").tag("")
                 ForEach(AppLanguage.choices, id: \.code) { choice in
@@ -157,8 +160,14 @@ struct SettingsView: View {
         } header: {
             Self.header(String(localized: "Язык"))
         } footer: {
-            Text("Слова в книгах переводятся на язык телефона, какой бы язык приложения ни был выбран.")
-                .textSelection(.enabled)
+            VStack(alignment: .leading, spacing: 6) {
+                if AppLanguage.needsRestart {
+                    Text("Язык сменится после перезапуска: закройте приложение (смахните его вверх в списке открытых приложений) и откройте снова.")
+                        .foregroundStyle(Color.brandTint)
+                }
+                Text("Слова в книгах переводятся на язык телефона, какой бы язык приложения ни был выбран.")
+            }
+            .textSelection(.enabled)
         }
     }
 
@@ -266,6 +275,11 @@ struct SettingsView: View {
             .tint(Color.brandTint)
             .listRowSeparatorTint(AppDesign.isSketch ? NewStyle.outline.opacity(0.25) : Color.brandBorder)
             .navigationTitle("Настройки")
+            .lxAlert(String(localized: "Перезапустите приложение"), isPresented: $askRestart) {
+                Button("Понятно") {}
+            } message: {
+                Text("Язык сменится, когда вы закроете приложение (смахните его вверх в списке открытых приложений) и откроете снова.")
+            }
             .navigationBarTitleDisplayMode(.inline)
             .navigationDestination(isPresented: $showAppearance) { AppearanceSettingsView() }
             #if DEBUG
