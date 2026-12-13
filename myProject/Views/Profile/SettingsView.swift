@@ -189,7 +189,7 @@ struct SettingsView: View {
                         speechLink
                     }
 
-                    levelSection
+                    if AppScope.hasLevelInSettings { levelSection }
 
                     // Обучение — на отдельном экране, как «Озвучка»; только в «Изучении»
                     if mode == .learning { learningLink }

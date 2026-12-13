@@ -91,16 +91,20 @@ struct ProfileAccountTab: View {
                 }
                 .card()
             }
-            header(AppScope.hasVoice ? "Читалка и озвучка" : "Читалка")
-            VStack(spacing: 0) {
-                if AppScope.hasVoice {
-                    NavigationLink { SpeechSettingsView(mode: .reading) } label: { row("speaker.wave.2", "Озвучка и голос") }
-                    divider
+            // В Stream блока «Читалка» в профиле нет (решение пользователя 2026-12-13): шрифт, размер и страница
+            // настраиваются в самой читалке, а озвучки в Stream нет
+            if !AppScope.isReaderApp {
+                header(AppScope.hasVoice ? "Читалка и озвучка" : "Читалка")
+                VStack(spacing: 0) {
+                    if AppScope.hasVoice {
+                        NavigationLink { SpeechSettingsView(mode: .reading) } label: { row("speaker.wave.2", "Озвучка и голос") }
+                        divider
+                    }
+                    Button { showBookAppearance = true } label: { row("textformat.size", "Шрифт, размер и страница") }
                 }
-                Button { showBookAppearance = true } label: { row("textformat.size", "Шрифт, размер и страница") }
+                .buttonStyle(.plain)
+                .card()
             }
-            .buttonStyle(.plain)
-            .card()
         }
     }
 

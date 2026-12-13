@@ -17,7 +17,8 @@ struct BookPersonalSection: View {
                 if let fit = difficulty.personalFit(level: level, dictionary: dictionary) {
                     result(fit)
                 } else {
-                    Text("Выберите свой уровень — посчитаем, сколько слов этой книги вам знакомо и сколько новых на страницу. Не уверены — выберите примерно: уровень можно поменять в любой момент, он есть и в Настройках.")
+                    Text("Выберите свой уровень — посчитаем, сколько слов этой книги вам знакомо и сколько новых на страницу. Не уверены — выберите примерно: уровень можно поменять в любой момент"
+                         + (AppScope.hasLevelInSettings ? ", он есть и в Настройках." : "."))
                         .scaledFont(size: 15)
                         .foregroundStyle(Color.brandDark)
                         .fixedSize(horizontal: false, vertical: true)
