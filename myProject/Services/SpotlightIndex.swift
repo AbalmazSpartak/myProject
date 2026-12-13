@@ -27,7 +27,8 @@ enum SpotlightIndex {
     static func refresh(in context: ModelContext) {
         let books = (try? context.fetch(FetchDescriptor<Book>())) ?? []
         let bookEntries = books.map(entry)
-        let entries = bookEntries + words(in: context)
+        // В Stream словаря нет — в поиске iPhone только книги (AppScope)
+        let entries = bookEntries + (AppScope.hasWordLists ? words(in: context) : [])
         // Подпись — всё, что видно в поиске, кроме обложек (их читать с диска долго, меняют их редко)
         let stamp = String(stableHash(entries.map { "\($0.id)|\($0.title)|\($0.detail)" }.joined(separator: "\n")))
         let defaults = UserDefaults.standard

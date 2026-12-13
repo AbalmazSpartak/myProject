@@ -162,7 +162,8 @@ struct ContentView: View {
             guard !readerOnly else { return }
             present { routedReview = true }
         case "word":
-            guard let key = AppRoute.wordKey(url) else { return }
+            // Stream: карточек слов нет (AppScope)
+            guard AppScope.hasWordLists, let key = AppRoute.wordKey(url) else { return }
             let english = key.english, partOfSpeech = key.partOfSpeech
             var descriptor = FetchDescriptor<Word>(predicate: #Predicate { $0.english == english && $0.partOfSpeech == partOfSpeech })
             descriptor.fetchLimit = 1

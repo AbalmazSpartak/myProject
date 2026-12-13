@@ -89,7 +89,8 @@ struct WordLookupView: View {
                     cloudButton
                 }
                 sentenceBlock
-                addButton
+                // В Stream словаря нет — и кнопки «В словарь» (AppScope)
+                if AppScope.hasWordLists { addButton }
             }
             .padding(22)
         }
