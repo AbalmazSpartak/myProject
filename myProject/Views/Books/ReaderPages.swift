@@ -41,6 +41,8 @@ struct ReaderPagedText: View, Equatable {
     let onTap: (URL) -> Void
     /// Слово выделено — читалка прячет шапку и нижнюю панель, иначе панель действий оказывается под ними
     var onSelectionStart: () -> Void = {}
+    /// Есть ли сейчас выделение (панель выделения на экране) — кот в домике в это время прячется
+    var onSelectionChange: (Bool) -> Void = { _ in }
     /// «Заметка» из панели выделения: выделенный текст и абзац главы
     var onNote: (String, Int, NSRange) -> Void = { _, _, _ in }
     /// Места заметок в абзацах главы: абзац → символы; на странице подсвечиваются
@@ -186,6 +188,7 @@ struct ReaderPagedText: View, Equatable {
             reportPageParagraphs()
             if isSettingPage { isSettingPage = false } else { onPageTurn() }
         }
+        .onChange(of: selection == nil) { _, none in onSelectionChange(!none) }
         // Чтение вслух листает само: читаемое слово ушло на следующую страницу — перелистываем
         .onChange(of: speech.paragraph) { _, _ in followSpeech() }
         .onChange(of: speech.word) { _, _ in followSpeech() }

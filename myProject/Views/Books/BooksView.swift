@@ -34,6 +34,7 @@ struct BooksView: View {
     /// «Мои книги» прокручены — шапка становится ниже (вариант B5)
     @State private var isMineScrolled = false
     @AppStorage("books_tab") private var tab: LibraryTab = .mine
+    @AppStorage(CatHouseView.enabledKey) private var showsCat = true
     @AppStorage("books_sort") private var sort: BookSort = .opened
 
     /// Разделы плашки: при нижней панели «Чтения» у «Подписок» своя вкладка — здесь их не повторяем
@@ -100,6 +101,13 @@ struct BooksView: View {
         }
         .background(Color.brandBackground.ignoresSafeArea())
         .safeAreaInset(edge: .bottom) { if AppScope.hasVoice { AudiobookRecordingBar() } }
+        // Кот в домике — в «Моих книгах», справа внизу над нижней панелью
+        .overlay(alignment: .bottomTrailing) {
+            if AppScope.hasCat, showsCat, (fixedTab ?? tab) == .mine {
+                CatHouseView(width: 104)
+                    .padding(.trailing, 6)
+            }
+        }
         .overlay {
             if isParsing { BookImportProgressView(progress: importProgress) }
         }
@@ -181,6 +189,8 @@ struct BooksView: View {
             showsSearch: !isHome,
             isScrolled: $isMineScrolled
         )
+        // Под концом списка — место для домика кота, он не закрывает последние книги и сортировку
+        .contentMargins(.bottom, AppScope.hasCat && showsCat ? 96 : 0, for: .scrollContent)
     }
 
     /// Поле поиска книг; порядок выбирается в чипе у «Все книги»

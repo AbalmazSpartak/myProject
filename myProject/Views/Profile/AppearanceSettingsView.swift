@@ -14,6 +14,7 @@ struct AppearanceSettingsView: View {
     @AppStorage(StylePalette.sketchKey) private var sketchPalette = ""
     @AppStorage(AppDesign.storageKey) private var design = AppDesign.classic.rawValue
     @AppStorage(OverviewLayout.storageKey) private var overviewLayout = OverviewLayout.standard
+    @AppStorage(CatHouseView.enabledKey) private var showsCat = true
     @State private var pickedAccent: AppPalette.Accent?
     @State private var pickedButton: AppPalette.Accent?
     @State private var pickedBackground: AppPalette.Background?
@@ -310,10 +311,13 @@ struct AppearanceSettingsView: View {
                     Image(systemName: "chevron.right").scaledFont(size: 13, weight: .semibold).foregroundStyle(Color.brandMuted)
                 }
             }
+            if AppScope.hasCat {
+                Toggle("Кот в домике", isOn: $showsCat)
+            }
         } header: {
             SettingsView.header("Книги")
         } footer: {
-            Text("Тема книги, шрифт, размер, интервал, переносы, страницы или лента — то же, что кнопка «Оформление» в читалке. Общее для всех книг.")
+            Text("Тема книги, шрифт, размер, интервал, переносы, страницы или лента — то же, что кнопка «Оформление» в читалке. Общее для всех книг. Кот живёт в домике справа внизу в Библиотеке и читалке: дважды коснитесь домика — выйдет.")
                 .textSelection(.enabled)
         }
     }
