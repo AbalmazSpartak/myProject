@@ -31,6 +31,10 @@ def load():
 
 
 def save(cat):
+    # Русский тоже вписан явно (значение = ключ): иначе русской таблицы в сборке нет (developmentRegion — en),
+    # и iOS на русском телефоне берёт запасную английскую
+    for key, entry in cat["strings"].items():
+        entry.setdefault("localizations", {})["ru"] = {"stringUnit": {"state": "translated", "value": key}}
     text = json.dumps(cat, ensure_ascii=False, indent=2, sort_keys=True, separators=(",", " : "))
     open(CATALOG, "w", encoding="utf-8").write(text + "\n")
 
@@ -67,7 +71,7 @@ def import_tsv(path):
         if not line.strip() or "\t" not in line:
             continue
         ru, en = (part.replace("\\n", "\n") for part in line.split("\t", 1))
-        cat["strings"][ru] = {"localizations": {"en": {"stringUnit": {"state": "translated", "value": en}}}}
+        cat["strings"].setdefault(ru, {}).setdefault("localizations", {})["en"] = {"stringUnit": {"state": "translated", "value": en}}
         done += 1
     save(cat)
     print(f"Переводов вписано: {done}")
@@ -79,6 +83,8 @@ def problems(cat):
         en = english(entry)
         if not en:
             out.append((key, "нет перевода"))
+        elif entry.get("localizations", {}).get("ru", {}).get("stringUnit", {}).get("value") != key:
+            out.append((key, "нет русской строки — запустите sync или import, они её допишут"))
         elif sorted(SPEC.findall(key)) != sorted(SPEC.findall(en)):
             out.append((key, f"подстановки не совпадают: {en}"))
     return out
