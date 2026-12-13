@@ -41,11 +41,11 @@ nonisolated enum NoteColor: String, CaseIterable, Identifiable, Sendable {
 
     var name: String {
         switch self {
-        case .yellow: "Жёлтый"
-        case .green: "Зелёный"
-        case .blue: "Голубой"
-        case .pink: "Розовый"
-        case .purple: "Сиреневый"
+        case .yellow: String(localized: "Жёлтый")
+        case .green: String(localized: "Зелёный")
+        case .blue: String(localized: "Голубой")
+        case .pink: String(localized: "Розовый")
+        case .purple: String(localized: "Сиреневый")
         }
     }
 

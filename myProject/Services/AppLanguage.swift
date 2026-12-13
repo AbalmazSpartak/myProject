@@ -35,6 +35,9 @@ nonisolated enum AppLanguage {
         }
     }
 
+    /// Для форматирования в коде (названия языков, числа): язык интерфейса, иначе системный
+    static var displayLocale: Locale { locale ?? .current }
+
     private static func bundle(for code: String) -> Bundle? {
         guard !code.isEmpty, let path = Bundle.main.path(forResource: code, ofType: "lproj") else { return nil }
         return Bundle(path: path)

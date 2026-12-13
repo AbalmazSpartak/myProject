@@ -751,6 +751,6 @@ struct BookDetailView: View {
     }
 
     private static func languageName(_ code: String) -> String {
-        Locale(identifier: "ru_RU").localizedString(forLanguageCode: code)?.capitalized ?? code
+        AppLanguage.displayLocale.localizedString(forLanguageCode: code)?.capitalized ?? code
     }
 }

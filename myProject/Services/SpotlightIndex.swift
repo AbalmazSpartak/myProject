@@ -57,7 +57,7 @@ enum SpotlightIndex {
 
     private static func entry(_ book: Book) -> Entry {
         Entry(id: AppRoute.read(book.id).absoluteString, domain: "books", title: book.title,
-              detail: book.author.isEmpty ? "Книга" : "Книга · \(book.author)",
+              detail: book.author.isEmpty ? String(localized: "Книга") : String(localized: "Книга · \(book.author)"),
               keywords: [book.title, book.author].filter { !$0.isEmpty }, cover: nil)
     }
 
@@ -69,7 +69,7 @@ enum SpotlightIndex {
         for word in lists.flatMap(\.words) + custom {
             let id = AppRoute.word(english: word.english, partOfSpeech: word.partOfSpeech).absoluteString
             guard seen.insert(id).inserted else { continue }
-            let source = word.bookExampleSource.isEmpty ? "" : " · из книги «\(word.bookExampleSource)»"
+            let source = word.bookExampleSource.isEmpty ? "" : String(localized: " · из книги «\(word.bookExampleSource)»")
             result.append(Entry(id: id, domain: "words", title: word.english, detail: word.russian + source,
                                 keywords: [word.english, word.russian], cover: nil))
         }

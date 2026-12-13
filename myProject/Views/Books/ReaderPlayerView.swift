@@ -182,7 +182,8 @@ struct ReaderPlayerView: View {
     /// «Глава 1 из 5» из подписи главы; у вступления и содержания — пусто
     private var position: String {
         let place = chapterLabel.components(separatedBy: " · ").first ?? ""
-        return place.hasPrefix("Глава ") && place.contains(" из ") ? place : ""
+        // «Глава 1 из 5» / «Chapter 1 of 5» — слово, номер, слово, число
+        return place.range(of: #"^\S+ \d+ \S+ \d+$"#, options: .regularExpression) != nil ? place : ""
     }
 
     /// Своё название главы без «Глава 3»/«STAVE ONE.»; nil — у главы только номер
@@ -322,7 +323,7 @@ struct ReaderPlayerView: View {
                 tool("moon.zzz", sleepTitle)
             }
             LXMenu {
-                LXMenuPicker(title: "Скорость", selection: $speed, options: ReaderSpeech.speeds) { Text(speedTitle($0)) }
+                LXMenuPicker(title: String(localized: "Скорость"), selection: $speed, options: ReaderSpeech.speeds) { Text(speedTitle($0)) }
             } label: {
                 tool("speedometer", speedTitle(speed))
             }
@@ -375,7 +376,7 @@ struct ReaderPlayerView: View {
     }
 
     private func speedTitle(_ value: Double) -> String {
-        value == 1 ? "1×" : "\(value.formatted(.number.locale(Locale(identifier: "ru_RU"))))×"
+        value == 1 ? "1×" : "\(value.formatted(.number.locale(AppLanguage.displayLocale)))×"
     }
 
     private var chaptersButton: some View {

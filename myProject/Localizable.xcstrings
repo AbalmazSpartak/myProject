@@ -11,6 +11,16 @@
         }
       }
     },
+    " · из книги «%@»" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " · from the book “%@”"
+          }
+        }
+      }
+    },
     " · осталось %@" : {
       "localizations" : {
         "en" : {
@@ -341,6 +351,16 @@
         }
       }
     },
+    "PDF защищён паролем. Снимите защиту и добавьте его снова." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The PDF is password-protected. Remove the protection and add it again."
+          }
+        }
+      }
+    },
     "PT Serif и PT Sans" : {
       "localizations" : {
         "en" : {
@@ -357,6 +377,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pangolin, Kurale and PT Sans"
+          }
+        }
+      }
+    },
+    "Project Gutenberg сейчас недоступен — у них техработы. Интернет в порядке. %@ можно будет позже." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Project Gutenberg is down for maintenance right now. Your internet is fine. %@ will be possible later."
           }
         }
       }
@@ -397,6 +427,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "serendipity — a happy accident. Flashcards, review and words from books."
+          }
+        }
+      }
+    },
+    "«%@» ждёт вас на той же странице" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” is waiting for you on the same page"
           }
         }
       }
@@ -1181,6 +1221,16 @@
         }
       }
     },
+    "В этом PDF нет текста, и распознать его по картинкам страниц не получилось. Попробуйте файл получше качеством или PDF с выделяемым текстом." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This PDF has no text, and it couldn’t be recognized from the page images. Try a better-quality file or a PDF with selectable text."
+          }
+        }
+      }
+    },
     "В этом предложении" : {
       "localizations" : {
         "en" : {
@@ -1467,6 +1517,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Time"
+          }
+        }
+      }
+    },
+    "Время узнать что-нибудь новое" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Time to learn something new"
           }
         }
       }
@@ -1781,6 +1841,16 @@
         }
       }
     },
+    "Вызов" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A challenge"
+          }
+        }
+      }
+    },
     "Выйти" : {
       "localizations" : {
         "en" : {
@@ -1961,6 +2031,26 @@
         }
       }
     },
+    "Глава %lld · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chapter %lld · %@"
+          }
+        }
+      }
+    },
+    "Глава %lld из %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chapter %lld of %lld"
+          }
+        }
+      }
+    },
     "Главы" : {
       "localizations" : {
         "en" : {
@@ -2107,6 +2197,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Voices by character (test): marked %@ (numbered from zero). "
+          }
+        }
+      }
+    },
+    "Голубой" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Light blue"
           }
         }
       }
@@ -2521,6 +2621,16 @@
         }
       }
     },
+    "Ещё пара страниц «%@»?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A couple more pages of “%@”?"
+          }
+        }
+      }
+    },
     "ЖИВОЙ ГОЛОС" : {
       "localizations" : {
         "en" : {
@@ -2557,6 +2667,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Human narration · %@"
+          }
+        }
+      }
+    },
+    "Живой голос уже можно слушать. Текст загрузится сам, когда сайт заработает, — или нажмите «Загрузить текст» на странице книги." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can already listen to the human narration. The text will load by itself when the site is back — or tap “Upload text” on the book page."
           }
         }
       }
@@ -2607,6 +2727,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Animals"
+          }
+        }
+      }
+    },
+    "Жёлтый" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yellow"
           }
         }
       }
@@ -2941,6 +3071,16 @@
         }
       }
     },
+    "Запись остановилась на главе %lld. Записанное сохранено — нажмите «Продолжить запись», она пойдёт с того же места." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recording stopped at chapter %lld. What was recorded is saved — tap “Continue recording” and it will pick up from the same place."
+          }
+        }
+      }
+    },
     "Звучат живее системных, работают без интернета. Акцент выбирается в «Озвучке»." : {
       "localizations" : {
         "en" : {
@@ -2987,6 +3127,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The next paragraph of the translation is here"
+          }
+        }
+      }
+    },
+    "Зелёный" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Green"
           }
         }
       }
@@ -3531,6 +3681,16 @@
         }
       }
     },
+    "Книга · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Book · %@"
+          }
+        }
+      }
+    },
     "Книга останется, исчезнет только перевод. Его можно добавить снова." : {
       "localizations" : {
         "en" : {
@@ -3567,6 +3727,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The book plays from the recording with no waiting; sentence highlighting and speed work as usual. If you change the voice in “Narration”, the recording has to be made again."
+          }
+        }
+      }
+    },
+    "Книга — лучший отдых" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A book is the best rest"
           }
         }
       }
@@ -3671,6 +3841,16 @@
         }
       }
     },
+    "Копия сделана в более новой версии приложения — обновите приложение." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The backup was made in a newer version of the app — update the app."
+          }
+        }
+      }
+    },
     "Копия сохранена." : {
       "localizations" : {
         "en" : {
@@ -3757,6 +3937,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Larger"
+          }
+        }
+      }
+    },
+    "Легко" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Easy"
           }
         }
       }
@@ -3857,6 +4047,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fonts change on almost every screen. iOS system buttons, “Classic” segmented controls and the text inside books don’t change — the reader has its own font choice (“Font, size and page”). Fonts for the other style take effect when you turn that style on."
+          }
+        }
+      }
+    },
+    "Минутка английского — самое время" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A minute of English — just the right time"
+          }
+        }
+      }
+    },
+    "Минутка для чтения? ☕️" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A minute for reading? ☕️"
+          }
+        }
+      }
+    },
+    "Много новых слов — хорошая тренировка. Каждое выученное слово делает книгу легче." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lots of new words — good practice. Every word you learn makes the book easier."
           }
         }
       }
@@ -4271,6 +4491,16 @@
         }
       }
     },
+    "Не получилось открыть книгу. Подходят .epub без защиты (например, не из Apple Books), .fb2, .txt и .pdf с текстом." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t open the book. Unprotected .epub (for example, not from Apple Books), .fb2, .txt and .pdf with text work."
+          }
+        }
+      }
+    },
     "Не получилось открыть файл. Подходят .epub без защиты, .fb2 и .txt." : {
       "localizations" : {
         "en" : {
@@ -4361,12 +4591,42 @@
         }
       }
     },
+    "Не удалось создать папку для озвучки." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t create a folder for the narration."
+          }
+        }
+      }
+    },
     "Не удалось сохранить" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Couldn’t save"
+          }
+        }
+      }
+    },
+    "Не удалось сохранить страховочную копию текущих данных (%@). Восстановление остановлено" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t save a safety copy of your current data (%@). Restore stopped"
+          }
+        }
+      }
+    },
+    "Небольшая разминка для памяти?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A little warm-up for your memory?"
           }
         }
       }
@@ -4431,6 +4691,16 @@
         }
       }
     },
+    "Немного чтения для настроения 🙂" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A little reading to lift your mood 🙂"
+          }
+        }
+      }
+    },
     "Нет в словаре" : {
       "localizations" : {
         "en" : {
@@ -4447,6 +4717,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No connection to LibriVox. Check your internet connection and try again."
+          }
+        }
+      }
+    },
+    "Нет связи с Project Gutenberg. Проверьте интернет и попробуйте ещё раз." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No connection to Project Gutenberg. Check your internet connection and try again."
           }
         }
       }
@@ -4501,6 +4781,16 @@
         }
       }
     },
+    "Новое слово в копилку? 📚" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A new word for the collection? 📚"
+          }
+        }
+      }
+    },
     "Новые" : {
       "localizations" : {
         "en" : {
@@ -4541,6 +4831,16 @@
         }
       }
     },
+    "Новые слова встречаются, но не мешают: их можно нажать и сразу увидеть перевод." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New words appear but don’t get in the way: you can tap them and see the translation right away."
+          }
+        }
+      }
+    },
     "Новые слова этого словаря идут в «На повторение» первыми — от самых частых в книге." : {
       "localizations" : {
         "en" : {
@@ -4567,6 +4867,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The new narrator will replace the previous one. It plays online; you can download it on the book page."
+          }
+        }
+      }
+    },
+    "Новых слов заметно больше — удобно читать с переводом по нажатию." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noticeably more new words — it’s comfortable to read with translation on tap."
           }
         }
       }
@@ -4827,6 +5137,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Narration · %@"
+          }
+        }
+      }
+    },
+    "Озвучка и голос" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Narration and voice"
           }
         }
       }
@@ -5281,6 +5601,26 @@
         }
       }
     },
+    "Пара слов на английском? ☕️" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A couple of English words? ☕️"
+          }
+        }
+      }
+    },
+    "Пара страниц — и день стал уютнее" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A couple of pages — and the day feels cozier"
+          }
+        }
+      }
+    },
     "Пароль" : {
       "localizations" : {
         "en" : {
@@ -5657,6 +5997,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "By reading progress"
+          }
+        }
+      }
+    },
+    "По силам" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manageable"
           }
         }
       }
@@ -6131,6 +6481,26 @@
         }
       }
     },
+    "Почитаем? 📖" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shall we read? 📖"
+          }
+        }
+      }
+    },
+    "Почти все слова знакомы — можно просто читать." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Almost every word is familiar — you can just read."
+          }
+        }
+      }
+    },
     "Правила чтения" : {
       "localizations" : {
         "en" : {
@@ -6321,6 +6691,16 @@
         }
       }
     },
+    "Продолжим «%@»? 📖" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shall we continue “%@”? 📖"
+          }
+        }
+      }
+    },
     "Продолжить" : {
       "localizations" : {
         "en" : {
@@ -6427,6 +6807,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pronounce word"
+          }
+        }
+      }
+    },
+    "Произношение и озвучка" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pronunciation and narration"
           }
         }
       }
@@ -6557,6 +6947,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Empty — the block isn’t shown"
+          }
+        }
+      }
+    },
+    "Пять минут для новых слов — и день прожит не зря" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Five minutes for new words — and the day wasn’t wasted"
           }
         }
       }
@@ -6821,6 +7221,16 @@
         }
       }
     },
+    "Розовый" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pink"
+          }
+        }
+      }
+    },
     "Рукописная заметка" : {
       "localizations" : {
         "en" : {
@@ -6851,12 +7261,32 @@
         }
       }
     },
+    "С небольшим усилием" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "With a little effort"
+          }
+        }
+      }
+    },
     "С сервера сотрутся почта и пароль, на всех устройствах будет выполнен выход. Отменить это нельзя. Слова, книги и прогресс на этом устройстве останутся." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Your email and password will be erased from the server, and you’ll be signed out on all devices. This can’t be undone. Words, books and progress on this device will stay."
+          }
+        }
+      }
+    },
+    "Самое время для хорошей книги" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Just the time for a good book"
           }
         }
       }
@@ -7087,6 +7517,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sync"
+          }
+        }
+      }
+    },
+    "Сиреневый" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lilac"
           }
         }
       }
@@ -7721,6 +8161,16 @@
         }
       }
     },
+    "Слова скучают по вам 🙂" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your words miss you 🙂"
+          }
+        }
+      }
+    },
     "Слова, которые вы добавили в словарь, в тексте окрашены: «учу» — пока не выучено, «выучено» — когда слово повторяется уверенно. Незнакомые слова не красятся." : {
       "localizations" : {
         "en" : {
@@ -8311,6 +8761,16 @@
         }
       }
     },
+    "Таблица CSV" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CSV table"
+          }
+        }
+      }
+    },
     "Таблицы Шульте" : {
       "localizations" : {
         "en" : {
@@ -8401,6 +8861,16 @@
         }
       }
     },
+    "Текст этой книги ещё не скачан: Project Gutenberg не отвечал." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The text of this book hasn’t downloaded yet: Project Gutenberg didn’t respond."
+          }
+        }
+      }
+    },
     "Тема" : {
       "localizations" : {
         "en" : {
@@ -8457,6 +8927,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Word Tetris"
+          }
+        }
+      }
+    },
+    "Тихий час с книгой?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A quiet hour with a book?"
           }
         }
       }
@@ -9081,6 +9561,16 @@
         }
       }
     },
+    "Часть %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Part %lld"
+          }
+        }
+      }
+    },
     "Через %lld мин" : {
       "localizations" : {
         "en" : {
@@ -9391,6 +9881,16 @@
         }
       }
     },
+    "Это не резервная копия %@ или файл повреждён." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This isn’t a %@ backup, or the file is damaged."
+          }
+        }
+      }
+    },
     "Это скан, поэтому дольше обычного" : {
       "localizations" : {
         "en" : {
@@ -9541,6 +10041,16 @@
         }
       }
     },
+    "выше среднего" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "upper-intermediate"
+          }
+        }
+      }
+    },
     "глава %lld" : {
       "localizations" : {
         "en" : {
@@ -9567,6 +10077,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "day"
+          }
+        }
+      }
+    },
+    "длинные предложения: в среднем %lld слов" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "long sentences: %lld words on average"
           }
         }
       }
@@ -9611,6 +10131,16 @@
         }
       }
     },
+    "запись не удалась" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "writing failed"
+          }
+        }
+      }
+    },
     "или" : {
       "localizations" : {
         "en" : {
@@ -9627,6 +10157,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "spaced repetitions"
+          }
+        }
+      }
+    },
+    "книг: %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "books: %lld"
+          }
+        }
+      }
+    },
+    "книга на границе двух уровней" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "the book is on the border of two levels"
           }
         }
       }
@@ -9651,6 +10201,26 @@
         }
       }
     },
+    "много связок сложных предложений (which, although, whom…)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "many complex-sentence connectors (which, although, whom…)"
+          }
+        }
+      }
+    },
+    "много слов не из нашей базы: старинные, диалект, редкие" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "many words not in our base: old-fashioned, dialect, rare"
+          }
+        }
+      }
+    },
     "многоголосая" : {
       "localizations" : {
         "en" : {
@@ -9671,12 +10241,42 @@
         }
       }
     },
+    "на iPhone мало места" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "not enough space on iPhone"
+          }
+        }
+      }
+    },
     "начата" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "started"
+          }
+        }
+      }
+    },
+    "начинающий" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "beginner"
+          }
+        }
+      }
+    },
+    "не удалось подготовить" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "couldn’t prepare"
           }
         }
       }
@@ -9741,12 +10341,32 @@
         }
       }
     },
+    "продвинутый" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "advanced"
+          }
+        }
+      }
+    },
     "развёрнут" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "expanded"
+          }
+        }
+      }
+    },
+    "своих слов: %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "own words: %lld"
           }
         }
       }
@@ -9791,12 +10411,82 @@
         }
       }
     },
+    "слов с прогрессом: %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "words with progress: %lld"
+          }
+        }
+      }
+    },
+    "словарей: %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "dictionaries: %lld"
+          }
+        }
+      }
+    },
+    "сложные времена (had been, would have…)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "complex tenses (had been, would have…)"
+          }
+        }
+      }
+    },
+    "средний" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "intermediate"
+          }
+        }
+      }
+    },
+    "старинный язык (thou, hath, 'tis…)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "old-fashioned language (thou, hath, 'tis…)"
+          }
+        }
+      }
+    },
     "стр. %lld из %lld" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "p. %lld of %lld"
+          }
+        }
+      }
+    },
+    "текст короткий" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "the text is short"
+          }
+        }
+      }
+    },
+    "тем: %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "topics: %lld"
           }
         }
       }
@@ -9811,12 +10501,42 @@
         }
       }
     },
+    "файл записался не целиком" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "the file was only partly written"
+          }
+        }
+      }
+    },
     "читает %@" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "read by %@"
+          }
+        }
+      }
+    },
+    "читают %lld чтецов" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "read by %lld narrators"
+          }
+        }
+      }
+    },
+    "элементарный" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "elementary"
           }
         }
       }
@@ -9831,12 +10551,32 @@
         }
       }
     },
+    "≈ %lld мин" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "≈ %lld min"
+          }
+        }
+      }
+    },
     "≈ %lld новых слов на страницу" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "≈ %lld new words per page"
+          }
+        }
+      }
+    },
+    "≈ %lld ч %lld мин" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "≈ %lld h %lld min"
           }
         }
       }

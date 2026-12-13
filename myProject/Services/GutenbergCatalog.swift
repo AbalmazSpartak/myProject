@@ -122,17 +122,17 @@ extension GutenbergCatalog {
     /// Понятная причина для пользователя: техработы у Gutenberg — не «проверьте интернет»
     static func failureText(_ error: Error, action: String) -> String {
         if error is ServerDown {
-            return "Project Gutenberg сейчас недоступен — у них техработы. Интернет в порядке. \(action) можно будет позже."
+            return String(localized: "Project Gutenberg сейчас недоступен — у них техработы. Интернет в порядке. \(action) можно будет позже.")
         }
-        return "Нет связи с Project Gutenberg. Проверьте интернет и попробуйте ещё раз."
+        return String(localized: "Нет связи с Project Gutenberg. Проверьте интернет и попробуйте ещё раз.")
     }
 
     /// Текст-заглушка для книги, добавленной ради живой озвучки, пока Gutenberg не отвечал
     static func placeholder(title: String, author: String) -> ParsedBook {
         ParsedBook(title: title, author: author, cover: nil, chapters: [
             BookChapter(title: title, paragraphs: [
-                "Текст этой книги ещё не скачан: Project Gutenberg не отвечал.",
-                "Живой голос уже можно слушать. Текст загрузится сам, когда сайт заработает, — или нажмите «Загрузить текст» на странице книги.",
+                String(localized: "Текст этой книги ещё не скачан: Project Gutenberg не отвечал."),
+                String(localized: "Живой голос уже можно слушать. Текст загрузится сам, когда сайт заработает, — или нажмите «Загрузить текст» на странице книги."),
             ])
         ])
     }

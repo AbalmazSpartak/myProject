@@ -372,7 +372,7 @@ struct LiveAudioPlayerView: View {
     }
 
     private static func speedTitle(_ value: Float) -> String {
-        value == 1 ? "1×" : "\(Double(value).formatted(.number.locale(Locale(identifier: "ru_RU"))))×"
+        value == 1 ? "1×" : "\(Double(value).formatted(.number.locale(AppLanguage.displayLocale)))×"
     }
 
     // MARK: - Главы
