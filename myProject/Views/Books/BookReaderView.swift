@@ -45,6 +45,11 @@ struct BookReaderView: View {
     /// Высоты мини-плеера и нижней строки по отдельности (последние ненулевые): отступ прокрутки от них не прыгает, когда строка прячется
     @State private var miniPlayerHeight: CGFloat = 0
     @State private var bottomBarHeight: CGFloat = 0
+    /// Выделен текст (панель выделения на экране) — кот прячется
+    @State private var isSelectingText = false
+    /// Перешли в следующую главу — кот радуется
+    @State private var catCelebrate = 0
+    @AppStorage(CatHouseView.enabledKey) private var showsCat = true
     @State var sleep = SleepTimer.off
     @State var sleepEndsAt: Date?
     @State var sleepTask: Task<Void, Never>?
@@ -247,6 +252,7 @@ struct BookReaderView: View {
                     onPageTurn: { setChromeHidden(true) },
                     onTap: handleTap,
                     onSelectionStart: { setChromeHidden(true) },
+                    onSelectionChange: { isSelectingText = $0 },
                     onNote: { text, paragraph, range in
                         guard chapterStarts.indices.contains(chapterIndex) else { return }
                         noteText = ""
@@ -296,8 +302,14 @@ struct BookReaderView: View {
                     bookTitle: book.title,
                     language: language,
                     passage: bookPassage,
-                    onSelectionStart: { setChromeHidden(true) },
-                    onSelectionEnd: { setChromeHidden(false) },
+                    onSelectionStart: {
+                        isSelectingText = true
+                        setChromeHidden(true)
+                    },
+                    onSelectionEnd: {
+                        isSelectingText = false
+                        setChromeHidden(false)
+                    },
                     onNote: { text, paragraph, range in
                         guard chapterStarts.indices.contains(chapterIndex) else { return }
                         noteText = ""
@@ -485,6 +497,19 @@ struct BookReaderView: View {
                 Color.clear.frame(width: 0, height: 0)
                     .onAppear { bottomOverlayHeight = 0 }
             }
+        }
+        // Кот в домике: справа внизу, над нижней панелью и мини-плеером
+        .overlay(alignment: .bottomTrailing) {
+            if AppScope.hasCat, showsCat, !chapters.isEmpty {
+                CatHouseView(width: 80, celebrate: catCelebrate,
+                             isTucked: isShowingPlayer || isSelectingText || inkController.isDrawing)
+                    .padding(.trailing, 4)
+                    .padding(.bottom, bottomOverlayHeight)
+                    .animation(.easeInOut(duration: 0.25), value: bottomOverlayHeight)
+            }
+        }
+        .onChange(of: chapterIndex) { old, new in
+            if new == old + 1 { catCelebrate += 1 }
         }
         .overlay(alignment: .bottom) {
             if !mark.pageQuery.isEmpty {
