@@ -34,6 +34,8 @@
 - `myProject/Localizable.xcstrings`: source language Russian (the Russian text in code is the key), English translations. LexiStream doesn't build it, so it stays Russian-only.
 - Text shown via `String` (button titles, alerts, helper params) must be `String(localized: "…")`, or iOS won't translate it.
 - After adding UI text: build Stream, `python3 scripts/l10n_strings.py sync`, then `missing` → translate → `import file.tsv`. `./scripts/run_tests.sh` fails if a string has no English translation.
+- Russian values are written into the catalog too (`sync`/`import` do it): without a Russian table iOS falls back to English on Russian phones.
+- In-app switch (Settings → «Язык приложения», `AppLanguage`) writes the app's `AppleLanguages`, like iOS per-app language; takes effect after a restart.
 - Translating words from books: `TranslationTarget` — LexiStream always Russian; Stream uses the phone language (English phone → only «Толкование»).
 
 ## Database schema (SwiftData)
