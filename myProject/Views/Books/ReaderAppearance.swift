@@ -375,15 +375,18 @@ struct ReaderAppearanceSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 22) {
-                    section("Слова")
-                    Toggle("Перевод по нажатию", isOn: $tapTranslation)
-                        .scaledFont(size: 16, weight: .semibold)
-                        .tint(Color.brandTint)
-                    Text(tapTranslation
-                         ? "Нажмите на слово в тексте — откроется карточка с переводом и кнопкой «В словарь»."
-                         : "Выключено: нажатие на слово ничего не открывает. Слова можно выделить долгим нажатием.")
-                        .scaledFont(size: 13)
-                        .foregroundColor(Color.brandMuted)
+                    // Stream: карточки слова нет — нечего и включать (AppScope)
+                    if AppScope.hasWordCard {
+                        section("Слова")
+                        Toggle("Перевод по нажатию", isOn: $tapTranslation)
+                            .scaledFont(size: 16, weight: .semibold)
+                            .tint(Color.brandTint)
+                        Text(tapTranslation
+                             ? "Нажмите на слово в тексте — откроется карточка с переводом и кнопкой «В словарь»."
+                             : "Выключено: нажатие на слово ничего не открывает. Слова можно выделить долгим нажатием.")
+                            .scaledFont(size: 13)
+                            .foregroundColor(Color.brandMuted)
+                    }
 
                     section("Листание")
                     ChoiceSegments(selection: $layout) { $0.title }
