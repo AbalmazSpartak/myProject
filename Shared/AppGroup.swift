@@ -11,10 +11,14 @@ enum AppGroup {
     }
 
     /// Все модели базы. Виджет открывает базу с той же схемой, иначе SwiftData посчитает её другой моделью
-    static let schema = Schema([
-        Word.self, Category.self, UserProfile.self, WordList.self,
-        CommunityTopic.self, TopicAudioClip.self, TopicComment.self, Book.self
-    ])
+    /// Схема записана версиями (AppSchema.swift): последняя версия — SchemaV1
+    static let schema = Schema(versionedSchema: SchemaV1.self)
+
+    /// База с планом переноса между версиями схемы — так её открывают и приложение, и виджет
+    static func container(url: URL) throws -> ModelContainer {
+        try ModelContainer(for: schema, migrationPlan: AppSchemaMigrationPlan.self,
+                           configurations: ModelConfiguration(url: url))
+    }
 
     /// База в общей папке; nil — группа недоступна (например, не подписано с App Group)
     static var sharedStoreURL: URL? {

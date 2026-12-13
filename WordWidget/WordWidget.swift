@@ -112,7 +112,7 @@ struct ReviewProvider: TimelineProvider {
 enum ReviewStore {
     static func container() throws -> ModelContainer {
         guard let url = AppGroup.sharedStoreURL else { throw CocoaError(.fileNoSuchFile) }
-        return try ModelContainer(for: AppGroup.schema, configurations: ModelConfiguration(url: url))
+        return try AppGroup.container(url: url)
     }
 }
 

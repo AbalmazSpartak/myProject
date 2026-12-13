@@ -1,0 +1,106 @@
+{
+  "version": "1.0.0",
+  "models": {
+    "Book": [
+      "id: UUID",
+      "title: String",
+      "author: String",
+      "addedAt: Date",
+      "lastOpenedAt: Date?",
+      "gutenbergID: Int?",
+      "@Attribute(.externalStorage) coverData: Data?",
+      "@Attribute(.externalStorage) chaptersData: Data",
+      "paragraphCount: Int",
+      "position: Int",
+      "furthest: Int",
+      "@Attribute(.externalStorage) translationData: Data?",
+      "@Attribute(.externalStorage) alignmentData: Data?",
+      "bookmarksData: Data?",
+      "notesData: Data?",
+      "@Attribute(.externalStorage) inkData: Data?",
+      "hasInk: Bool",
+      "isTextPending: Bool",
+      "format: String"
+    ],
+    "Category": [
+      "id: UUID",
+      "name: String",
+      "@Relationship(deleteRule: .cascade, inverse: \\Word.category) words: [Word]"
+    ],
+    "CommunityTopic": [
+      "id: UUID",
+      "section: String",
+      "title: String",
+      "text: String",
+      "words: [TopicWord]",
+      "createdAt: Date",
+      "savedAt: Date?",
+      "reactions: [String]",
+      "@Relationship(deleteRule: .cascade, inverse: \\TopicAudioClip.topic) audioClips: [TopicAudioClip]",
+      "@Relationship(deleteRule: .cascade, inverse: \\TopicComment.topic) comments: [TopicComment]"
+    ],
+    "TopicAudioClip": [
+      "id: UUID",
+      "@Attribute(.externalStorage) data: Data",
+      "fileExtension: String",
+      "topic: CommunityTopic?"
+    ],
+    "TopicComment": [
+      "id: UUID",
+      "text: String",
+      "authorName: String",
+      "createdAt: Date",
+      "editedAt: Date?",
+      "parentID: UUID?",
+      "topic: CommunityTopic?"
+    ],
+    "UserProfile": [
+      "id: UUID",
+      "name: String",
+      "flashcardsEnRuCorrect: Int",
+      "flashcardsEnRuTotal: Int",
+      "flashcardsRuEnCorrect: Int",
+      "flashcardsRuEnTotal: Int",
+      "quizEnRuCorrect: Int",
+      "quizEnRuTotal: Int",
+      "quizRuEnCorrect: Int",
+      "quizRuEnTotal: Int",
+      "tetrisHighScore: Int",
+      "@Attribute(.externalStorage) avatarData: Data?"
+    ],
+    "Word": [
+      "english: String",
+      "russian: String",
+      "transcription: String",
+      "example: String",
+      "category: Category?",
+      "isMistake: Bool",
+      "cefrLevel: String",
+      "partOfSpeech: String",
+      "tags: String",
+      "isCustom: Bool",
+      "lists: [WordList]",
+      "bookExample: String",
+      "bookExampleSource: String",
+      "state: FSRSState",
+      "difficulty: Double",
+      "stability: Double",
+      "dueDate: Date",
+      "reps: Int",
+      "lapses: Int",
+      "lastReview: Date?",
+      "@Attribute(.externalStorage) imageData: Data?",
+      "isImageHidden: Bool",
+      "imageNotFound: Bool",
+      "imageVariant: Int"
+    ],
+    "WordList": [
+      "id: UUID",
+      "name: String",
+      "createdAt: Date",
+      "@Relationship(deleteRule: .nullify, inverse: \\Word.lists) words: [Word]",
+      "frequencies: [String: Int]",
+      "@Attribute(.externalStorage) photosData: Data?"
+    ]
+  }
+}
