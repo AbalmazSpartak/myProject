@@ -30,8 +30,8 @@ struct FontSettingsView: View {
                 Text("Образец меняется сразу, приложение — после «Применить».")
             }
 
-            fontSection("Шрифты «Классики»", list: DevFontSet.classic, selection: shownClassic, sketch: false) { pickedClassic = $0 }
-            fontSection("Шрифты «Скетча»", list: DevFontSet.sketch, selection: shownSketch, sketch: true) { pickedSketch = $0 }
+            fontSection(String(localized: "Шрифты «Классики»"), list: DevFontSet.classic, selection: shownClassic, sketch: false) { pickedClassic = $0 }
+            fontSection(String(localized: "Шрифты «Скетча»"), list: DevFontSet.sketch, selection: shownSketch, sketch: true) { pickedSketch = $0 }
 
             Section {
                 if hasChanges {

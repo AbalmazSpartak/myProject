@@ -91,7 +91,7 @@ struct MyApp: App {
                     // Текст растёт по «Размеру текста» iPhone, но не до самых огромных размеров, где ломаются шапки и карточки
                     .dynamicTypeSize(...DynamicTypeSize.accessibility1)
             } else {
-                StartupFailureView(error: startupError ?? "неизвестная ошибка")
+                StartupFailureView(error: startupError ?? String(localized: "неизвестная ошибка"))
                     .appThemedColorScheme()
             }
         }

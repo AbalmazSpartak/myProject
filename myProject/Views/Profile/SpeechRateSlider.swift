@@ -3,7 +3,7 @@ import SwiftUI
 /// Бегунок скорости речи с 10 точками на шкале (без цифр): левая точка — самая медленная речь, правая — самая быстрая
 struct SpeechRateSlider: View {
     @Binding var rate: Double
-    var title = "Скорость речи"
+    var title = String(localized: "Скорость речи")
 
     private static let points = 10
     private static let lower = SpeechSettings.rateRange.lowerBound

@@ -6,10 +6,10 @@ enum AudioLibrarySort: String, CaseIterable, Identifiable {
     var id: Self { self }
     var title: String {
         switch self {
-        case .recent: "Недавние"
-        case .title: "По названию"
-        case .author: "По автору"
-        case .downloaded: "Скачанные сначала"
+        case .recent: String(localized: "Недавние")
+        case .title: String(localized: "По названию")
+        case .author: String(localized: "По автору")
+        case .downloaded: String(localized: "Скачанные сначала")
         }
     }
 }
@@ -103,7 +103,7 @@ struct AudioLibraryView: View {
             .padding(.vertical, 10)
             .cardPlate(radius: 12)
             LXMenu {
-                LXMenuPicker(title: "Порядок", selection: $sort, options: AudioLibrarySort.allCases) { Text($0.title) }
+                LXMenuPicker(title: String(localized: "Порядок"), selection: $sort, options: AudioLibrarySort.allCases) { Text($0.title) }
             } label: {
                 Image(systemName: "arrow.up.arrow.down")
                     .scaledFont(size: 16)
@@ -131,8 +131,8 @@ struct AudioLibraryView: View {
             if !isLoaded {
                 Color.clear
             } else if audioBooks.isEmpty && liveBooks.isEmpty {
-                TabPlaceholder(icon: "headphones", title: "Пока нет озвучки",
-                               text: "Откройте книгу и нажмите «Записать озвучку» на её странице или возьмите аудиокнигу с живым голосом в каталоге — книга появится здесь.")
+                TabPlaceholder(icon: "headphones", title: String(localized: "Пока нет озвучки"),
+                               text: String(localized: "Откройте книгу и нажмите «Записать озвучку» на её странице или возьмите аудиокнигу с живым голосом в каталоге — книга появится здесь."))
             } else {
                 content
             }
@@ -158,13 +158,13 @@ struct AudioLibraryView: View {
                 // Пока ищут — без «Продолжить слушать», только найденное
                 if !isSearching, let first = audioBooks.first { continueCard(first).padding(.top, 6) }
                 if !filtered(liveBooks).isEmpty {
-                    sectionTitle("ЖИВОЙ ГОЛОС")
+                    sectionTitle(String(localized: "ЖИВОЙ ГОЛОС"))
                     ForEach(sorted(filtered(liveBooks))) { book in
                         liveRow(book)
                     }
                 }
                 if !filtered(audioBooks).isEmpty {
-                    sectionTitle("ОЗВУЧЕНО")
+                    sectionTitle(String(localized: "ОЗВУЧЕНО"))
                     ForEach(sorted(filtered(audioBooks))) { book in
                         row(book)
                     }
@@ -307,8 +307,8 @@ struct AudioLibraryView: View {
 
     private func infoText(_ info: Info) -> String {
         let megabytes = ByteCountFormatter.string(fromByteCount: info.bytes, countStyle: .file)
-        let chapters = info.total > 0 ? "\(info.recorded) из \(info.total) глав" : "\(info.recorded) глав"
-        return "Записано \(chapters) · \(megabytes)"
+        let chapters = info.total > 0 ? String(localized: "\(info.recorded) из \(info.total) глав") : String(localized: "\(info.recorded) глав")
+        return String(localized: "Записано \(chapters) · \(megabytes)")
     }
 
     // MARK: - Данные

@@ -106,7 +106,7 @@ extension NeuralVoice {
         if let piper = Self.installedPiper(language: code) {
             result.append(("piper:\(piper.rawValue)", "Piper · \(piper.summary)"))
         }
-        result.append(("system", "Системный голос"))
+        result.append(("system", String(localized: "Системный голос")))
         return result
     }
 }
@@ -137,7 +137,7 @@ struct BookVoiceMenu: View {
     var body: some View {
         LXMenu {
             Button { onNeural(defaultChoice) } label: {
-                checked("Голос по умолчанию · \(NeuralVoice.shared.bookVoiceTitle(language))", !isLive)
+                checked(String(localized: "Голос по умолчанию · \(NeuralVoice.shared.bookVoiceTitle(language))"), !isLive)
             }
             switch live {
             case .found(let recordings):

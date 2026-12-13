@@ -38,7 +38,7 @@ struct ReaderMenuSheet: View {
                     .lineLimit(1)
                 Spacer()
                 Button { dismiss() } label: {
-                    LXIconLabel(systemImage: "xmark", label: "Закрыть")
+                    LXIconLabel(systemImage: "xmark", label: String(localized: "Закрыть"))
                 }
                 .buttonStyle(.plain)
             }
@@ -48,7 +48,7 @@ struct ReaderMenuSheet: View {
 
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
-                    LXSectionLabel(text: "Оглавление")
+                    LXSectionLabel(text: String(localized: "Оглавление"))
                     Spacer()
                     if chapterTitles.count > visibleChapters.count {
                         Button("Все главы (\(chapterTitles.count))") { onAllChapters() }
@@ -81,18 +81,18 @@ struct ReaderMenuSheet: View {
             }
 
             VStack(alignment: .leading, spacing: 8) {
-                LXSectionLabel(text: "Текст")
+                LXSectionLabel(text: String(localized: "Текст"))
                 HStack(spacing: 10) {
-                    sizeButton("Мельче", size: 14, delta: -1)
-                    sizeButton("Крупнее", size: 21, delta: 1)
+                    sizeButton(String(localized: "Мельче"), size: 14, delta: -1)
+                    sizeButton(String(localized: "Крупнее"), size: 21, delta: 1)
                     dayNightControl
                 }
             }
 
             HStack(spacing: 10) {
-                LXButton(title: hasBookmark ? "Убрать закладку" : "Закладка здесь",
+                LXButton(title: hasBookmark ? String(localized: "Убрать закладку") : String(localized: "Закладка здесь"),
                          systemImage: hasBookmark ? "bookmark.slash" : "bookmark", action: onBookmark)
-                LXButton(title: "Закладки", style: .outline, action: onBookmarks)
+                LXButton(title: String(localized: "Закладки"), style: .outline, action: onBookmarks)
             }
             .padding(.top, 2)
 
@@ -150,8 +150,8 @@ struct ReaderMenuSheet: View {
 
     private var dayNightControl: some View {
         HStack(spacing: 2) {
-            segment("Светлая", isOn: !isNight)
-            segment("Тёмная", isOn: isNight)
+            segment(String(localized: "Светлая"), isOn: !isNight)
+            segment(String(localized: "Тёмная"), isOn: isNight)
         }
         .padding(3)
         .background(Color.brandFill, in: RoundedRectangle(cornerRadius: 12, style: .continuous))

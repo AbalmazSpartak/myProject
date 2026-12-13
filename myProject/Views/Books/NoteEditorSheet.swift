@@ -16,9 +16,9 @@ struct NoteEditorSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             LXNavBar(title: title) {
-                LXTextButton(title: "Отмена", isMuted: true) { dismiss() }
+                LXTextButton(title: String(localized: "Отмена"), isMuted: true) { dismiss() }
             } trailing: {
-                LXTextButton(title: "Сохранить") {
+                LXTextButton(title: String(localized: "Сохранить")) {
                     UserDefaults.standard.set(color.rawValue, forKey: NoteColor.lastKey)
                     onSave()
                     dismiss()
@@ -35,13 +35,13 @@ struct NoteEditorSheet: View {
                 .animation(.easeOut(duration: 0.15), value: color)
 
             VStack(alignment: .leading, spacing: 10) {
-                LXSectionLabel(text: "Цвет")
+                LXSectionLabel(text: String(localized: "Цвет"))
                 HStack(spacing: 14) {
                     ForEach(NoteColor.allCases) { item in swatch(item) }
                 }
             }
 
-            LXField(label: "Описание", hint: "Можно оставить пустым") {
+            LXField(label: String(localized: "Описание"), hint: String(localized: "Можно оставить пустым")) {
                 TextField("О чём эта заметка", text: $text, axis: .vertical)
                     .scaledFont(size: 16)
                     .foregroundStyle(Color.brandDark)

@@ -5,19 +5,28 @@ import SwiftData
 enum MarksFilter: String, CaseIterable, Identifiable {
     case all = "Все", bookmarks = "Закладки", notes = "Заметки", drawings = "Рисунки"
     var id: String { rawValue }
+    /// Подпись фильтра; rawValue остаётся русским, переводится только подпись
+    var title: String {
+        switch self {
+        case .all: String(localized: "Все")
+        case .bookmarks: String(localized: "Закладки")
+        case .notes: String(localized: "Заметки")
+        case .drawings: String(localized: "Рисунки")
+        }
+    }
 
     /// Пустой список — что сказать
     var placeholder: (icon: String, title: String, text: String) {
         switch self {
         case .all:
-            ("bookmark", "Пока пусто",
-             "Закладка — «…» → «Добавить закладку». Заметка — выделите фразу долгим нажатием. Рисовать на странице — карандаш в шапке.")
+            ("bookmark", String(localized: "Пока пусто"),
+             String(localized: "Закладка — «…» → «Добавить закладку». Заметка — выделите фразу долгим нажатием. Рисовать на странице — карандаш в шапке."))
         case .bookmarks:
-            ("bookmark", "Закладок пока нет", "В читалке нажмите «…» → «Добавить закладку», и место появится здесь.")
+            ("bookmark", String(localized: "Закладок пока нет"), String(localized: "В читалке нажмите «…» → «Добавить закладку», и место появится здесь."))
         case .notes:
-            ("note.text", "Заметок пока нет", "Выделите фразу долгим нажатием и выберите «Заметка» или «Нарисовать».")
+            ("note.text", String(localized: "Заметок пока нет"), String(localized: "Выделите фразу долгим нажатием и выберите «Заметка» или «Нарисовать»."))
         case .drawings:
-            ("pencil.tip", "Рисунков пока нет", "Рисовать прямо на странице — карандаш в шапке читалки.")
+            ("pencil.tip", String(localized: "Рисунков пока нет"), String(localized: "Рисовать прямо на странице — карандаш в шапке читалки."))
         }
     }
 }
@@ -196,7 +205,7 @@ struct MarksList: View {
             }
         }
         .sheet(item: $editingNote) { entry in
-            NoteEditorSheet(title: "Заметка", quote: entry.note.text, text: $editText, color: $editColor, onSave: saveEdit)
+            NoteEditorSheet(title: String(localized: "Заметка"), quote: entry.note.text, text: $editText, color: $editColor, onSave: saveEdit)
                 .appThemedColorScheme()
         }
     }
@@ -373,8 +382,8 @@ struct MarksList: View {
     }
 
     static func dateText(_ date: Date) -> String {
-        if Calendar.current.isDateInToday(date) { return "сегодня" }
-        if Calendar.current.isDateInYesterday(date) { return "вчера" }
+        if Calendar.current.isDateInToday(date) { return String(localized: "сегодня") }
+        if Calendar.current.isDateInYesterday(date) { return String(localized: "вчера") }
         return date.formatted(.dateTime.day().month(.abbreviated))
     }
 
@@ -424,10 +433,10 @@ private extension MarkItem {
 
     var kind: String {
         switch self {
-        case .bookmark: "Закладка"
-        case .note: "Заметка"
-        case .sketch: "Рукописная заметка"
-        case .ink: "Рисунки на странице"
+        case .bookmark: String(localized: "Закладка")
+        case .note: String(localized: "Заметка")
+        case .sketch: String(localized: "Рукописная заметка")
+        case .ink: String(localized: "Рисунки на странице")
         }
     }
 
@@ -528,7 +537,7 @@ struct BookMarksSheet: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
                     ForEach(MarksFilter.allCases) { item in
-                        LXChip(title: item.rawValue, isOn: filter == item) { filter = item }
+                        LXChip(title: item.title, isOn: filter == item) { filter = item }
                     }
                 }
                 .padding(.horizontal, 16)

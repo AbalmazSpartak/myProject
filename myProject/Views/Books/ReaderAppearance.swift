@@ -8,12 +8,12 @@ enum ReaderTheme: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .app: return "Как в приложении"
-        case .paper: return "Бумага"
-        case .sepia: return "Сепия"
-        case .gray: return "Серая"
-        case .night: return "Ночь"
-        case .nightCustom: return "Своя"
+        case .app: return String(localized: "Как в приложении")
+        case .paper: return String(localized: "Бумага")
+        case .sepia: return String(localized: "Сепия")
+        case .gray: return String(localized: "Серая")
+        case .night: return String(localized: "Ночь")
+        case .nightCustom: return String(localized: "Своя")
         }
     }
 
@@ -59,11 +59,11 @@ struct NightPalette: Equatable {
 
     /// Заготовки: берёшь за основу и подправляешь ползунками
     static let presets: [(title: String, palette: NightPalette)] = [
-        ("Тёплая ночь", NightPalette(brightness: 0.06, warmth: 0.65, text: 0.72)),
-        ("Холодная ночь", NightPalette(brightness: 0.08, warmth: 0.0, text: 0.75)),
-        ("Красная ночь", NightPalette(brightness: 0.03, warmth: 1.0, text: 0.85)),
-        ("Тёплый день", NightPalette(brightness: 0.95, warmth: 0.6, text: 0.15)),
-        ("Холодный день", NightPalette(brightness: 0.95, warmth: 0.05, text: 0.15)),
+        (String(localized: "Тёплая ночь"), NightPalette(brightness: 0.06, warmth: 0.65, text: 0.72)),
+        (String(localized: "Холодная ночь"), NightPalette(brightness: 0.08, warmth: 0.0, text: 0.75)),
+        (String(localized: "Красная ночь"), NightPalette(brightness: 0.03, warmth: 1.0, text: 0.85)),
+        (String(localized: "Тёплый день"), NightPalette(brightness: 0.95, warmth: 0.6, text: 0.15)),
+        (String(localized: "Холодный день"), NightPalette(brightness: 0.95, warmth: 0.05, text: 0.15)),
     ]
 
     private static let stops: [(at: Double, rgb: (Double, Double, Double))] = [
@@ -120,8 +120,8 @@ enum ReaderFont: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .serif: return "С засечками"
-        case .sans: return "Без засечек"
+        case .serif: return String(localized: "С засечками")
+        case .sans: return String(localized: "Без засечек")
         case .georgia: return "Georgia"
         }
     }
@@ -142,9 +142,9 @@ enum ReaderSpacing: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .tight: return "Плотно"
-        case .normal: return "Обычно"
-        case .loose: return "Свободно"
+        case .tight: return String(localized: "Плотно")
+        case .normal: return String(localized: "Обычно")
+        case .loose: return String(localized: "Свободно")
         }
     }
 
@@ -166,8 +166,8 @@ enum ReaderLayout: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .pages: return "Страницы"
-        case .scroll: return "Прокрутка"
+        case .pages: return String(localized: "Страницы")
+        case .scroll: return String(localized: "Прокрутка")
         }
     }
 }
@@ -180,9 +180,9 @@ enum ReaderPageTurn: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .slide: return "Сдвиг"
-        case .curl: return "Загиб страницы"
-        case .instant: return "Без анимации"
+        case .slide: return String(localized: "Сдвиг")
+        case .curl: return String(localized: "Загиб страницы")
+        case .instant: return String(localized: "Без анимации")
         }
     }
 }
@@ -377,7 +377,7 @@ struct ReaderAppearanceSheet: View {
                 VStack(alignment: .leading, spacing: 22) {
                     // Stream: карточки слова нет — нечего и включать (AppScope)
                     if AppScope.hasWordCard {
-                        section("Слова")
+                        section(String(localized: "Слова"))
                         Toggle("Перевод по нажатию", isOn: $tapTranslation)
                             .scaledFont(size: 16, weight: .semibold)
                             .tint(Color.brandTint)
@@ -388,7 +388,7 @@ struct ReaderAppearanceSheet: View {
                             .foregroundColor(Color.brandMuted)
                     }
 
-                    section("Листание")
+                    section(String(localized: "Листание"))
                     ChoiceSegments(selection: $layout) { $0.title }
                     if layout == .pages {
                         ChoiceSegments(selection: $pageTurn) { $0.title }
@@ -396,7 +396,7 @@ struct ReaderAppearanceSheet: View {
 
                     // «Читаем и учим»: подсветка доступна и в режиме «Чтение»; нет её только в «Только читалке»
                     if mode == .learning || !AppMode.isReaderOnly {
-                        section("Правила чтения")
+                        section(String(localized: "Правила чтения"))
                         Toggle("Подсветка правил", isOn: phonicsOn)
                             .scaledFont(size: 16, weight: .semibold)
                             .tint(Color.brandTint)
@@ -411,7 +411,7 @@ struct ReaderAppearanceSheet: View {
 
                     // Статусы слов нужны, пока есть словарь: в «Только читалке» его нет
                     if !AppMode.isReaderOnly {
-                        section("Статусы слов")
+                        section(String(localized: "Статусы слов"))
                         Toggle("Окрасить слова из словаря", isOn: $wordStatus)
                             .scaledFont(size: 16, weight: .semibold)
                             .tint(Color.brandTint)
@@ -427,7 +427,7 @@ struct ReaderAppearanceSheet: View {
                             .foregroundColor(Color.brandMuted)
                     }
 
-                    section("Тема")
+                    section(String(localized: "Тема"))
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: 10)], spacing: 10) {
                         ForEach(ReaderTheme.allCases) { item in
                             themeTile(item)
@@ -436,7 +436,7 @@ struct ReaderAppearanceSheet: View {
                     sample
                     if theme == .nightCustom { nightSettings }
 
-                    section("Размер шрифта")
+                    section(String(localized: "Размер шрифта"))
                     HStack(spacing: 14) {
                         stepButton("textformat.size.smaller", delta: -1)
                         Slider(value: $fontSize, in: ReaderSettings.fontSizeRange, step: 1)
@@ -448,15 +448,15 @@ struct ReaderAppearanceSheet: View {
                         .foregroundColor(Color.brandMuted)
                         .frame(maxWidth: .infinity)
 
-                    section("Шрифт")
+                    section(String(localized: "Шрифт"))
                     ChoiceSegments(selection: $font) { $0.title }
 
-                    section("Интервал между строками")
+                    section(String(localized: "Интервал между строками"))
                     ChoiceSegments(selection: $spacing) { $0.title }
 
-                    section("Перенос слов")
+                    section(String(localized: "Перенос слов"))
                     ChoiceSegments(selection: $hyphenation,
-                                   options: [(false, "Слово целиком"), (true, "По слогам")])
+                                   options: [(false, String(localized: "Слово целиком")), (true, String(localized: "По слогам"))])
 
                     Button("Сбросить оформление") {
                         theme = .app
@@ -552,9 +552,9 @@ struct ReaderAppearanceSheet: View {
                     }
                 }
             }
-            nightSlider("Яркость фона", value: $nightBrightness, range: NightPalette.brightnessRange)
-            nightSlider("Тёплость оттенка", value: $nightWarmth, range: 0...1)
-            nightSlider("Яркость текста", value: $nightText, range: NightPalette.textRange)
+            nightSlider(String(localized: "Яркость фона"), value: $nightBrightness, range: NightPalette.brightnessRange)
+            nightSlider(String(localized: "Тёплость оттенка"), value: $nightWarmth, range: 0...1)
+            nightSlider(String(localized: "Яркость текста"), value: $nightText, range: NightPalette.textRange)
             if night.contrast < 3 {
                 Label("Текст почти сливается с фоном — измените яркость текста или фона", systemImage: "exclamationmark.triangle.fill")
                     .scaledFont(size: 13)

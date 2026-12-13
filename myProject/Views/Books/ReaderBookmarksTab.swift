@@ -103,7 +103,7 @@ struct ReaderBookmarksTab: View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
                 ForEach(MarksFilter.allCases) { item in
-                    LXChip(title: item.rawValue, isOn: filter == item) { filter = item }
+                    LXChip(title: item.title, isOn: filter == item) { filter = item }
                 }
             }
         }
@@ -113,7 +113,7 @@ struct ReaderBookmarksTab: View {
     private var bookChips: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
-                LXChip(title: "Все книги", systemImage: "books.vertical", isOn: bookFilter == nil) { bookFilter = nil }
+                LXChip(title: String(localized: "Все книги"), systemImage: "books.vertical", isOn: bookFilter == nil) { bookFilter = nil }
                 ForEach(books) { book in
                     LXChip(title: DictionaryView.shortName(book.title, limit: 24), isOn: bookFilter == book.id) {
                         bookFilter = book.id

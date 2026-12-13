@@ -60,7 +60,7 @@ struct SettingsView: View {
             NavigationLink {
                 LearningSettingsView()
             } label: {
-                link("Обучение", systemImage: "graduationcap")
+                link(String(localized: "Обучение"), systemImage: "graduationcap")
             }
         } footer: {
             Text("Раздел, где вы настраиваете занятия: направление перевода, размер подхода, словари, перевод слов из книг.")
@@ -75,7 +75,7 @@ struct SettingsView: View {
             NavigationLink {
                 SpeechSettingsView(mode: mode)
             } label: {
-                link("Озвучка", systemImage: "speaker.wave.2")
+                link(String(localized: "Озвучка"), systemImage: "speaker.wave.2")
             }
         } footer: {
             Text("Раздел, где вы настраиваете, как приложение произносит слова и читает книги вслух.")
@@ -89,9 +89,9 @@ struct SettingsView: View {
         var id: String { rawValue }
         var title: String {
             switch self {
-            case .both: "Читаю и учу"
-            case .reader: "Читаю"
-            case .learning: "Учу"
+            case .both: String(localized: "Читаю и учу")
+            case .reader: String(localized: "Читаю")
+            case .learning: String(localized: "Учу")
             }
         }
     }
@@ -129,7 +129,7 @@ struct SettingsView: View {
                 Toggle("Спрашивать при запуске", isOn: $asksMode)
             }
         } header: {
-            Self.header("Режим")
+            Self.header(String(localized: "Режим"))
         } footer: {
             Text(readerOnly
                  ? "Приложение работает как читалка: библиотека, аудио и закладки. Обучение и переключатель режимов скрыты, слова и прогресс сохраняются."
@@ -152,7 +152,7 @@ struct SettingsView: View {
                 }
             }
         } header: {
-            Self.header("Английский")
+            Self.header(String(localized: "Английский"))
         } footer: {
             Text("По нему английские книги показывают, сколько слов вам знакомо и сколько новых на страницу. Не уверены — выберите примерно: уровень можно поменять в любой момент.")
                 .textSelection(.enabled)
@@ -165,7 +165,7 @@ struct SettingsView: View {
             NavigationLink {
                 AppearanceSettingsView()
             } label: {
-                link("Оформление", systemImage: "paintpalette")
+                link(String(localized: "Оформление"), systemImage: "paintpalette")
             }
         } footer: {
             Text("Стиль «Классика» или «Скетч», тема, цвета и шрифты приложения, шрифт и страница в книгах.")
@@ -202,7 +202,7 @@ struct SettingsView: View {
                             DatePicker("Время", selection: reminderDate, displayedComponents: .hourAndMinute)
                         }
                     } header: {
-                        Self.header("Напоминание")
+                        Self.header(String(localized: "Напоминание"))
                     } footer: {
                         Text(notificationsDenied
                              ? "Уведомления запрещены — включите их в Настройках iPhone → \(AppBrand.name) → Уведомления."
@@ -219,9 +219,9 @@ struct SettingsView: View {
                             AccountView()
                         } label: {
                             HStack {
-                                link("Аккаунт", systemImage: "person.crop.circle")
+                                link(String(localized: "Аккаунт"), systemImage: "person.crop.circle")
                                 Spacer()
-                                Text(Account.shared.email ?? "Войти").foregroundColor(Color.brandMuted)
+                                Text(Account.shared.email ?? String(localized: "Войти")).foregroundColor(Color.brandMuted)
                             }
                         }
                     }

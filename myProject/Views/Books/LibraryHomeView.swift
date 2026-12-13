@@ -56,7 +56,7 @@ struct LibraryHomeView<Search: View>: View {
                     emptyState
                 } else {
                     if let hero { heroCard(hero) }
-                    if !reading.isEmpty { shelf("Читаю", reading) }
+                    if !reading.isEmpty { shelf(String(localized: "Читаю"), reading) }
                     freshShelf
                     allBooks
                 }
@@ -109,11 +109,11 @@ struct LibraryHomeView<Search: View>: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             HStack(spacing: 12) {
-                Button { onRead(book) } label: { LibraryButton(title: "Читать", systemImage: "book", isMain: true) }
+                Button { onRead(book) } label: { LibraryButton(title: String(localized: "Читать"), systemImage: "book", isMain: true) }
                     .buttonStyle(.plain)
                 // В Stream озвучки нет (AppScope)
                 if AppScope.hasVoice {
-                    Button { onListen(book) } label: { LibraryButton(title: "Слушать", systemImage: "headphones") }
+                    Button { onListen(book) } label: { LibraryButton(title: String(localized: "Слушать"), systemImage: "headphones") }
                         .buttonStyle(.plain)
                 }
             }
@@ -140,8 +140,8 @@ struct LibraryHomeView<Search: View>: View {
     }
 
     static func progressLabel(_ book: Book) -> String {
-        if book.progress <= 0 { return "Не начата" }
-        if book.progress >= 0.98 { return "Прочитана" }
+        if book.progress <= 0 { return String(localized: "Не начата") }
+        if book.progress >= 0.98 { return String(localized: "Прочитана") }
         return "\(Int(book.progress * 100))%"
     }
 
@@ -185,7 +185,7 @@ struct LibraryHomeView<Search: View>: View {
     /// «Новые»: первой всегда карточка «Добавить книгу»
     private var freshShelf: some View {
         VStack(alignment: .leading, spacing: 14) {
-            sectionTitle("Новые")
+            sectionTitle(String(localized: "Новые"))
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(alignment: .top, spacing: 18) {
                     ShelfAddCard(isSketch: isSketch, action: onAdd)
@@ -201,10 +201,10 @@ struct LibraryHomeView<Search: View>: View {
     private var allBooks: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
-                sectionTitle("Все книги")
+                sectionTitle(String(localized: "Все книги"))
                 Spacer()
                 LXMenu {
-                    LXMenuPicker(title: "Порядок", selection: $sort, options: BookSort.allCases) { Text($0.title) }
+                    LXMenuPicker(title: String(localized: "Порядок"), selection: $sort, options: BookSort.allCases) { Text($0.title) }
                 } label: {
                     HStack(spacing: 4) {
                         Text(sort.title)
@@ -285,7 +285,7 @@ struct LibraryHomeView<Search: View>: View {
                     .foregroundColor(Color.brandMuted)
                     .multilineTextAlignment(.center)
                 if AppScope.hasVoice {
-                    Button(action: onSearchAudio) { LibraryButton(title: "Поискать в аудиокнигах", systemImage: "headphones") }
+                    Button(action: onSearchAudio) { LibraryButton(title: String(localized: "Поискать в аудиокнигах"), systemImage: "headphones") }
                         .buttonStyle(.plain)
                         .padding(.top, 6)
                 }
@@ -323,10 +323,10 @@ struct LibraryHomeView<Search: View>: View {
                     .scaledFont(size: 13, weight: .medium)
                     .foregroundColor(Color.brandMuted)
                 HStack(spacing: 10) {
-                    Button { onRead(book) } label: { LibraryButton(title: "Читать", isMain: true, compact: true) }
+                    Button { onRead(book) } label: { LibraryButton(title: String(localized: "Читать"), isMain: true, compact: true) }
                         .buttonStyle(.plain)
                     if AppScope.hasVoice {
-                        Button { onListen(book) } label: { LibraryButton(title: "Слушать", compact: true) }
+                        Button { onListen(book) } label: { LibraryButton(title: String(localized: "Слушать"), compact: true) }
                             .buttonStyle(.plain)
                     }
                 }
@@ -358,7 +358,7 @@ struct LibraryHomeView<Search: View>: View {
                 .scaledFont(size: 16)
                 .foregroundColor(Color.brandMuted)
                 .multilineTextAlignment(.center)
-            Button(action: onAdd) { LibraryButton(title: "Добавить книгу", systemImage: "plus", isMain: true) }
+            Button(action: onAdd) { LibraryButton(title: String(localized: "Добавить книгу"), systemImage: "plus", isMain: true) }
                 .buttonStyle(.plain)
                 .padding(.top, 8)
             Text("EPUB, FB2, TXT, PDF")

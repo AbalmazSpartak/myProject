@@ -135,7 +135,7 @@ struct StubView: View {
     @Environment(\.dismiss) private var dismiss
     let title: String
     let message: String
-    var backTitle = "Обзор"
+    var backTitle = String(localized: "Обзор")
 
     var body: some View {
         VStack(spacing: 0) {

@@ -32,12 +32,12 @@ extension BookReaderView {
         isAligning = true
         defer { isAligning = false }
         guard let parsed = try? await Task.detached(priority: .userInitiated, operation: { try BookParser.parse(url) }).value else {
-            translationError = "Не получилось открыть файл. Подходят .epub без защиты, .fb2 и .txt."
+            translationError = String(localized: "Не получилось открыть файл. Подходят .epub без защиты, .fb2 и .txt.")
             return
         }
         let translation = parsed.chapters
         guard BookLanguage.detect(translation) != language else {
-            translationError = "Похоже, это не перевод: язык файла тот же, что у книги."
+            translationError = String(localized: "Похоже, это не перевод: язык файла тот же, что у книги.")
             return
         }
         let original = chapters
@@ -133,7 +133,7 @@ struct PageTranslationView: View {
                                 .scaledFont(size: 14, design: .serif)
                                 .foregroundColor(Color.brandMuted)
                             HStack(alignment: .top) {
-                                Text(item.translation ?? "В переводе этот абзац объединён с соседним.")
+                                Text(item.translation ?? String(localized: "В переводе этот абзац объединён с соседним."))
                                     .scaledFont(size: 17, design: .serif)
                                     .foregroundColor(item.translation == nil ? Color.brandMuted : .brandDark)
                                     .italic(item.translation == nil)

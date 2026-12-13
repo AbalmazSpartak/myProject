@@ -229,7 +229,7 @@ struct BookSearchView: View {
 
     private func chapterTitle(_ index: Int) -> String {
         let title = chapters.indices.contains(index) ? chapters[index].title.trimmingCharacters(in: .whitespacesAndNewlines) : ""
-        guard !title.isEmpty else { return "Глава \(index + 1)" }
+        guard !title.isEmpty else { return String(localized: "Глава \(index + 1)") }
         return ChapterNumbering.cleanTitle(title) ?? title
     }
 }

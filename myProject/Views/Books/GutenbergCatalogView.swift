@@ -5,7 +5,7 @@ import SwiftData
 enum CatalogKind: String, CaseIterable, Identifiable {
     case books, audiobooks
     var id: Self { self }
-    var title: String { self == .books ? "Книги" : "Аудиокниги" }
+    var title: String { self == .books ? String(localized: "Книги") : String(localized: "Аудиокниги") }
 }
 
 /// Порядок аудиокниг. У LibriVox нет популярности и оценок — сортируем по тому, что есть
@@ -14,11 +14,11 @@ enum AudioSort: String, CaseIterable, Identifiable {
     var id: Self { self }
     var title: String {
         switch self {
-        case .recommended: "Рекомендуемые"
-        case .shorter: "Короче"
-        case .longer: "Длиннее"
-        case .title: "По названию"
-        case .newest: "Новые записи"
+        case .recommended: String(localized: "Рекомендуемые")
+        case .shorter: String(localized: "Короче")
+        case .longer: String(localized: "Длиннее")
+        case .title: String(localized: "По названию")
+        case .newest: String(localized: "Новые записи")
         }
     }
     var icon: String {
@@ -82,7 +82,7 @@ struct GutenbergCatalogView: View {
                         .lxRowPlate()
                 }
                 if !isLoading && entries.isEmpty {
-                    Text(loadError ?? (query.isEmpty ? "Каталог недоступен — проверьте интернет." : "Ничего не нашлось. Попробуйте название или автора на английском."))
+                    Text(loadError ?? (query.isEmpty ? String(localized: "Каталог недоступен — проверьте интернет.") : String(localized: "Ничего не нашлось. Попробуйте название или автора на английском.")))
                         .foregroundStyle(Color.brandMuted)
                         .listRowBackground(Color.clear)
                 }
@@ -110,7 +110,7 @@ struct GutenbergCatalogView: View {
                                 .foregroundStyle(Color.brandMuted)
                             Spacer()
                             LXMenu {
-                                LXMenuPicker(title: "Сортировка", selection: $audioSort, options: AudioSort.allCases) { Label($0.title, systemImage: $0.icon) }
+                                LXMenuPicker(title: String(localized: "Сортировка"), selection: $audioSort, options: AudioSort.allCases) { Label($0.title, systemImage: $0.icon) }
                             } label: {
                                 Label(audioSort.title, systemImage: "arrow.up.arrow.down")
                                     .font(.footnote.weight(.semibold))
@@ -139,7 +139,7 @@ struct GutenbergCatalogView: View {
             } message: { _ in
                 Text("Книга появится в библиотеке и в разделе «Аудиокниги». Аудио можно скачать и позже, на странице книги.")
             }
-            .lxDialog("Выбрать этого чтеца?", isPresented: Binding(get: { pendingReader != nil }, set: { if !$0 { pendingReader = nil } }),
+            .lxDialog(String(localized: "Выбрать этого чтеца?"), isPresented: Binding(get: { pendingReader != nil }, set: { if !$0 { pendingReader = nil } }),
                                 titleVisibility: .visible, presenting: pendingReader) { audiobook in
                 let downloaded = downloadedOfCurrent(for: audiobook)
                 Button(downloaded > 0 ? "Выбрать и удалить скачанное (\(downloaded) глав)" : "Выбрать",
@@ -179,7 +179,7 @@ struct GutenbergCatalogView: View {
                     .frame(maxWidth: .infinity)
                     .background(.bar)
             }
-            .lxAlert("Не получилось", isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
+            .lxAlert(String(localized: "Не получилось"), isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
                 Button("OK", role: .cancel) {}
             } message: {
                 Text(errorMessage ?? "")
@@ -234,7 +234,7 @@ struct GutenbergCatalogView: View {
                 audioLoadError = nil
             } catch {
                 audiobooks = []
-                audioLoadError = "Нет связи с LibriVox. Проверьте интернет и попробуйте ещё раз."
+                audioLoadError = String(localized: "Нет связи с LibriVox. Проверьте интернет и попробуйте ещё раз.")
             }
         } else {
             do {
@@ -242,7 +242,7 @@ struct GutenbergCatalogView: View {
                 loadError = nil
             } catch {
                 entries = []
-                loadError = GutenbergCatalog.failureText(error, action: "Открыть каталог")
+                loadError = GutenbergCatalog.failureText(error, action: String(localized: "Открыть каталог"))
             }
         }
     }
@@ -259,7 +259,7 @@ struct GutenbergCatalogView: View {
             }
             .listRowBackground(Color.clear)
         } else if audiobooks.isEmpty {
-            Text(audioLoadError ?? "Ничего не нашлось. Попробуйте начало названия без «The» или фамилию автора на английском.")
+            Text(audioLoadError ?? String(localized: "Ничего не нашлось. Попробуйте начало названия без «The» или фамилию автора на английском."))
                 .foregroundStyle(Color.brandMuted)
                 .listRowBackground(Color.clear)
         } else {
@@ -381,7 +381,7 @@ struct GutenbergCatalogView: View {
             try LiveAudioPlayer.shared.replaceRecording(book: book.id, with: audiobook)
             audioVersion += 1
         } catch {
-            errorMessage = "Не удалось выбрать чтеца: LibriVox не ответил. Проверьте интернет и попробуйте ещё раз."
+            errorMessage = String(localized: "Не удалось выбрать чтеца: LibriVox не ответил. Проверьте интернет и попробуйте ещё раз.")
         }
     }
 
@@ -421,7 +421,7 @@ struct GutenbergCatalogView: View {
             audioVersion += 1
             if downloadAudio { LiveAudioDownloader.shared.start(book: book.id) }
         } catch {
-            errorMessage = "Не удалось добавить «\(item.title)»: LibriVox не ответил. Проверьте интернет и попробуйте ещё раз."
+            errorMessage = String(localized: "Не удалось добавить «\(item.title)»: LibriVox не ответил. Проверьте интернет и попробуйте ещё раз.")
         }
     }
 
@@ -436,7 +436,7 @@ struct GutenbergCatalogView: View {
             // Тот же текст под другим номером или другое издание — спросим; новая книга добавляется сразу
             _ = await BookImportCheck.add(parsed, gutenbergID: entry.id, books: books, context: modelContext, pending: $pendingImport)
         } catch {
-            errorMessage = "Не удалось скачать «\(entry.title)». " + GutenbergCatalog.failureText(error, action: "Скачать книгу")
+            errorMessage = String(localized: "Не удалось скачать «\(entry.title)». ") + GutenbergCatalog.failureText(error, action: String(localized: "Скачать книгу"))
         }
     }
 }

@@ -17,8 +17,8 @@ struct BookPersonalSection: View {
                 if let fit = difficulty.personalFit(level: level, dictionary: dictionary) {
                     result(fit)
                 } else {
-                    Text("Выберите свой уровень — посчитаем, сколько слов этой книги вам знакомо и сколько новых на страницу. Не уверены — выберите примерно: уровень можно поменять в любой момент"
-                         + (AppScope.hasLevelInSettings ? ", он есть и в Настройках." : "."))
+                    Text(String(localized: "Выберите свой уровень — посчитаем, сколько слов этой книги вам знакомо и сколько новых на страницу. Не уверены — выберите примерно: уровень можно поменять в любой момент")
+                         + (AppScope.hasLevelInSettings ? String(localized: ", он есть и в Настройках.") : "."))
                         .scaledFont(size: 15)
                         .foregroundStyle(Color.brandDark)
                         .fixedSize(horizontal: false, vertical: true)
@@ -44,7 +44,7 @@ struct BookPersonalSection: View {
                 }
             } label: {
                 HStack(spacing: 4) {
-                    Text(level?.title ?? "Не знаю")
+                    Text(level?.title ?? String(localized: "Не знаю"))
                     Image(systemName: "chevron.up.chevron.down")
                         .scaledFont(size: 12)
                 }
@@ -66,11 +66,11 @@ struct BookPersonalSection: View {
                 .foregroundStyle(Color.brandDark)
                 .fixedSize(horizontal: false, vertical: true)
             VStack(alignment: .leading, spacing: 4) {
-                fact("Знакомо ≈ \(percent(fit.known))% слов текста")
+                fact(String(localized: "Знакомо ≈ \(percent(fit.known))% слов текста"))
                 if fit.learning >= 0.005 {
-                    fact("Ещё \(percent(fit.learning))% — слова, которые вы учите")
+                    fact(String(localized: "Ещё \(percent(fit.learning))% — слова, которые вы учите"))
                 }
-                fact(fit.newWordsPerPage < 1 ? "Новых слов почти нет" : "≈ \(fit.newWordsPerPage) новых слов на страницу")
+                fact(fit.newWordsPerPage < 1 ? String(localized: "Новых слов почти нет") : String(localized: "≈ \(fit.newWordsPerPage) новых слов на страницу"))
             }
             .padding(.top, 4)
             Text("Знакомыми считаются слова до вашего уровня и выученные слова из словаря. Учите слова — и оценка растёт.")

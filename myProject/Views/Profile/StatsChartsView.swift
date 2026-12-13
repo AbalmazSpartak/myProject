@@ -7,7 +7,12 @@ enum ProfileSection: String, CaseIterable, Identifiable {
     case stats = "Статистика"
     var id: String { rawValue }
     /// Подпись вкладки; rawValue хранится в настройках и не меняется. В Stream аккаунта нет — «Общее»
-    var title: String { self == .account && !AppScope.hasAccount ? "Общее" : rawValue }
+    var title: String {
+        switch self {
+        case .account: AppScope.hasAccount ? String(localized: "Аккаунт") : String(localized: "Общее")
+        case .stats: String(localized: "Статистика")
+        }
+    }
 }
 
 struct ProfileSectionTabs: View {
@@ -157,11 +162,11 @@ struct StatsChartsView: View {
     private var vocabularyCard: some View {
         let total = vocabulary.learned + vocabulary.learning + vocabulary.relearning
         let rows: [(String, Int, Color)] = [
-            ("Выучены", vocabulary.learned, .brandScale4),
-            ("Изучаются", vocabulary.learning, .brandScale2),
-            ("Учим снова", vocabulary.relearning, .brandScale1),
+            (String(localized: "Выучены"), vocabulary.learned, .brandScale4),
+            (String(localized: "Изучаются"), vocabulary.learning, .brandScale2),
+            (String(localized: "Учим снова"), vocabulary.relearning, .brandScale1),
         ]
-        return StatCard(title: "Словарь", note: "интервальные повторения") {
+        return StatCard(title: String(localized: "Словарь"), note: String(localized: "интервальные повторения")) {
             HStack(spacing: 14) {
                 Chart {
                     ForEach(rows, id: \.0) { row in
@@ -208,7 +213,7 @@ struct StatsChartsView: View {
     // MARK: Уровни
 
     private var levelsCard: some View {
-        StatCard(title: "Уровни", note: "доля выученных слов, %") {
+        StatCard(title: String(localized: "Уровни"), note: String(localized: "доля выученных слов, %")) {
             Chart(levels) { item in
                 BarMark(x: .value("Уровень", item.level.rawValue), y: .value("Доля", item.percent), width: .fixed(30))
                     .foregroundStyle(Color.brandScale4)
@@ -237,7 +242,7 @@ struct StatsChartsView: View {
         let weekTotal = days.reduce(0) { $0 + $1.counts.values.reduce(0, +) }
         let allTotal = totals.values.reduce(0, +)
         let ratings = FSRSRating.allCases.map { $0 }
-        return StatCard(title: "Ответы по дням", note: "\(weekTotal) за 7 дней · \(allTotal.formatted()) всего") {
+        return StatCard(title: String(localized: "Ответы по дням"), note: String(localized: "\(weekTotal) за 7 дней · \(allTotal.formatted()) всего")) {
             Chart {
                 ForEach(days) { day in
                     ForEach(ratings, id: \.self) { rating in
@@ -290,9 +295,9 @@ struct StatsChartsView: View {
         let lastTwo = count % 100, last = count % 10
         if (11...14).contains(lastTwo) { return "дней" }
         switch last {
-        case 1: return "день"
-        case 2...4: return "дня"
-        default: return "дней"
+        case 1: return String(localized: "день")
+        case 2...4: return String(localized: "дня")
+        default: return String(localized: "дней")
         }
     }
 }

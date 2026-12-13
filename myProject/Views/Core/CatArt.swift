@@ -138,7 +138,7 @@ nonisolated enum CatArt {
             }
             if pose == .purr {
                 fill(Shapes.heart, p.heart)
-                ctx.draw(zText("мрр", size: 10, p.ink), at: CGPoint(x: 4, y: 32), anchor: .bottomLeading)
+                ctx.draw(zText(String(localized: "мрр"), size: 10, p.ink), at: CGPoint(x: 4, y: 32), anchor: .bottomLeading)
             }
             if pose == .happy {
                 for (x, y, s) in [(11.0, 31.0, 1.0), (55, 27, 0.8), (7, 66, 0.7), (59, 45, 0.6)] {

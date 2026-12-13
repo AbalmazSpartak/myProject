@@ -39,7 +39,7 @@ struct OverviewSettingsView: View {
                         }
                     }
                 } header: {
-                    SettingsView.header("Фокус дня")
+                    SettingsView.header(String(localized: "Фокус дня"))
                 } footer: {
                     Text("Большие карточки вверху «Обзора» — листаются свайпом, до трёх. При запуске видна средняя карточка, остальные — свайпом в стороны. Порядок — перетаскиванием, убрать — «−» (одна карточка остаётся всегда). «Интервальное повторение» — «Карточки для запоминания»: слова, которым пора на повторение, и новые по дневной норме.")
                         .textSelection(.enabled)
@@ -71,7 +71,7 @@ struct OverviewSettingsView: View {
                         }
                     }
                 } header: {
-                    SettingsView.header("Быстрый доступ")
+                    SettingsView.header(String(localized: "Быстрый доступ"))
                 } footer: {
                     Text("Плитки по две в ряд. Порядок — перетаскиванием за ручку справа, убрать — кнопкой «−».")
                         .textSelection(.enabled)
@@ -104,7 +104,7 @@ struct OverviewSettingsView: View {
         .brandListBackground()
         .navigationTitle("Обзор")
         .navigationBarTitleDisplayMode(.inline)
-        .lxAlert("Вернуть «Обзор» по умолчанию?", isPresented: $isConfirmingReset) {
+        .lxAlert(String(localized: "Вернуть «Обзор» по умолчанию?"), isPresented: $isConfirmingReset) {
             Button("Отмена", role: .cancel) {}
             Button("Вернуть", role: .destructive) { layout = .standard }
         } message: {
@@ -113,7 +113,7 @@ struct OverviewSettingsView: View {
     }
 
     private func focusTitle(_ section: MenuSection) -> String {
-        section == .flashcards ? "Интервальное повторение" : section.title
+        section == .flashcards ? String(localized: "Интервальное повторение") : section.title
     }
 
     private func focusRow(_ section: MenuSection) -> some View {

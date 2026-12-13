@@ -42,7 +42,7 @@ struct LiveAudioCard: View {
         }
         .task { await load() }
         .onChange(of: downloader.job?.done) { _, _ in saved = LiveAudioStore.audiobook(book: book.id) }
-        .lxDialog("Удалить живую озвучку этой книги?", isPresented: $isConfirmingDelete, titleVisibility: .visible) {
+        .lxDialog(String(localized: "Удалить живую озвучку этой книги?"), isPresented: $isConfirmingDelete, titleVisibility: .visible) {
             Button("Удалить", role: .destructive) {
                 if downloader.isDownloading(book.id) { downloader.cancel() }
                 if player.isCurrent(book.id) { player.stop() }
@@ -57,7 +57,7 @@ struct LiveAudioCard: View {
 
     private func card<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            LXSectionLabel(text: "Живой голос")
+            LXSectionLabel(text: String(localized: "Живой голос"))
             content()
         }
         .padding(16)
@@ -75,14 +75,14 @@ struct LiveAudioCard: View {
         Text(info(audiobook))
             .scaledFont(size: 14)
             .foregroundStyle(Color.brandDark)
-        LXButton(title: player.isCurrent(book.id) && player.isPlaying ? "Сейчас играет" : "Слушать живой голос",
+        LXButton(title: player.isCurrent(book.id) && player.isPlaying ? String(localized: "Сейчас играет") : String(localized: "Слушать живой голос"),
                  systemImage: "headphones") { isListening = true }
         if let job = downloader.job, job.book == book.id {
             ProgressView(value: job.fraction).tint(.brandTint)
             Text("Скачиваю: \(job.done) из \(job.total) глав. Слушать можно уже сейчас. Не закрывайте приложение, пока идёт загрузка.")
                 .scaledFont(size: 13)
                 .foregroundStyle(Color.brandMuted)
-            LXButton(title: "Остановить загрузку", systemImage: "stop.circle", style: .soft) { downloader.cancel() }
+            LXButton(title: String(localized: "Остановить загрузку"), systemImage: "stop.circle", style: .soft) { downloader.cancel() }
         } else {
             Text(downloaded == total
                  ? "Скачано целиком · \(ByteCountFormatter.string(fromByteCount: LiveAudioStore.size(book: book.id), countStyle: .file)). Играет без интернета."
@@ -95,12 +95,12 @@ struct LiveAudioCard: View {
                     .foregroundStyle(Color.statusLearning)
             }
             if downloaded < total {
-                LXButton(title: downloaded == 0 ? "Скачать (≈ \(megabytes(audiobook)))" : "Скачать остальное",
+                LXButton(title: downloaded == 0 ? String(localized: "Скачать (≈ \(megabytes(audiobook)))") : String(localized: "Скачать остальное"),
                          systemImage: "arrow.down.circle", style: .soft,
                          isEnabled: downloader.job == nil) { downloader.start(book: book.id) }
             }
         }
-        LXButton(title: "Удалить живую озвучку", systemImage: "trash", style: .text) { isConfirmingDelete = true }
+        LXButton(title: String(localized: "Удалить живую озвучку"), systemImage: "trash", style: .text) { isConfirmingDelete = true }
     }
 
     // MARK: - Нашли запись, ещё не выбрана
@@ -125,8 +125,8 @@ struct LiveAudioCard: View {
                     .foregroundStyle(Color.brandTint)
             }
         }
-        LXButton(title: "Слушать онлайн", systemImage: "play.circle") { use(audiobook, download: false) }
-        LXButton(title: "Скачать (≈ \(megabytes(audiobook)))", systemImage: "arrow.down.circle", style: .soft,
+        LXButton(title: String(localized: "Слушать онлайн"), systemImage: "play.circle") { use(audiobook, download: false) }
+        LXButton(title: String(localized: "Скачать (≈ \(megabytes(audiobook)))"), systemImage: "arrow.down.circle", style: .soft,
                  isEnabled: downloader.job == nil) { use(audiobook, download: true) }
         if let errorText {
             Text(errorText)
@@ -141,7 +141,7 @@ struct LiveAudioCard: View {
         do {
             try LiveAudioStore.save(audiobook, book: book.id)
         } catch {
-            errorText = "Не получилось сохранить запись на устройстве."
+            errorText = String(localized: "Не получилось сохранить запись на устройстве.")
             return
         }
         saved = audiobook
@@ -161,7 +161,7 @@ struct LiveAudioCard: View {
     }
 
     private func info(_ audiobook: LibriVox.Audiobook) -> String {
-        [audiobook.readerText.capitalizedFirst, LibriVox.durationText(audiobook.seconds), "\(audiobook.sections.count) глав"]
+        [audiobook.readerText.capitalizedFirst, LibriVox.durationText(audiobook.seconds), String(localized: "\(audiobook.sections.count) глав")]
             .filter { !$0.isEmpty }
             .joined(separator: " · ")
     }

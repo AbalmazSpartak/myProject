@@ -133,7 +133,7 @@ struct ReaderSelectionPanel: View {
                     .foregroundColor(Color.brandMuted)
             }
             if let translation {
-                Text(baseWord == nil ? translation : "Переводчик iOS: \(translation)")
+                Text(baseWord == nil ? translation : String(localized: "Переводчик iOS: \(translation)"))
                     .scaledFont(size: baseWord == nil ? 15 : 13)
                     .foregroundColor(.brandDark.opacity(baseWord == nil ? 0.75 : 0.55))
                     .lineLimit(6)
@@ -395,7 +395,7 @@ struct ReaderSelectionPanel: View {
     private var actionsView: some View {
         VStack(spacing: 10) {
             if isSingleWord, let onOpenCard {
-                primaryButton("Карточка", icon: "text.book.closed", action: onOpenCard)
+                primaryButton(String(localized: "Карточка"), icon: "text.book.closed", action: onOpenCard)
             } else if isEnglish, !isSingleWord, TranslationTarget.canTranslateEnglish {
                 primaryButton("Google", icon: "globe") {
                     if let url = Self.googleTranslateURL(text) { googlePage = GooglePage(url: url) }
@@ -403,7 +403,7 @@ struct ReaderSelectionPanel: View {
             }
             HStack(spacing: 6) {
                 if isSingleWord, isEnglish, systemTranslatorOn, TranslationTarget.canTranslateEnglish {
-                    miniButton(translation == nil ? "Перевести" : "Готово", icon: "character.bubble", disabled: translation != nil || isTranslating) {
+                    miniButton(translation == nil ? String(localized: "Перевести") : String(localized: "Готово"), icon: "character.bubble", disabled: translation != nil || isTranslating) {
                         if config == nil {
                             config = TranslationSession.Configuration(source: Locale.Language(identifier: "en"),
                                                                       target: TranslationTarget.language)
@@ -414,21 +414,21 @@ struct ReaderSelectionPanel: View {
                 }
                 // Толкование из словаря iPhone (в неанглийских книгах перевода на русский нет — оно главное)
                 if isSingleWord {
-                    miniButton("Толкование", icon: "text.magnifyingglass", action: openDefinition)
+                    miniButton(String(localized: "Толкование"), icon: "text.magnifyingglass", action: openDefinition)
                 }
-                miniButton(copied ? "Скопировано" : "Копировать", icon: "doc.on.doc") {
+                miniButton(copied ? String(localized: "Скопировано") : String(localized: "Копировать"), icon: "doc.on.doc") {
                     UIPasteboard.general.string = text
                     copied = true
                 }
                 if let onNote {
-                    miniButton("Заметка", icon: "note.text.badge.plus", action: onNote)
+                    miniButton(String(localized: "Заметка"), icon: "note.text.badge.plus", action: onNote)
                 }
                 if let onSketch {
-                    miniButton("Нарисовать", icon: "pencil.and.scribble", action: onSketch)
+                    miniButton(String(localized: "Нарисовать"), icon: "pencil.and.scribble", action: onSketch)
                 }
                 // Stream: словаря нет (AppScope)
                 if isEnglish && fitsDictionary && AppScope.hasWordLists {
-                    miniButton(isAdded ? "В словаре" : "В словарь", icon: isAdded ? "checkmark.circle.fill" : "plus.circle",
+                    miniButton(isAdded ? String(localized: "В словаре") : String(localized: "В словарь"), icon: isAdded ? "checkmark.circle.fill" : "plus.circle",
                                disabled: isAdded || (isSingleWord && systemTranslatorOn && translation == nil && !rudeHidden && baseWord == nil && bookSuggestion == nil)) {
                         if dictionaryTranslation != nil {
                             add()
@@ -482,7 +482,7 @@ struct ReaderSelectionPanel: View {
         .buttonStyle(.plain)
         .foregroundColor(.brandDark)
         .disabled(disabled)
-        .opacity(disabled && !(title == "В словаре" || title == "Готово") ? 0.4 : 1)
+        .opacity(disabled && !(title == String(localized: "В словаре") || title == String(localized: "Готово")) ? 0.4 : 1)
     }
 
     /// Фраза — своим словом в словаре книги, с переводом; учится в тренировках, как слова
