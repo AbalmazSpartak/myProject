@@ -142,6 +142,26 @@ struct SettingsView: View {
         }
     }
 
+    /// Язык интерфейса: сразу, без перезапуска; после перестройки приложения Настройки открываются снова
+    private var languageSection: some View {
+        Section {
+            Picker("Язык приложения", selection: Binding(get: { AppLanguage.stored }, set: { code in
+                SettingsReturn.isPending = true
+                AppLanguage.set(code)
+            })) {
+                Text("Как в системе").tag("")
+                ForEach(AppLanguage.choices, id: \.code) { choice in
+                    Text(verbatim: choice.title).tag(choice.code)
+                }
+            }
+        } header: {
+            Self.header(String(localized: "Язык"))
+        } footer: {
+            Text("Слова в книгах переводятся на язык телефона, какой бы язык приложения ни был выбран.")
+                .textSelection(.enabled)
+        }
+    }
+
     /// Мой уровень английского: по нему книги показывают, сколько слов знакомо («Для вас» на странице книги)
     private var levelSection: some View {
         Section {
@@ -188,6 +208,8 @@ struct SettingsView: View {
                         modeSection
                         speechLink
                     }
+
+                    if AppScope.hasLanguageSwitch { languageSection }
 
                     if AppScope.hasLevelInSettings { levelSection }
 
