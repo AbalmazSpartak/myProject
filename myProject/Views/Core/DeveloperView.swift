@@ -16,6 +16,8 @@ struct DeveloperView: View {
     @State private var showConfirmFSRSReset = false
     @State private var lastActionMessage: String?
     @AppStorage(Subscription.simulateMissingKey) private var simulateNoSubscription = false
+    /// Примерить выпуск-читалку (AppScope) в отладочной сборке
+    @AppStorage(AppScope.debugReaderKey) private var readerRelease = false
     /// После «Применить» шрифты приложение перестраивается — снова открыть «Оформление»
     @State private var showAppearance = false
     
@@ -23,6 +25,13 @@ struct DeveloperView: View {
         NavigationStack {
             Form {
                 Group {
+                    Section(footer: Text("Как в сборке для людей (Release): только читалка — без озвучки книг, обучения, аккаунта, ИИ-подсказок и словаря из книги. Действует после перезапуска приложения (смахнуть его и открыть снова). Выключили — режим «Читаю» снимается, выбрать режим можно в Настройках.")) {
+                        Toggle("Как в выпуске: только читалка", isOn: $readerRelease)
+                            .onChange(of: readerRelease) { _, isOn in
+                                if !isOn { UserDefaults.standard.set(false, forKey: AppMode.readerOnlyKey) }
+                            }
+                    }
+
                     Section(footer: Text("Показывает, как выглядят закрытые места: создание тем и поле комментария.")) {
                         Toggle("Изобразить «без подписки»", isOn: $simulateNoSubscription)
                     }

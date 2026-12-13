@@ -377,7 +377,8 @@ final class NeuralVoice {
     var isDownloading: Bool { downloadTask != nil }
 
     /// Голос скачан — слова озвучиваются им, иначе системным
-    var isActive: Bool { phase == .ready }
+    /// В выпуске-читалке озвучки нет: слова говорит системный голос, даже если модель скачана (AppScope)
+    var isActive: Bool { phase == .ready && AppScope.hasVoice }
 
     var selectedVoice: Int {
         UserDefaults.standard.object(forKey: Self.voiceKey) as? Int ?? 1

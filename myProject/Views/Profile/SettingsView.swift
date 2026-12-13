@@ -179,7 +179,9 @@ struct SettingsView: View {
                 Group {
                     // Оформление сверху; дальше в каждом режиме свой порядок: «Изучение» — озвучка, «Чтение» — режим
                     appearanceLink
-                    if mode == .learning {
+                    // Выпуск-читалка (AppScope): режим всегда «Читаю», озвучки книг нет — обоих разделов нет
+                    if AppScope.isReaderApp {
+                    } else if mode == .learning {
                         speechLink
                         modeSection
                     } else {
@@ -203,14 +205,15 @@ struct SettingsView: View {
                         Self.header("Напоминание")
                     } footer: {
                         Text(notificationsDenied
-                             ? "Уведомления запрещены — включите их в Настройках iPhone → LexiStream → Уведомления."
+                             ? "Уведомления запрещены — включите их в Настройках iPhone → Stream → Уведомления."
                              : mode == .learning
                              ? "Раз в день, без спешки и счётчиков — просто повод уделить словам пару минут."
                              : "Раз в день, без спешки — просто повод почитать пару страниц.")
                             .textSelection(.enabled)
                     }
 
-                    // Аккаунт
+                    // Аккаунт — пока без синхронизации; в выпуске-читалке его нет
+                    if AppScope.hasAccount {
                     Section {
                         NavigationLink {
                             AccountView()
@@ -221,6 +224,7 @@ struct SettingsView: View {
                                 Text(Account.shared.email ?? "Войти").foregroundColor(Color.brandMuted)
                             }
                         }
+                    }
                     }
 
                     // Резервная копия

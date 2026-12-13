@@ -50,6 +50,7 @@
 		C8CC0B5D306B4E0E00E8C3A6 /* Exceptions for "myProject" folder in "myProject" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				"Info-Reader.plist",
 				Info.plist,
 			);
 			target = 000000000000000100000000 /* myProject */;
@@ -381,7 +382,7 @@
 				ENABLE_USER_SELECTED_FILES = readonly;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = myProject/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = LexiStream;
+				INFOPLIST_KEY_CFBundleDisplayName = Stream;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_NSCameraUsageDescription = "Камера нужна, чтобы распознать английский текст и добавить из него слова в словарь.";
 				OTHER_LDFLAGS = (
@@ -434,8 +435,8 @@
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SELECTED_FILES = readonly;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = myProject/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = LexiStream;
+				INFOPLIST_FILE = "myProject/Info-Reader.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Stream;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_NSCameraUsageDescription = "Камера нужна, чтобы распознать английский текст и добавить из него слова в словарь.";
 				OTHER_LDFLAGS = (

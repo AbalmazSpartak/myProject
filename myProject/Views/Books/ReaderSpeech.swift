@@ -240,7 +240,7 @@ final class ReaderSpeech: NSObject {
     /// тихо, без звука готовит первые ~16 с с места остановки — откроете её, ▶️ начнёт чтение сразу.
     /// Только если включено «Загружать при запуске» и книга английская
     static func prepareLastBook(in context: ModelContext) {
-        guard AppMode.current == .reading,
+        guard AppScope.hasVoice, AppMode.current == .reading,
               UserDefaults.standard.object(forKey: KokoroML.preloadKey) as? Bool ?? true,
               let saved = UserDefaults.standard.string(forKey: lastReadAloudKey)?.split(separator: "|"), saved.count == 2,
               let id = UUID(uuidString: String(saved[0])), saved[1].hasPrefix("en"),
@@ -542,7 +542,7 @@ final class ReaderSpeech: NSObject {
 
     /// Голос книги — заранее в память: Kokoro на нейроядре загружается ~25 с, первая фраза не ждёт
     func preloadVoice() {
-        guard let voice = NeuralVoice.shared.bookVoice(language: language ?? BookLanguage.english),
+        guard AppScope.hasVoice, let voice = NeuralVoice.shared.bookVoice(language: language ?? BookLanguage.english),
               case .kokoroML = voice.engine else { return }
         KokoroML.shared.preload()
     }

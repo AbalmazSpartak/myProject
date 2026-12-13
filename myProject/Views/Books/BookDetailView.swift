@@ -70,9 +70,12 @@ struct BookDetailView: View {
                     actions.padding(.top, 18)
                     bookWordsCard.padding(.top, 14)
                     aboutRows.padding(.top, 14)
-                    LiveAudioCard(book: book).padding(.top, 18)
-                    audiobookCard.padding(.top, 18)
-                    if AppMode.tapTranslationEnabled { dictionaryButton.padding(.top, 12) }
+                    // Выпуск-читалка (AppScope): без озвучки и без словаря из книги
+                    if AppScope.hasVoice {
+                        LiveAudioCard(book: book).padding(.top, 18)
+                        audiobookCard.padding(.top, 18)
+                    }
+                    if AppScope.hasBookDictionary, AppMode.tapTranslationEnabled { dictionaryButton.padding(.top, 12) }
                 }
                 .padding(.horizontal, 24)
                 .padding(.top, 20)
@@ -112,7 +115,7 @@ struct BookDetailView: View {
             if book.isTextPending { await loadText(silently: true) }
             await loadDetails()
             // Один раз: после возврата из читалки страница не должна открыть её снова
-            if startsListening, !didAutoListen {
+            if startsListening, AppScope.hasVoice, !didAutoListen {
                 didAutoListen = true
                 listensOnOpen = true
                 listenChapter = nil
@@ -234,12 +237,14 @@ struct BookDetailView: View {
             } label: {
                 NewButtonLabel(title: isStarted ? "Продолжить" : "Читать", systemImage: "book.closed", isMain: true)
             }
-            Button {
-                listensOnOpen = true
-                listenChapter = nil
-                isReading = true
-            } label: {
-                NewButtonLabel(title: "Слушать", systemImage: "headphones")
+            if AppScope.hasVoice {
+                Button {
+                    listensOnOpen = true
+                    listenChapter = nil
+                    isReading = true
+                } label: {
+                    NewButtonLabel(title: "Слушать", systemImage: "headphones")
+                }
             }
         }
         .buttonStyle(.plain)
@@ -259,18 +264,20 @@ struct BookDetailView: View {
                     .frame(maxWidth: .infinity, minHeight: 52)
                     .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.brandButton))
             }
-            Button {
-                listensOnOpen = true
-                listenChapter = nil
-                isReading = true
-            } label: {
-                Label("Слушать", systemImage: "headphones")
-                    .scaledFont(size: 16, weight: .semibold)
-                    // Значок и слово — одним цветом вместе с рамкой кнопки
-                    .foregroundStyle(Color.brandButton)
-                    .frame(maxWidth: .infinity, minHeight: 52)
-                    .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.cardBackground))
-                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Color.brandButton, lineWidth: 1.5))
+            if AppScope.hasVoice {
+                Button {
+                    listensOnOpen = true
+                    listenChapter = nil
+                    isReading = true
+                } label: {
+                    Label("Слушать", systemImage: "headphones")
+                        .scaledFont(size: 16, weight: .semibold)
+                        // Значок и слово — одним цветом вместе с рамкой кнопки
+                        .foregroundStyle(Color.brandButton)
+                        .frame(maxWidth: .infinity, minHeight: 52)
+                        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.cardBackground))
+                        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Color.brandButton, lineWidth: 1.5))
+                }
             }
         }
         .buttonStyle(.plain)

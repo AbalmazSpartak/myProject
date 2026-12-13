@@ -111,8 +111,11 @@ struct LibraryHomeView<Search: View>: View {
             HStack(spacing: 12) {
                 Button { onRead(book) } label: { LibraryButton(title: "Читать", systemImage: "book", isMain: true) }
                     .buttonStyle(.plain)
-                Button { onListen(book) } label: { LibraryButton(title: "Слушать", systemImage: "headphones") }
-                    .buttonStyle(.plain)
+                // В выпуске-читалке озвучки нет (AppScope)
+                if AppScope.hasVoice {
+                    Button { onListen(book) } label: { LibraryButton(title: "Слушать", systemImage: "headphones") }
+                        .buttonStyle(.plain)
+                }
             }
         }
         .padding(16)
@@ -225,7 +228,7 @@ struct LibraryHomeView<Search: View>: View {
             VStack(alignment: .leading, spacing: 6) {
                 cover(book, shadow: NewStyle.yellow, offset: 4)
                     .overlay(alignment: .bottomTrailing) {
-                        if Self.hasAudio(book) {
+                        if AppScope.hasVoice, Self.hasAudio(book) {
                             Image(systemName: "headphones")
                                 .scaledFont(size: 12, weight: .semibold)
                                 .foregroundColor(isSketch ? NewStyle.onYellow : .white)
@@ -252,7 +255,9 @@ struct LibraryHomeView<Search: View>: View {
         }
         .buttonStyle(.plain)
         .lxContextMenu {
-            Button { onListen(book) } label: { Label("Слушать", systemImage: "headphones") }
+            if AppScope.hasVoice {
+                Button { onListen(book) } label: { Label("Слушать", systemImage: "headphones") }
+            }
             Button(role: .destructive) { onDelete(book) } label: { Label("Удалить книгу", systemImage: "trash") }
         }
         .accessibilityLabel("\(book.title). \(Self.progressLabel(book))")
@@ -279,9 +284,11 @@ struct LibraryHomeView<Search: View>: View {
                     .scaledFont(size: 15)
                     .foregroundColor(Color.brandMuted)
                     .multilineTextAlignment(.center)
-                Button(action: onSearchAudio) { LibraryButton(title: "Поискать в аудиокнигах", systemImage: "headphones") }
-                    .buttonStyle(.plain)
-                    .padding(.top, 6)
+                if AppScope.hasVoice {
+                    Button(action: onSearchAudio) { LibraryButton(title: "Поискать в аудиокнигах", systemImage: "headphones") }
+                        .buttonStyle(.plain)
+                        .padding(.top, 6)
+                }
             }
             .frame(maxWidth: .infinity)
             .padding(.top, 30)
@@ -318,8 +325,10 @@ struct LibraryHomeView<Search: View>: View {
                 HStack(spacing: 10) {
                     Button { onRead(book) } label: { LibraryButton(title: "Читать", isMain: true, compact: true) }
                         .buttonStyle(.plain)
-                    Button { onListen(book) } label: { LibraryButton(title: "Слушать", compact: true) }
-                        .buttonStyle(.plain)
+                    if AppScope.hasVoice {
+                        Button { onListen(book) } label: { LibraryButton(title: "Слушать", compact: true) }
+                            .buttonStyle(.plain)
+                    }
                 }
                 .padding(.top, 4)
             }

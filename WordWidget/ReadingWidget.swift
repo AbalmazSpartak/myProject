@@ -160,7 +160,7 @@ struct ReadingWidgetView: View {
     private var empty: some View {
         VStack(spacing: 6) {
             Image(systemName: "book.closed").font(.title)
-            Text("Откройте книгу в LexiStream, и здесь появится «Продолжить»")
+            Text("Откройте книгу в Stream, и здесь появится «Продолжить»")
                 .font(.footnote)
                 .multilineTextAlignment(.center)
                 .foregroundStyle(.secondary)

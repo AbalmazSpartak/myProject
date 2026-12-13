@@ -41,19 +41,22 @@ extension BookReaderView {
                     .contentShape(Rectangle())
             }
             .accessibilityLabel("Книги")
-            Button(action: toggleListening) {
-                if listeningIsLoading {
-                    // Голос готовит фразу или грузится запись — нажатие ставит на паузу, как обычно
-                    ProgressView()
-                        .tint(style.text)
-                        .frame(width: 26, height: 26)
-                } else {
-                    Image(systemName: listeningIsPlaying ? "pause.circle.fill" : "play.circle.fill")
-                        .scaledFont(size: 24)
-                        .foregroundColor(style.text)
+            // Выпуск-читалка (AppScope): чтения вслух нет
+            if AppScope.hasVoice {
+                Button(action: toggleListening) {
+                    if listeningIsLoading {
+                        // Голос готовит фразу или грузится запись — нажатие ставит на паузу, как обычно
+                        ProgressView()
+                            .tint(style.text)
+                            .frame(width: 26, height: 26)
+                    } else {
+                        Image(systemName: listeningIsPlaying ? "pause.circle.fill" : "play.circle.fill")
+                            .scaledFont(size: 24)
+                            .foregroundColor(style.text)
+                    }
                 }
+                .accessibilityLabel(listeningIsPlaying ? "Пауза" : "Слушать")
             }
-            .accessibilityLabel(listeningIsPlaying ? "Пауза" : "Слушать")
             Spacer()
             // Рисование — только на страницах: в прокрутке нет постоянных мест для рисунков
             if style.layout == .pages {
@@ -71,8 +74,10 @@ extension BookReaderView {
             }
             .accessibilityLabel("Оформление")
             LXMenu {
-                Button { isShowingPlayer = true } label: {
-                    Label("Плеер", systemImage: "headphones")
+                if AppScope.hasVoice {
+                    Button { isShowingPlayer = true } label: {
+                        Label("Плеер", systemImage: "headphones")
+                    }
                 }
                 Button { isShowingNames = true } label: {
                     Label("Герои и места", systemImage: "person.2")
@@ -100,13 +105,14 @@ extension BookReaderView {
                         Label(inkHidden ? "Показать рисунки" : "Скрыть рисунки", systemImage: inkHidden ? "eye" : "eye.slash")
                     }
                 }
-                if isEnglish, AppMode.tapTranslationEnabled {
+                if isEnglish, AppScope.hasBookDictionary, AppMode.tapTranslationEnabled {
                     Button { isShowingDictionary = true } label: {
                         Label("Словарь из книги", systemImage: "text.book.closed")
                     }
                 }
                 translationMenu
-                if AppDesign.isSketch {
+                if !AppScope.hasVoice {
+                } else if AppDesign.isSketch {
                     Section("Скорость чтения вслух") {
                         LXMenuPicker(title: "Скорость чтения вслух", selection: $speechSpeed, options: ReaderSpeech.speeds) { speed in
                             Text(speed == 1 ? "Обычная" : "\(speed.formatted(.number.locale(Locale(identifier: "ru_RU"))))×")

@@ -228,9 +228,12 @@ private struct ReaderProfileView: View {
             }
             soonCard("Время чтения", note: "минут в день")
             soonCard("Страницы по месяцам", note: "последние 6 месяцев")
-            HStack(spacing: 10) {
-                soonTile("Слова из книг в словаре")
-                soonTile("Прослушано в аудио")
+            // Слова в словарь и аудио — обучение и озвучка: в выпуске-читалке их нет
+            if !AppScope.isReaderApp {
+                HStack(spacing: 10) {
+                    soonTile("Слова из книг в словаре")
+                    soonTile("Прослушано в аудио")
+                }
             }
         }
     }

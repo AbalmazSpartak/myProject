@@ -31,7 +31,7 @@ struct ProfileAccountTab: View {
             }
             header("Общее")
             general
-            if account.isSignedIn { signOutButton }
+            if AppScope.hasAccount, account.isSignedIn { signOutButton }
         }
         .navigationDestination(item: $openedBook) { book in
             BookDetailView(book: book).toolbar(.hidden, for: .tabBar)
@@ -82,16 +82,21 @@ struct ProfileAccountTab: View {
                 .padding(16)
                 .card()
             }
-            VStack(spacing: 0) {
-                row("bookmark", "Закладки", value: "скоро", showsChevron: false)
-                divider
-                row("note.text", "Заметки", value: "скоро", showsChevron: false)
+            // Заглушки «скоро»: закладки и заметки уже есть во вкладке «Закладки» — в выпуске-читалке не показываем
+            if !AppScope.isReaderApp {
+                VStack(spacing: 0) {
+                    row("bookmark", "Закладки", value: "скоро", showsChevron: false)
+                    divider
+                    row("note.text", "Заметки", value: "скоро", showsChevron: false)
+                }
+                .card()
             }
-            .card()
-            header("Читалка и озвучка")
+            header(AppScope.hasVoice ? "Читалка и озвучка" : "Читалка")
             VStack(spacing: 0) {
-                NavigationLink { SpeechSettingsView(mode: .reading) } label: { row("speaker.wave.2", "Озвучка и голос") }
-                divider
+                if AppScope.hasVoice {
+                    NavigationLink { SpeechSettingsView(mode: .reading) } label: { row("speaker.wave.2", "Озвучка и голос") }
+                    divider
+                }
                 Button { showBookAppearance = true } label: { row("textformat.size", "Шрифт, размер и страница") }
             }
             .buttonStyle(.plain)
@@ -124,10 +129,12 @@ struct ProfileAccountTab: View {
             // Стиль, тема, цвета, книги — всё про внешний вид на одном экране
             NavigationLink { AppearanceSettingsView() } label: { row("paintpalette", "Оформление", value: themeTitle) }
             divider
-            NavigationLink { AccountView() } label: {
-                row("arrow.triangle.2.circlepath.icloud", "Синхронизация", value: account.isSignedIn ? "Включена" : "Войдите")
+            if AppScope.hasAccount {
+                NavigationLink { AccountView() } label: {
+                    row("arrow.triangle.2.circlepath.icloud", "Синхронизация", value: account.isSignedIn ? "Включена" : "Войдите")
+                }
+                divider
             }
-            divider
             Button { showSettings = true } label: { row("gearshape", "Все настройки") }
         }
         .buttonStyle(.plain)
@@ -225,14 +232,18 @@ struct ProfileHeaderCard: View {
                 avatar
                 VStack(alignment: .leading, spacing: 2) {
                     Text(profile.name).scaledFont(size: 18, weight: .semibold).foregroundColor(.brandDark).lineLimit(1)
-                    Text(account.email ?? "Вход не выполнен")
-                        .scaledFont(size: 13).foregroundColor(.brandMuted).lineLimit(1)
+                    if AppScope.hasAccount {
+                        Text(account.email ?? "Вход не выполнен")
+                            .scaledFont(size: 13).foregroundColor(.brandMuted).lineLimit(1)
+                    }
                 }
                 Spacer(minLength: 0)
             }
             HStack(spacing: 10) {
                 Button { showPersonalData = true } label: { outlined("Изменить", "pencil") }
-                NavigationLink { AccountView() } label: { outlined("Аккаунт", "person") }
+                if AppScope.hasAccount {
+                    NavigationLink { AccountView() } label: { outlined("Аккаунт", "person") }
+                }
             }
             .buttonStyle(.plain)
         }

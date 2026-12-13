@@ -404,10 +404,10 @@ struct BookReaderView: View {
             // Слово могли добавить в словарь или отметить «Знаю» — статусы в тексте обновляем, текст при этом не пропадает
             if style.showsStatus { statusVersion += 1 }
         }) { tapped in
-            WordLookupView(tapped: tapped, bookTitle: book.title) {
+            WordLookupView(tapped: tapped, bookTitle: book.title, onReadFromHere: AppScope.hasVoice ? {
                 tappedWord = nil
                 speech.start(from: tapped.paragraph, offset: tapped.location)
-            }
+            } : nil)
                 .presentationDetents([.medium, .large])
                 .appThemedColorScheme()
         }
@@ -640,7 +640,7 @@ struct BookReaderView: View {
             book.position = chapterStarts[target] + local
         }
         // «Слушать» нейроголосом — всегда с места, где голос остановился, даже если потом листали дальше глазами
-        if listensOnOpen, listenFromChapter == nil, !opensLive, !LiveAudioStore.prefersLive(book: book.id),
+        if listensOnOpen, AppScope.hasVoice, listenFromChapter == nil, !opensLive, !LiveAudioStore.prefersLive(book: book.id),
            let place = Self.speechPlace(book: book.id), place < chapterStarts.last.map({ $0 + (chapters.last?.paragraphs.count ?? 0) }) ?? 0 {
             book.position = place
         }
@@ -654,7 +654,8 @@ struct BookReaderView: View {
     /// Вошли послушать: плеер — сразу, до загрузки книги (текст не мелькает). Живой голос — если открыли его
     /// («Аудио», карточка «Живой голос») или книгу в прошлый раз слушали им («Слушать» — с места, где остановились)
     private func setUpListening() {
-        guard listensOnOpen, !didSetUpListening else { return }
+        // Выпуск-читалка (AppScope): озвучки нет — «Слушать» из виджета или Siri просто открывает книгу
+        guard listensOnOpen, AppScope.hasVoice, !didSetUpListening else { return }
         didSetUpListening = true
         if opensLive {
             playerVoice = .live

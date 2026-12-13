@@ -83,7 +83,7 @@ struct ListeningWidgetView: View {
             } else {
                 VStack(spacing: 6) {
                     Image(systemName: "headphones").font(.title)
-                    Text("Включите озвучку книги в LexiStream, и здесь появится «Продолжить слушать»")
+                    Text("Включите озвучку книги в Stream, и здесь появится «Продолжить слушать»")
                         .font(.footnote)
                         .multilineTextAlignment(.center)
                         .foregroundStyle(.secondary)

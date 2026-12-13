@@ -93,7 +93,7 @@ final class KokoroML {
     /// или приложение обновилось: тогда iOS заново компилирует модель под нейроядро (~25 с вместо ~2 с) — пусть это
     /// случится сейчас, при запуске, а не при первом открытии книги
     func preloadIfReading() {
-        guard AppMode.current == .reading,
+        guard AppScope.hasVoice, AppMode.current == .reading,
               UserDefaults.standard.object(forKey: Self.preloadKey) as? Bool ?? true,
               let voice = NeuralVoice.shared.bookVoice(language: BookLanguage.english),
               case .kokoroML = voice.engine else { return }

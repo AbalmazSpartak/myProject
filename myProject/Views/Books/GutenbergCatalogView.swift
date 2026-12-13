@@ -90,6 +90,8 @@ struct GutenbergCatalogView: View {
             }
             .brandListBackground()
             .safeAreaInset(edge: .top) {
+                // Выпуск-читалка (AppScope): аудиокниг нет — переключателя «Книги / Аудиокниги» тоже
+                if AppScope.hasVoice {
                 // Сортировка — рядом с переключателем: панель сверху во время поиска прячется
                 VStack(spacing: 8) {
                     if AppDesign.isSketch {
@@ -121,6 +123,7 @@ struct GutenbergCatalogView: View {
                 .padding(.horizontal, 16)
                 .padding(.vertical, 8)
                 .background(Color.brandBackground)
+                }
             }
             .onChange(of: kind) { _, _ in Task { await load() } }
             .lxDialog(pendingAudio.map { "«\($0.title)» · \(LibriVox.durationText($0.seconds))" } ?? "",

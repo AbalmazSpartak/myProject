@@ -30,6 +30,8 @@ struct MyApp: App {
     private var startupError: String?
 
     init() {
+        // Выпуск — читалка: режим «Только читалка» до того, как кто-то прочтёт настройки (AppScope)
+        AppScope.applyAtLaunch()
         AppFonts.register()
         SketchChrome.apply(AppDesign.isSketch)
         do {
@@ -52,8 +54,10 @@ struct MyApp: App {
                 DataPreloader.resetImagesIfSourcesChanged(context: mainContext)
                 // «Чтение»: голос для английских книг — заранее в память, и начало последней озвученной книги
                 // готовится заранее (если включено в настройках)
-                KokoroML.shared.preloadIfReading()
-                ReaderSpeech.prepareLastBook(in: mainContext)
+                if AppScope.hasVoice {
+                    KokoroML.shared.preloadIfReading()
+                    ReaderSpeech.prepareLastBook(in: mainContext)
+                }
                 // Поиск iPhone: книги и свои слова; Siri — список книг для «Открой книгу»
                 SpotlightIndex.refresh(in: mainContext)
                 LexiStreamShortcuts.updateAppShortcutParameters()
@@ -98,7 +102,7 @@ struct MyApp: App {
                 // Один раз: главы уже добавленных книг по строкам-заголовкам («STAVE ONE.»)
                 if let context = container?.mainContext { Task { await ChapterRegroup.runOnce(in: context) } }
                 // Вернулись в приложение — Kokoro мог выгрузиться (10 минут без чтения)
-                KokoroML.shared.preloadIfReading()
+                if AppScope.hasVoice { KokoroML.shared.preloadIfReading() }
                 #if DEBUG
                 // Энергосбережение, нагрев, зарядка — в журнал (от них скорость голоса меняется в 1,5–2 раза)
                 PhoneState.startLogging()

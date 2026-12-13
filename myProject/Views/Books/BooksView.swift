@@ -37,8 +37,9 @@ struct BooksView: View {
     @AppStorage("books_sort") private var sort: BookSort = .opened
 
     /// Разделы плашки: при нижней панели «Чтения» у «Подписок» своя вкладка — здесь их не повторяем
+    /// В выпуске-читалке озвучки нет — нет и «Аудиокниг» (AppScope)
     private var tabs: [LibraryTab] {
-        hasTabBar ? LibraryTab.allCases.filter { $0 != .subscriptions } : LibraryTab.allCases
+        LibraryTab.allCases.filter { !(hasTabBar && $0 == .subscriptions) && (AppScope.hasVoice || $0 != .audio) }
     }
 
     var body: some View {
@@ -78,8 +79,10 @@ struct BooksView: View {
                 Group {
                     libraryHome
                         .tag(LibraryTab.mine)
-                    AudioLibraryView(books: books) { listenBook = $0 }
-                        .tag(LibraryTab.audio)
+                    if tabs.contains(.audio) {
+                        AudioLibraryView(books: books) { listenBook = $0 }
+                            .tag(LibraryTab.audio)
+                    }
                     if tabs.contains(.subscriptions) {
                         subscriptions
                             .tag(LibraryTab.subscriptions)
@@ -96,7 +99,7 @@ struct BooksView: View {
             }
         }
         .background(Color.brandBackground.ignoresSafeArea())
-        .safeAreaInset(edge: .bottom) { AudiobookRecordingBar() }
+        .safeAreaInset(edge: .bottom) { if AppScope.hasVoice { AudiobookRecordingBar() } }
         .overlay {
             if isParsing { BookImportProgressView(progress: importProgress) }
         }

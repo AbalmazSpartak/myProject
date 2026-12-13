@@ -6,6 +6,8 @@ enum ProfileSection: String, CaseIterable, Identifiable {
     case account = "Аккаунт"
     case stats = "Статистика"
     var id: String { rawValue }
+    /// Подпись вкладки; rawValue хранится в настройках и не меняется. В выпуске-читалке аккаунта нет — «Общее»
+    var title: String { self == .account && !AppScope.hasAccount ? "Общее" : rawValue }
 }
 
 struct ProfileSectionTabs: View {
@@ -13,7 +15,7 @@ struct ProfileSectionTabs: View {
 
     var body: some View {
         if AppDesign.isSketch {
-            SketchTabs(items: ProfileSection.allCases, title: \.rawValue, selection: $selection)
+            SketchTabs(items: ProfileSection.allCases, title: \.title, selection: $selection)
                 .padding(.horizontal, 20)
         } else {
             classic
@@ -28,7 +30,7 @@ struct ProfileSectionTabs: View {
                     Haptics.tap()
                     selection = section
                 } label: {
-                    Text(section.rawValue)
+                    Text(section.title)
                         .scaledFont(size: 14, weight: selection == section ? .semibold : .regular)
                         .foregroundColor(selection == section ? .brandDark : .brandMuted)
                         .frame(height: 40)
