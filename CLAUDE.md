@@ -29,6 +29,10 @@
 - `server/account` (login and account), `server/ai` (AI hints and book word translation, with quotas and a monthly budget), `server/word-race` — Cloudflare Workers deployed with `wrangler`.
 - Local secrets live in `server/**/.dev.vars` (gitignored); never commit keys.
 
+## Database schema (SwiftData)
+- The schema is versioned: `Shared/AppSchema.swift` (`SchemaV1`, version 1.0.0 since 2026-12-13) and `AppSchemaMigrationPlan`; the app and the widget open the store via `AppGroup.container(url:)`.
+- Changing stored fields of any `@Model` in `Shared/` needs a new schema version and a migration stage, otherwise an update can fail to open people's databases (books, bookmarks, words). `./scripts/run_tests.sh` compares the fields with `scripts/schema.lock.json` and fails until you add `SchemaV<N+1>`, a stage, and run `python3 scripts/check_schema.py --update`.
+
 ## Word List (master database)
 - `myProject/Resources/words.csv` is the single source of truth for built-in words. Edit it, never regenerate it from an external spreadsheet export without merging.
 - Columns: `Word,PoS,IPA,Translation,Example,Level,Topic,Tags`. IPA without brackets, translation variants separated by commas, target word in the example marked `<b>…</b>`, one meaning per row.

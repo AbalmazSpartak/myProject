@@ -36,7 +36,7 @@ struct MyApp: App {
         SketchChrome.apply(AppDesign.isSketch)
         do {
             // База — в общей с виджетом папке: виджет «Повторение» оценивает слова прямо в ней
-            let sharedContainer = try ModelContainer(for: AppGroup.schema, configurations: ModelConfiguration(url: Self.storeURL()))
+            let sharedContainer = try AppGroup.container(url: Self.storeURL())
             self.container = sharedContainer
             Self.sharedContainer = sharedContainer
 
