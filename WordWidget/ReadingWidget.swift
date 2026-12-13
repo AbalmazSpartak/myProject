@@ -81,7 +81,7 @@ struct ReadingWidgetView: View {
         Group {
             if let book = entry.book {
                 content(book)
-                    .widgetURL(URL(string: "lexistream://read/\(book.id.uuidString)"))
+                    .widgetURL(URL(string: "\(AppBrand.urlScheme)://read/\(book.id.uuidString)"))
             } else {
                 empty
             }
@@ -160,7 +160,7 @@ struct ReadingWidgetView: View {
     private var empty: some View {
         VStack(spacing: 6) {
             Image(systemName: "book.closed").font(.title)
-            Text("Откройте книгу в Stream, и здесь появится «Продолжить»")
+            Text("Откройте книгу в \(AppBrand.name), и здесь появится «Продолжить»")
                 .font(.footnote)
                 .multilineTextAlignment(.center)
                 .foregroundStyle(.secondary)

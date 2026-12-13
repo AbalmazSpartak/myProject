@@ -111,7 +111,7 @@ struct LibraryHomeView<Search: View>: View {
             HStack(spacing: 12) {
                 Button { onRead(book) } label: { LibraryButton(title: "Читать", systemImage: "book", isMain: true) }
                     .buttonStyle(.plain)
-                // В выпуске-читалке озвучки нет (AppScope)
+                // В Stream озвучки нет (AppScope)
                 if AppScope.hasVoice {
                     Button { onListen(book) } label: { LibraryButton(title: "Слушать", systemImage: "headphones") }
                         .buttonStyle(.plain)

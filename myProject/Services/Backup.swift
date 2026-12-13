@@ -146,7 +146,7 @@ enum BackupError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .unreadable: return "Это не резервная копия Stream или файл повреждён."
+        case .unreadable: return "Это не резервная копия \(AppBrand.name) или файл повреждён."
         case .newerVersion: return "Копия сделана в более новой версии приложения — обновите приложение."
         case .safetyCopyFailed(let reason): return "Не удалось сохранить страховочную копию текущих данных (\(reason)). Восстановление остановлено"
         }
@@ -257,7 +257,7 @@ enum Backup {
     }
 
     static func fileName(for date: Date = Date()) -> String {
-        "Stream-\(date.formatted(.iso8601.year().month().day()))"
+        "\(AppBrand.name)-\(date.formatted(.iso8601.year().month().day()))"
     }
 
     // MARK: - Восстановление: текущее заменяется тем, что в копии

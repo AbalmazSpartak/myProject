@@ -249,7 +249,7 @@ struct TopicAudioEditor: View {
     @ViewBuilder
     private var recordingControls: some View {
         if recorder.isDenied {
-            Text("Нет доступа к микрофону. Разрешите его в Настройках iPhone → Stream.")
+            Text("Нет доступа к микрофону. Разрешите его в Настройках iPhone → \(AppBrand.name).")
                 .font(.footnote)
                 .foregroundColor(Color.brandMuted)
         }

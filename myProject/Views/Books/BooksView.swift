@@ -37,7 +37,7 @@ struct BooksView: View {
     @AppStorage("books_sort") private var sort: BookSort = .opened
 
     /// Разделы плашки: при нижней панели «Чтения» у «Подписок» своя вкладка — здесь их не повторяем
-    /// В выпуске-читалке озвучки нет — нет и «Аудиокниг» (AppScope)
+    /// В Stream озвучки нет — нет и «Аудиокниг» (AppScope)
     private var tabs: [LibraryTab] {
         LibraryTab.allCases.filter { !(hasTabBar && $0 == .subscriptions) && (AppScope.hasVoice || $0 != .audio) }
     }

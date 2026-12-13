@@ -58,7 +58,7 @@ enum DailyReminder {
         let center = UNUserNotificationCenter.current()
         for (weekday, identifier) in zip(1...7, identifiers) {
             let content = UNMutableNotificationContent()
-            content.title = "Stream"
+            content.title = AppBrand.name
             content.body = message(weekday: weekday)
             content.sound = .default
 

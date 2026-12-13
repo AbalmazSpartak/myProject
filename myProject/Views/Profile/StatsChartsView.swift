@@ -6,7 +6,7 @@ enum ProfileSection: String, CaseIterable, Identifiable {
     case account = "Аккаунт"
     case stats = "Статистика"
     var id: String { rawValue }
-    /// Подпись вкладки; rawValue хранится в настройках и не меняется. В выпуске-читалке аккаунта нет — «Общее»
+    /// Подпись вкладки; rawValue хранится в настройках и не меняется. В Stream аккаунта нет — «Общее»
     var title: String { self == .account && !AppScope.hasAccount ? "Общее" : rawValue }
 }
 

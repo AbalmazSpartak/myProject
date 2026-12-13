@@ -4,8 +4,8 @@ import SwiftData
 // Команды Siri и приложения «Команды»: «Продолжи книгу», «Открой книгу», «Повтори слова».
 // Сами они только открывают приложение и оставляют ссылку в AppRoute — дальше как при нажатии на виджет.
 // Фразы на русском — в AppShortcuts.xcstrings (без русской строки Siri с русским языком их не узнаёт).
-// Выпуск-читалка (AppScope, сборка Release): чтения вслух и повторения слов нет — остаются «Продолжи книгу»
-// и «Открой книгу», обе просто открывают книгу. Список команд и подписи меняются при сборке (#if DEBUG), а не на лету
+// Stream — только читалка (AppScope, метка сборки READER_APP): чтения вслух и повторения слов нет — остаются
+// «Продолжи книгу» и «Открой книгу», обе просто открывают книгу. Список команд и подписи меняются при сборке, а не на лету
 
 /// Книга библиотеки — для «Открой книгу» (Siri спросит, какую, и покажет список)
 nonisolated struct BookEntity: AppEntity {
@@ -63,17 +63,17 @@ enum LibraryLookup {
 
 struct ContinueBookIntent: AppIntent {
     static let title: LocalizedStringResource = "Продолжить книгу"
-    #if DEBUG
-    static let description = IntentDescription("Открывает последнюю книгу и читает вслух с места, где вы остановились.")
-    #else
+    #if READER_APP
     static let description = IntentDescription("Открывает последнюю книгу на месте, где вы остановились.")
+    #else
+    static let description = IntentDescription("Открывает последнюю книгу и читает вслух с места, где вы остановились.")
     #endif
     static let openAppWhenRun = true
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
         guard let book = LibraryLookup.lastBook() else {
-            return .result(dialog: "Вы ещё не открывали книг в Stream")
+            return .result(dialog: "Вы ещё не открывали книг в \(AppBrand.name)")
         }
         AppRoute.shared.pending = AppScope.hasVoice ? AppRoute.listen(book.id) : AppRoute.read(book.id)
         return .result(dialog: "Продолжаю «\(book.title)»")
@@ -88,7 +88,7 @@ struct OpenBookIntent: AppIntent {
     @Parameter(title: "Книга", requestValueDialog: "Какую книгу открыть?")
     var book: BookEntity
 
-    #if DEBUG
+    #if !READER_APP
     @Parameter(title: "Сразу читать вслух", default: false)
     var listens: Bool
 
@@ -105,12 +105,11 @@ struct OpenBookIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult {
-        #if DEBUG
-        let listens = listens && AppScope.hasVoice
+        #if READER_APP
+        AppRoute.shared.pending = AppRoute.read(book.id)
         #else
-        let listens = false
-        #endif
         AppRoute.shared.pending = listens ? AppRoute.listen(book.id) : AppRoute.read(book.id)
+        #endif
         return .result()
     }
 }
@@ -119,8 +118,8 @@ struct ReviewWordsIntent: AppIntent {
     static let title: LocalizedStringResource = "Повторить слова"
     static let description = IntentDescription("Открывает повторение слов карточками.")
     static let openAppWhenRun = true
-    #if !DEBUG
-    /// В выпуске-читалке тренировок нет — в «Командах» этого действия не видно
+    #if READER_APP
+    /// В Stream тренировок нет — в «Командах» этого действия не видно
     static let isDiscoverable = false
     #endif
 
@@ -134,26 +133,26 @@ struct ReviewWordsIntent: AppIntent {
 /// Готовые команды: появляются в Siri, Spotlight и приложении «Команды» сами, без настройки
 struct LexiStreamShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
-        #if DEBUG
+        #if READER_APP
+        AppShortcut(intent: ContinueBookIntent(),
+                    phrases: ["Продолжи книгу в \(.applicationName)",
+                              "Продолжить чтение в \(.applicationName)"],
+                    shortTitle: "Продолжить книгу",
+                    systemImageName: "book")
+        #else
         AppShortcut(intent: ContinueBookIntent(),
                     phrases: ["Продолжи книгу в \(.applicationName)",
                               "Читай вслух в \(.applicationName)",
                               "Продолжить чтение в \(.applicationName)"],
                     shortTitle: "Продолжить книгу",
                     systemImageName: "headphones")
-        #else
-        AppShortcut(intent: ContinueBookIntent(),
-                    phrases: ["Продолжи книгу в \(.applicationName)",
-                              "Продолжить чтение в \(.applicationName)"],
-                    shortTitle: "Продолжить книгу",
-                    systemImageName: "book")
         #endif
         AppShortcut(intent: OpenBookIntent(),
                     phrases: ["Открой книгу в \(.applicationName)",
                               "Открой \(\.$book) в \(.applicationName)"],
                     shortTitle: "Открыть книгу",
                     systemImageName: "book")
-        #if DEBUG
+        #if !READER_APP
         AppShortcut(intent: ReviewWordsIntent(),
                     phrases: ["Повтори слова в \(.applicationName)",
                               "Повторить слова в \(.applicationName)"],

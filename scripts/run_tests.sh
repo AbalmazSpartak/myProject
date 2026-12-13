@@ -14,7 +14,7 @@ python3 scripts/check_words_topics.py || status=1
 echo; echo "== Словарь «Интерфейс приложений» =="
 python3 scripts/check_interface_words.py || status=1
 
-echo; echo "== Info.plist выпуска-читалки =="
+echo; echo "== Info.plist и AppBrand (LexiStream / Stream) =="
 python3 scripts/check_reader_plist.py || status=1
 
 echo; echo "== Логика приложения (Swift) =="
@@ -22,7 +22,7 @@ BIN="$(mktemp -d)/logic-tests"
 swiftc -swift-version 6 -default-isolation MainActor -enable-upcoming-feature NonisolatedNonsendingByDefault -o "$BIN" \
   Shared/BookParser.swift Shared/ZipArchive.swift Shared/Book.swift Shared/Word.swift Shared/Category.swift Shared/WordList.swift \
   Shared/CommunityTopic.swift Shared/TopicBlock.swift Shared/TopicComment.swift Shared/UserProfile.swift Shared/StudyScope.swift \
-  Shared/FSRSCalculator.swift Shared/StudyLimits.swift Shared/DailyStreak.swift Shared/DailyStudy.swift Shared/AppGroup.swift \
+  Shared/FSRSCalculator.swift Shared/StudyLimits.swift Shared/DailyStreak.swift Shared/DailyStudy.swift Shared/AppGroup.swift Shared/AppBrand.swift \
   myProject/Services/AppMode.swift myProject/Services/TranscriptionLookup.swift myProject/Services/PDFBook.swift \
   myProject/Services/ParallelText.swift myProject/Services/ChapterNumbering.swift myProject/Services/AudioPlaceMatch.swift myProject/Services/LiveAlignment.swift \
   myProject/Services/RussianPlural.swift myProject/Services/PageSegments.swift myProject/Views/Books/PhonicsPalette.swift myProject/Models/BookMarks.swift myProject/Models/BookWordOrder.swift myProject/Services/BookWordStatus.swift myProject/Services/BookDifficulty.swift myProject/Services/BookPersonalFit.swift myProject/Services/BookPhrases.swift myProject/Services/BookDuplicates.swift myProject/Services/WordStretch.swift \

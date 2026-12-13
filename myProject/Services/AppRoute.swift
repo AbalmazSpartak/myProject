@@ -11,7 +11,7 @@ final class AppRoute {
     /// Ссылка ждёт, пока её разберёт ContentView (команда могла прийти до того, как экран появился)
     var pending: URL?
 
-    static let scheme = "lexistream"
+    static let scheme = AppBrand.urlScheme
 
     static func read(_ id: UUID) -> URL { URL(string: "\(scheme)://read/\(id.uuidString)")! }
     /// Открыть книгу и сразу читать вслух с места, где остановились

@@ -6,10 +6,15 @@
 - Target: iOS 18.0+, iPhone and iPad, plus the `WordWidget` widget extension (iOS 18 needed for Translation in text scan). Mac/visionOS appear in the target's supported platforms but are not tested.
 - Packages: FluidAudio (Kokoro neural voice on Neural Engine) — our own copy in `Vendor/FluidAudio` (local package, patched so Kokoro runs without the GPU and reads with the screen locked; what changed and how to update — `Vendor/FluidAudio/LEXISTREAM.md`), sherpa-onnx (Piper voices).
 
-## Branches: only LexiStream is in development
-- **LexiStream** (bundle id `com.personalteam.lexistream`, new design) lives in branch `lexistream-dev` — all current work goes here.
+## Branches: LexiStream and Stream are in development
+- **LexiStream** (bundle id `com.personalteam.lexistream`, new design, full app: reader, book voice, learning) lives in branch `lexistream-dev`.
+- **Stream** (bundle id `com.personalteam.stream`, reader only: no book voice, learning, account or AI hints) lives in branch `stream`, made from `lexistream-dev` on 2026-12-13. It is a separate app with its own data, installed on the iPhone next to LexiStream.
+  - Same code. The branches differ only in `Shared/AppBrand.swift` (name, URL scheme, app group id), the app group in both `*.entitlements`, the URL scheme in `myProject/Info.plist` and `myProject/Info-Reader.plist`, and project settings (bundle ids, display name, the `READER_APP` compilation condition, both configs use `Info-Reader.plist` — no background audio). `AppScope` hides the features when `READER_APP` is set.
+  - Shared work (reader, books) goes to `lexistream-dev`, then `git merge lexistream-dev` into `stream`. Never merge `stream` into `lexistream-dev`: that would turn LexiStream into Stream. Stream-only changes go straight to `stream`.
+  - `./scripts/run_tests.sh` checks that the URL scheme and app group in the plists and entitlements match `AppBrand`.
+  - Work on `stream` in its own folder `../test-git-stream` (a git worktree of this repo); this folder stays on `lexistream-dev`, because other sessions share it. Build there with `-derivedDataPath build/DerivedData` (gitignored), so its build doesn't mix with LexiStream's in `~/Library/Developer/Xcode/DerivedData`.
 - **WordLearner** (original app) lives in `main`, which is **frozen**: don't commit or cherry-pick anything to `main` unless the user asks.
-- Same project and scheme (`myProject`) in both; the branch decides which app gets built. Other branches only for temporary experiments.
+- Same project and scheme (`myProject`) everywhere; the branch decides which app gets built. Other branches only for temporary experiments.
 
 ## Build and Test Commands
 - Build (simulator): xcodebuild -project myProject.xcodeproj -scheme myProject -destination 'generic/platform=iOS Simulator' -configuration Debug build

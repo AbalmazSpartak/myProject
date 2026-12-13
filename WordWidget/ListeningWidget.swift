@@ -79,11 +79,11 @@ struct ListeningWidgetView: View {
         Group {
             if let item = entry.item {
                 content(item)
-                    .widgetURL(URL(string: "lexistream://listen/\(item.id.uuidString)"))
+                    .widgetURL(URL(string: "\(AppBrand.urlScheme)://listen/\(item.id.uuidString)"))
             } else {
                 VStack(spacing: 6) {
                     Image(systemName: "headphones").font(.title)
-                    Text("Включите озвучку книги в Stream, и здесь появится «Продолжить слушать»")
+                    Text("Включите озвучку книги в \(AppBrand.name), и здесь появится «Продолжить слушать»")
                         .font(.footnote)
                         .multilineTextAlignment(.center)
                         .foregroundStyle(.secondary)

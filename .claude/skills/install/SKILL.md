@@ -1,6 +1,6 @@
 ---
 name: install
-description: Собрать приложение (LexiStream или WordLearner — по текущей ветке) и поставить на iPhone пользователя. Использовать, когда пользователь пишет «/install», «поставь на телефон», «установи на iPhone».
+description: Собрать приложение (LexiStream, Stream или WordLearner — по текущей ветке) и поставить на iPhone пользователя. Использовать, когда пользователь пишет «/install», «поставь на телефон», «установи на iPhone».
 ---
 
 # /install — сборка и установка на iPhone
@@ -8,7 +8,8 @@ description: Собрать приложение (LexiStream или WordLearner 
 Делай шаги по порядку. На каждом шаге при ошибке — остановись и коротко объясни по-русски, что случилось.
 
 ## 1. Что собираем
-- `git branch --show-current`: `lexistream-dev` → LexiStream (`com.personalteam.lexistream`), `main` → WordLearner. Другая ветка — скажи пользователю, какая, и спроси, ставить ли.
+- `git branch --show-current`: `lexistream-dev` → LexiStream (`com.personalteam.lexistream`), `stream` → Stream, только читалка (`com.personalteam.stream`), `main` → WordLearner. Другая ветка — скажи пользователю, какая, и спроси, ставить ли.
+- LexiStream и Stream — разные приложения, на iPhone стоят рядом. Stream собирается из своей папки `../test-git-stream` (git worktree, ветка `stream`; основная папка остаётся на `lexistream-dev` — там работают и другие окна). В ней к команде сборки добавь `-derivedDataPath build/DerivedData`, а приложение бери из `build/DerivedData/Build/Products/Debug-iphoneos/myProject.app`.
 - `git status --short` — если есть чужие незакоммиченные правки (параллельные окна), просто упомяни это; сборка возьмёт файлы как есть.
 
 ## 2. Телефон доступен?

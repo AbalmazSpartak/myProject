@@ -205,14 +205,14 @@ struct SettingsView: View {
                         Self.header("Напоминание")
                     } footer: {
                         Text(notificationsDenied
-                             ? "Уведомления запрещены — включите их в Настройках iPhone → Stream → Уведомления."
+                             ? "Уведомления запрещены — включите их в Настройках iPhone → \(AppBrand.name) → Уведомления."
                              : mode == .learning
                              ? "Раз в день, без спешки и счётчиков — просто повод уделить словам пару минут."
                              : "Раз в день, без спешки — просто повод почитать пару страниц.")
                             .textSelection(.enabled)
                     }
 
-                    // Аккаунт — пока без синхронизации; в выпуске-читалке его нет
+                    // Аккаунт — пока без синхронизации; в Stream его нет
                     if AppScope.hasAccount {
                     Section {
                         NavigationLink {

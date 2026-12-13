@@ -82,7 +82,7 @@ struct ProfileAccountTab: View {
                 .padding(16)
                 .card()
             }
-            // Заглушки «скоро»: закладки и заметки уже есть во вкладке «Закладки» — в выпуске-читалке не показываем
+            // Заглушки «скоро»: закладки и заметки уже есть во вкладке «Закладки» — в Stream не показываем
             if !AppScope.isReaderApp {
                 VStack(spacing: 0) {
                     row("bookmark", "Закладки", value: "скоро", showsChevron: false)
