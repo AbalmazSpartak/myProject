@@ -1,11 +1,15 @@
 import Foundation
-import ObjectiveC
 
 /// Язык интерфейса внутри приложения (Stream, Настройки → «Язык приложения»): как в системе, русский или английский.
-/// Меняется сразу, без перезапуска: Bundle.main подменяется на папку нужного языка (.lproj), а корень приложения
-/// строится заново (.id в MyApp). Язык телефона не трогаем: по нему переводятся слова из книг (TranslationTarget)
+/// Так же, как iOS меняет язык одного приложения (Настройки iPhone → приложение → Язык): выбор пишется в AppleLanguages
+/// этого приложения и действует со следующего запуска — тогда переводится всё: SwiftUI, String(localized:), даты, системные окна.
+/// Подмена строк «на лету» на iPhone с iOS 18 не доставала до текста SwiftUI — половина экрана оставалась русской.
+/// Язык телефона запоминается до смены: по нему переводятся слова из книг (TranslationTarget)
 nonisolated enum AppLanguage {
     static let storageKey = "app_language"
+    private static let appleLanguagesKey = "AppleLanguages"
+    /// Языки телефона на момент выбора своего языка (после выбора Locale.preferredLanguages отдаёт выбранный)
+    private static let phoneLanguagesKey = "app_language_phone_languages"
 
     /// "" — как в системе; иначе код языка ("ru", "en")
     static var stored: String { UserDefaults.standard.string(forKey: storageKey) ?? "" }
@@ -13,49 +17,42 @@ nonisolated enum AppLanguage {
     /// Варианты: названия языков — на самих языках, как в iOS
     static let choices: [(code: String, title: String)] = [("ru", "Русский"), ("en", "English")]
 
-    /// Включить сохранённый язык — при запуске, до первых экранов
+    /// Выбор при запуске: «как в системе» после своего языка тоже требует перезапуска
+    private static let launchedWith = stored
+
+    /// Приложение сейчас не на выбранном языке — нужен перезапуск
+    static var needsRestart: Bool {
+        if stored.isEmpty { return !launchedWith.isEmpty }
+        return Bundle.main.preferredLocalizations.first != stored
+    }
+
+    /// При запуске, до первых экранов: запомнить выбор; выбор из прошлой версии (без AppleLanguages) — дописать
     static func applyAtLaunch() {
-        LanguageBundle.install()
-        LanguageBundle.override = bundle(for: stored)
+        _ = launchedWith
+        if !stored.isEmpty, UserDefaults.standard.stringArray(forKey: appleLanguagesKey)?.first != stored {
+            set(stored)
+        }
     }
 
-    /// Сменить язык: сначала подменяем строки, потом сохраняем — сохранение перестраивает приложение
     static func set(_ code: String) {
-        LanguageBundle.install()
-        LanguageBundle.override = bundle(for: code)
-        UserDefaults.standard.set(code, forKey: storageKey)
-    }
-
-    /// Даты и числа — на языке интерфейса; «как в системе» — nil
-    static var locale: Locale? {
-        switch stored {
-        case "en": Locale(identifier: "en_US")
-        case "ru": Locale(identifier: "ru_RU")
-        default: nil
+        let defaults = UserDefaults.standard
+        if code.isEmpty {
+            defaults.removeObject(forKey: appleLanguagesKey)
+            defaults.removeObject(forKey: phoneLanguagesKey)
+        } else {
+            if defaults.stringArray(forKey: phoneLanguagesKey) == nil {
+                defaults.set(Locale.preferredLanguages, forKey: phoneLanguagesKey)
+            }
+            defaults.set([code], forKey: appleLanguagesKey)
         }
+        defaults.set(code, forKey: storageKey)
     }
 
-    /// Для форматирования в коде (названия языков, числа): язык интерфейса, иначе системный
-    static var displayLocale: Locale { locale ?? .current }
-
-    private static func bundle(for code: String) -> Bundle? {
-        guard !code.isEmpty, let path = Bundle.main.path(forResource: code, ofType: "lproj") else { return nil }
-        return Bundle(path: path)
+    /// Языки телефона, а не приложения: при своём языке приложения — запомненные до выбора
+    static var phoneLanguages: [String] {
+        UserDefaults.standard.stringArray(forKey: phoneLanguagesKey) ?? Locale.preferredLanguages
     }
-}
 
-/// Bundle.main с подменой строк: если выбран язык в приложении, строки берутся из его .lproj
-private nonisolated final class LanguageBundle: Bundle, @unchecked Sendable {
-    /// Меняется только с главного потока (запуск, Настройки); читается при отрисовке
-    nonisolated(unsafe) static var override: Bundle?
-
-    private static let installed: Void = { object_setClass(Bundle.main, LanguageBundle.self) }()
-    static func install() { _ = installed }
-
-    override func localizedString(forKey key: String, value: String?, table tableName: String?) -> String {
-        if let override = Self.override {
-            return override.localizedString(forKey: key, value: value, table: tableName)
-        }
-        return super.localizedString(forKey: key, value: value, table: tableName)
-    }
+    /// Для форматирования в коде (названия языков, числа) — язык, на котором приложение запущено
+    static var displayLocale: Locale { .current }
 }

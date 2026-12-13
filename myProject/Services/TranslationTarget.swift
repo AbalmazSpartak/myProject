@@ -19,7 +19,7 @@ nonisolated enum TranslationTarget {
 
     /// Первый язык из настроек iPhone (или выбранный для этого приложения в Настройках → Stream → Язык)
     private static var phoneLanguage: String {
-        let identifier = Locale.preferredLanguages.first ?? "en"
+        let identifier = AppLanguage.phoneLanguages.first ?? "en"
         return Locale(identifier: identifier).language.languageCode?.identifier ?? "en"
     }
 }
