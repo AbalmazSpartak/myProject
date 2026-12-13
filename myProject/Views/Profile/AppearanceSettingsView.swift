@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Профиль → «Общее» → «Оформление» (и строка в Настройках): всё про внешний вид в одном месте —
-/// стиль, тема, цвета приложения, оформление книг и вид «Обзора»
+/// стиль, тема, цвета и шрифты приложения, оформление книг и вид «Обзора»
 struct AppearanceSettingsView: View {
     @AppStorage("app_theme") private var selectedTheme: String = "system"
     @AppStorage(AppMode.storageKey) private var mode = AppMode.learning
@@ -19,6 +19,8 @@ struct AppearanceSettingsView: View {
     @State private var pickedButton: AppPalette.Accent?
     @State private var pickedBackground: AppPalette.Background?
     @State private var showBookAppearance = false
+    /// После «Применить» шрифты приложение перестраивается — снова открыть «Шрифты»
+    @State private var showFonts = false
     @State private var askReset = false
 
     /// Перестройка всего приложения — после неё снова открыть Настройки и этот экран
@@ -35,6 +37,7 @@ struct AppearanceSettingsView: View {
                 schemeSection
                 // Ручные цвета — поправка поверх палитры
                 paletteSection
+                fontsSection
                 // Без читалки («Только учу») оформлять книги негде
                 if !learningOnly { booksSection }
                 if mode == .learning { overviewSection }
@@ -46,6 +49,13 @@ struct AppearanceSettingsView: View {
         .listRowSeparatorTint(AppDesign.isSketch ? NewStyle.outline.opacity(0.25) : Color.brandBorder)
         .navigationTitle("Оформление")
         .navigationBarTitleDisplayMode(.inline)
+        .navigationDestination(isPresented: $showFonts) { FontSettingsView() }
+        .onAppear {
+            if SettingsReturn.opensFonts {
+                SettingsReturn.opensFonts = false
+                showFonts = true
+            }
+        }
         .lxDialog("Сбросить цвета?", isPresented: $askReset, titleVisibility: .visible) {
             Button("Сбросить", role: .destructive, action: resetColors)
             Button("Отмена", role: .cancel) {}
@@ -292,6 +302,28 @@ struct AppearanceSettingsView: View {
                 }
             }
             .padding(.vertical, 4)
+        }
+    }
+
+    // MARK: Шрифты
+
+    /// Набор шрифтов текущего стиля — на отдельном экране с образцом
+    private var fontsSection: some View {
+        let current = DevFontSet.current(sketch: AppDesign.isSketch)
+        return Section {
+            Button { showFonts = true } label: {
+                HStack {
+                    Text("Шрифты").foregroundStyle(Color.brandDark)
+                    Spacer()
+                    Text(current?.title ?? "Обычные").foregroundStyle(Color.brandMuted).lineLimit(1)
+                    Image(systemName: "chevron.right").scaledFont(size: 13, weight: .semibold).foregroundStyle(Color.brandMuted)
+                }
+            }
+        } header: {
+            SettingsView.header("Шрифты")
+        } footer: {
+            Text("Заголовки и текст на экранах приложения, отдельно для «Классики» и «Скетча». Шрифт внутри книг — в разделе «Книги».")
+                .textSelection(.enabled)
         }
     }
 

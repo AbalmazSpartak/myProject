@@ -6,8 +6,8 @@ enum SettingsReturn {
     static var isPending = false
     /// Перестройку вызвал экран «Оформление» — после Настроек открыть и его
     static var opensAppearance = false
-    /// …или раздел разработчика → «Оформление» (шрифты-кандидаты)
-    static var opensDevAppearance = false
+    /// …а в нём — «Шрифты» (перестройку вызвал выбор шрифтов)
+    static var opensFonts = false
 
     /// Профиль появился — открыть Настройки, если их закрыла перестройка
     static func consume() -> Bool {
@@ -168,7 +168,7 @@ struct SettingsView: View {
                 link("Оформление", systemImage: "paintpalette")
             }
         } footer: {
-            Text("Стиль «Классика» или «Скетч», тема, цвета приложения, шрифт и страница в книгах.")
+            Text("Стиль «Классика» или «Скетч», тема, цвета и шрифты приложения, шрифт и страница в книгах.")
                 .textSelection(.enabled)
         }
     }
@@ -254,10 +254,6 @@ struct SettingsView: View {
                     SettingsReturn.opensAppearance = false
                     showAppearance = true
                 }
-                #if DEBUG
-                // Флаг снимает сам раздел разработчика, открывая «Оформление»
-                if SettingsReturn.opensDevAppearance { showDeveloper = true }
-                #endif
             }
             .toolbar {
                 ToolbarItem(placement: .principal) {

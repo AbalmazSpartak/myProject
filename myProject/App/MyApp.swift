@@ -18,7 +18,7 @@ struct MyApp: App {
     @AppStorage(AppPalette.blackKey) private var paletteBlack = false
     @AppStorage(StylePalette.classicKey) private var classicPalette = ""
     @AppStorage(StylePalette.sketchKey) private var sketchPalette = ""
-    /// Шрифты-кандидаты из раздела разработчика
+    /// Шрифты приложения (Настройки → «Оформление» → «Шрифты»): смена перестраивает приложение
     @AppStorage(DevFontSet.classicKey) private var devFontsClassic = ""
     @AppStorage(DevFontSet.sketchKey) private var devFontsSketch = ""
 
