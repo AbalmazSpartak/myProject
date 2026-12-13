@@ -229,7 +229,7 @@ final class KokoroML {
     #endif
 
     /// Журнал замеров (debug.log, только отладочная сборка): на экране или в фоне, путь, скорость относительно звучания,
-    /// этапы и запас памяти
+    /// этапы, запас памяти и состояние телефона (энергосбережение, нагрев, зарядка)
     private static func logTimings(_ result: KokoroAneSynthesisResult, text: String, background: Bool, made: Double) {
         #if DEBUG
         let seconds = Double(result.samples.count) / Double(max(result.sampleRate, 1))
@@ -238,9 +238,9 @@ final class KokoroML {
                       ("source", t.nativeSource), ("decoder", t.decoder), ("generator", t.generator),
                       ("noise", t.noise), ("vocoder", t.vocoder), ("tail", t.tail)]
             .filter { $0.1 > 0 }.map { "\($0.0) \(Int($0.1.rounded()))" }.joined(separator: ", ")
-        let line = String(format: "Kokoro %@ — %@: %d симв., %.2f с звука за %.2f с (×%.2f); мс: %@; до лимита памяти %.0f МБ",
+        let line = String(format: "Kokoro %@ — %@: %d симв., %.2f с звука за %.2f с (×%.2f); мс: %@; до лимита памяти %.0f МБ; телефон: %@",
                           background ? "В ФОНЕ" : "на экране", KokoroAneGPUPolicy.lastPath, text.count, seconds, made,
-                          made / max(seconds, 0.01), stages, Double(os_proc_available_memory()) / 1_048_576)
+                          made / max(seconds, 0.01), stages, Double(os_proc_available_memory()) / 1_048_576, PhoneState.summary)
         DeviceLog.write(line)
         print("[TTS] " + line)
         fflush(stdout)

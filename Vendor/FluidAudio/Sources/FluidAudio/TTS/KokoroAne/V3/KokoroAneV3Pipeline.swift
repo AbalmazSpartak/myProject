@@ -197,7 +197,9 @@ final class KokoroAneV3Pipeline {
         let timbre = try Arrays.float16Array(shape: [1, 128], from: Array(voice.prefix(128)))
         let rate = try Arrays.float16Array(shape: [1], from: [speed])
         let bert: MLMultiArray
-        if let bucket = albertBuckets.first(where: { $0 >= count }) {
+        // LexiStream: корзина 32 медленная — короткие фразы через 64 (KokoroAneGPUPolicy.skipsSmallAlbertBucket)
+        let skipsSmall = KokoroAneGPUPolicy.skipsSmallAlbertBucket && albertBuckets.contains(where: { $0 >= 64 })
+        if let bucket = albertBuckets.first(where: { $0 >= count && !(skipsSmall && $0 < 64) }) {
             let paddedIds = try Arrays.int32Array(
                 shape: [1, bucket], from: inputIds + [Int32](repeating: 0, count: bucket - count))
             let paddedMask = try Arrays.int32Array(shape: [1, bucket], from: (0..<bucket).map { $0 < count ? 1 : 0 })

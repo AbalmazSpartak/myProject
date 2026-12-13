@@ -15,5 +15,16 @@ public enum KokoroAneGPUPolicy {
         get { lock.withLock { path } }
         set { lock.withLock { path = newValue } }
     }
+
+    nonisolated(unsafe) private static var skipsSmall = true
+
+    /// LexiStream: короткие фразы (до 32 звуков) — через корзину Albert на 64, а не на 32. На iPhone 12 KokoroAlbert_32
+    /// считает ~53 мс против 3 мс у KokoroAlbert_64 (Albert целиком — 11 мс), кусок многоголосой записи на 20% быстрее
+    /// (замер 2026-12-13); от эталона (Albert целиком, без дополнения) звук 32 и 64 отличается одинаково мало, длительности
+    /// звуков те же. Дополнение обрезается до длины фразы, как и раньше. false — как в оригинале (для сравнения)
+    public static var skipsSmallAlbertBucket: Bool {
+        get { lock.withLock { skipsSmall } }
+        set { lock.withLock { skipsSmall = newValue } }
+    }
 }
 #endif

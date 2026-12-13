@@ -27,6 +27,12 @@ enum DebugRecording {
             }.value
             let language = BookLanguage.detect(chapters)
             DeviceLog.write("Запись с компьютера: «\(title)», язык \(language), главы \(only.sorted())")
+            // -debug_record_fresh YES: эти главы записать заново (прежняя запись тем же голосом удаляется)
+            if defaults.bool(forKey: "debug_record_fresh"), let voice = NeuralVoice.shared.bookVoice(language: language) {
+                let key = AudiobookStore.currentKey(voice, title: title)
+                for chapter in only { AudiobookStore.deleteChapter(book: id, key: key, index: chapter) }
+                DeviceLog.write("Запись с компьютера: главы \(only.sorted()) удалены перед записью (\(key))")
+            }
             AudiobookRecorder.shared.start(bookID: id, title: title, chaptersData: data, language: language,
                                            only: only.isEmpty ? nil : only)
             if AudiobookRecorder.shared.job == nil {

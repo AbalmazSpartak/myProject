@@ -18,9 +18,9 @@
 
 | Файл | Что |
 |---|---|
-| `Sources/FluidAudio/TTS/KokoroAne/V3/KokoroAneGPUPolicy.swift` | новый: каким путём шла последняя фраза — для журнала замеров приложения (`lastPath`) |
+| `Sources/FluidAudio/TTS/KokoroAne/V3/KokoroAneGPUPolicy.swift` | новый: каким путём шла последняя фраза — для журнала замеров приложения (`lastPath`); переключатель `skipsSmallAlbertBucket` (по умолчанию включён) |
 | `Sources/FluidAudio/TTS/KokoroAne/V3/KokoroAneV3NativeTail.swift` | новый: последний шаг (conv_post + обратное STFT) на vDSP/vForce вместо Core ML; веса — из `KokoroTail_v2.mlmodelc` |
-| `Sources/FluidAudio/TTS/KokoroAne/V3/KokoroAneV3Pipeline.swift` | Tail не на видеоядре — считает `KokoroAneV3NativeTail` (Core ML Tail — запасной); фраза считается на потоке со стеком 128 МБ; `lastPath` |
+| `Sources/FluidAudio/TTS/KokoroAne/V3/KokoroAneV3Pipeline.swift` | Tail не на видеоядре — считает `KokoroAneV3NativeTail` (Core ML Tail — запасной); фраза считается на потоке со стеком 128 МБ; `lastPath`; короткие фразы (до 32 звуков) — через корзину Albert 64, а не 32 |
 | `Sources/FluidAudio/TTS/KokoroAne/Pipeline/KokoroAneModelStore.swift` | время `NativeTail` — в общем времени Tail |
 
 ## Почему так
@@ -33,6 +33,10 @@
   примерно на каждом 20-м английском предложении (48 токенов); наши правки этого больше не касаются.
 - Замер на iPhone 12 с 0.17.7: без видеоядра фраза 7 с звука — 0,93 с (с видеоядром 1,09 с), 3,4 с — 0,42 с (1,26 с);
   свободной памяти ~1540 МБ вместо ~1040 МБ; при заблокированном экране — ×0,12 от длительности речи.
+- Корзина Albert 32 на iPhone 12 медленная: ~53 мс против 3 мс у корзины 64 (Albert целиком — 11 мс), а короткие фразы — большинство
+  кусков многоголосой записи. Через корзину 64 кусок готовится на 20% быстрее (0,26 → 0,21 с). Проверено 2026-12-13 на телефоне
+  на 7 фразах: длительности звуков те же (у одной фразы один звук на кадр короче), звук отличается от эталона (Albert целиком,
+  без дополнения) так же мало, как у корзины 32 — это округление на нейроядре, а не другое произношение.
 - Файлы модели у 0.18.5 те же, что у 0.17.7 (ревизии `6c0750dd…` и `006395f6…` на Hugging Face) — заново не скачиваются.
   Новые части модели от 2026-11-29 («весь генератор на нейроядре») 0.18.5 ещё не использует.
 
@@ -41,6 +45,7 @@
 Скопировать новую версию (`Sources/FluidAudio`, `Sources/FastClusterWrapper`, `Sources/MachTaskSelfWrapper`,
 `Sources/LuxTtsG2pResources`, `LICENSE`, `ThirdPartyLicenses`), снять с файлов «только чтение» (`chmod -R u+w`),
 перенести правки из таблицы, сверить `Package.swift` с оригиналом (цели, ресурсы, адрес и checksum `NemoTextProcessing`).
-Проверить, не изменились ли в оригинале `KokoroAneComputeUnits.aneTailCpu` и ревизии модели в `KokoroAneV3Assets`.
+Проверить, не изменились ли в оригинале `KokoroAneComputeUnits.aneTailCpu` и ревизии модели в `KokoroAneV3Assets`,
+и остались ли корзины Albert 32 и 64 (в новой модели корзина 32 может стать быстрой — тогда правку можно убрать).
 Проверить на телефоне: замер — запуск приложения с `-debug_kokoro_bench YES`, затем чтение книги с заблокированным
 экраном (журнал — Application Support/debug.log: «без видеоядра» в строках Kokoro).

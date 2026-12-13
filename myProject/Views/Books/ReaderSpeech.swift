@@ -278,7 +278,7 @@ final class ReaderSpeech: NSObject {
         }
     }
 
-    /// Первые ~16 с речи с абзаца index — фразы со звуком и подсветкой, без плеера
+    /// Первые ≥5 с речи (kokoroMLStartBuffer) с абзаца index — целыми кусками голоса, по предложениям со звуком и подсветкой, без плеера
     private static func makePreroll(paragraphs: [String], from index: Int, offset: Int = 0, voice: NeuralVoice.BookVoice, speed: Float,
                                     language: String) async -> (items: [Prepared], next: (paragraph: Int, offset: Int), seconds: Double)? {
         var items: [Prepared] = []
@@ -288,18 +288,25 @@ final class ReaderSpeech: NSObject {
         filling: while paragraphIndex < paragraphs.count {
             let text = paragraphs[paragraphIndex]
             let pieces = SpokenText.pieces(of: text, from: paragraphIndex == index ? offset : 0, language: language).flatMap { limited($0) }
-            for (number, piece) in pieces.enumerated() {
+            // Как при чтении (producePiper): подряд идущие предложения — одним вызовом, звук режется обратно по предложениям
+            for group in speechGroups(pieces, together: true) {
+                let members = Array(pieces[group])
                 guard !Task.isCancelled,
-                      let generated = try? await NeuralVoice.shared.bookAudio(piece.text, voice: voice, speed: speed) else { return nil }
-                let samples = leveled(generated.audio.samples)
+                      let generated = try? await NeuralVoice.shared.bookAudio(members.map(\.text).joined(separator: " "),
+                                                                              voice: voice, speed: speed) else { return nil }
                 let rate = Double(generated.audio.sampleRate)
-                let before = number == 0 && SpokenText.isDialogue(text) ? 0.15 : 0
-                let isLast = number == pieces.count - 1
-                let after = isLast ? paragraphPause : sentencePause
-                items.append(Prepared(samples: samples, rate: rate, before: before, after: after, paragraph: paragraphIndex,
-                                      range: range(of: piece), words: wordMarks(generated.words, piece: piece)))
-                seconds += Double(samples.count) / rate + before + after
-                next = isLast ? (paragraphIndex + 1, 0) : (paragraphIndex, piece.ends[piece.ends.count - 1])
+                let parts = SpeechCut.pieces(leveled(generated.audio.samples), rate: rate, words: generated.words,
+                                             texts: members.map(\.text))
+                for (offset, (piece, part)) in zip(members, parts).enumerated() {
+                    let number = group.lowerBound + offset
+                    let before = number == 0 && SpokenText.isDialogue(text) ? 0.15 : 0
+                    let isLast = number == pieces.count - 1
+                    let after = offset < members.count - 1 ? 0 : isLast ? paragraphPause : sentencePause
+                    items.append(Prepared(samples: part.samples, rate: rate, before: before, after: after, paragraph: paragraphIndex,
+                                          range: range(of: piece), words: wordMarks(part.starts, piece: piece)))
+                    seconds += Double(part.samples.count) / rate + before + after
+                    next = isLast ? (paragraphIndex + 1, 0) : (paragraphIndex, piece.ends[piece.ends.count - 1])
+                }
                 if seconds >= kokoroMLStartBuffer { break filling }
             }
             paragraphIndex += 1
@@ -430,6 +437,14 @@ final class ReaderSpeech: NSObject {
     private func sentenceStart(paragraph: Int, location: Int) -> Int {
         let starts = sentenceStarts(paragraph)
         return SentenceStep.index(in: starts, at: location).map { starts[$0] } ?? location
+    }
+
+    /// Сколько звука в очереди ещё не прозвучало: queuedSeconds считает играющий кусок целиком, пока он не доиграет
+    private func unplayedSeconds() -> TimeInterval {
+        guard let item = queue.first, item.isScheduled, let rate = playerRate, let nodeTime = player.lastRenderTime,
+              let time = player.playerTime(forNodeTime: nodeTime) else { return queuedSeconds }
+        let played = min(max(Double(Int(time.sampleTime) - item.startSample) / rate, 0), item.seconds)
+        return max(queuedSeconds - played, 0)
     }
 
     /// Сколько секунд уже звучит текущее предложение — для ◀
@@ -876,8 +891,18 @@ final class ReaderSpeech: NSObject {
         }
     }
 
-    /// Piper готовит быстро — по предложению, с паузами чтеца между ними. Kokoro на нейроядре — так же,
-    /// и при заблокированном экране (видеоядро он не использует); не справился с фразой — её читает Piper (если скачан)
+    /// Куски абзаца, которые голос говорит одним вызовом. Kokoro на нейроядре — подряд идущие предложения вместе,
+    /// до 150 знаков (как запись озвучки): отдельное «Oh dear!» он говорит смазанно, с секундой тишины вокруг.
+    /// Piper — по одному: он и так звучит ровно
+    static func speechGroups(_ pieces: [SpokenText.Piece], together: Bool) -> [Range<Int>] {
+        together
+            ? SpeechCut.groups(pieces.map { (length: $0.text.count, speaker: 0) }, limit: 150)
+            : pieces.indices.map { $0..<($0 + 1) }
+    }
+
+    /// Piper готовит быстро — по предложению, с паузами чтеца между ними. Kokoro на нейроядре — подряд идущие предложения
+    /// абзаца одним вызовом (speechGroups), звук режется обратно по предложениям (SpeechCut.pieces) — так же, как в записи
+    /// озвучки. И при заблокированном экране (видеоядро он не использует); не справился с куском — его читает Piper (если скачан)
     private func producePiper(from index: Int, offset: Int, voice: NeuralVoice.BookVoice, speed: Float,
                               language: String, generation current: Int) async {
         let isKokoroML = if case .kokoroML = voice.engine { true } else { false }
@@ -888,43 +913,53 @@ final class ReaderSpeech: NSObject {
             let text = paragraphs[paragraphIndex]
             let sentences = SpokenText.pieces(of: text, from: from, language: language)
             let pieces = isKokoroML ? sentences.flatMap { Self.limited($0) } : sentences
-            for (number, piece) in pieces.enumerated() {
+            for group in Self.speechGroups(pieces, together: isKokoroML) {
                 guard await waitForRoom(limit: Self.lookahead, generation: current) else { return }
                 // Kokoro на нейроядре считает пачками: набрал запас — отдыхает, пока не останется 6 с
-                // (так проверено: громкость ровная, и батарея меньше греется)
+                // (так проверено: громкость ровная, и батарея меньше греется). Остаток — без уже прозвучавшего: кусок
+                // в 10 с считался бы запасом, пока не доиграет, и следующий начинали бы готовить в тишине (пауза ~1 с)
                 if isKokoroML, queuedSeconds >= Self.kokoroMLBatch {
                     #if DEBUG
                     print("[TTS] \(Self.clock()) расчёты СТОП (запас \(Int(queuedSeconds)) с)")
                     fflush(stdout)
                     #endif
-                    while queuedSeconds >= 6 || neuralPaused, generation == current, !Task.isCancelled {
+                    while unplayedSeconds() >= 6 || neuralPaused, generation == current, !Task.isCancelled {
                         try? await Task.sleep(for: .milliseconds(200))
                     }
                     guard generation == current, !Task.isCancelled else { return }
                 }
                 if isKokoroML { await releaseFallbackVoice() }
-                guard let result = await generate(piece.text, voice: voice, speed: speed, generation: current,
-                                                  fallback: (paragraphIndex, piece.starts[0]),
+                let members = Array(pieces[group])
+                guard let result = await generate(members.map(\.text).joined(separator: " "), voice: voice, speed: speed,
+                                                  generation: current, fallback: (paragraphIndex, members[0].starts[0]),
                                                   retry: fallbackVoice) else { return }
-                // Перед репликой — вдох; после предложения — короткая пауза, после абзаца — длиннее
-                let before = number == 0 && from == 0 && SpokenText.isDialogue(text) ? 0.15 : 0
-                let after = number == pieces.count - 1 ? Self.paragraphPause : Self.sentencePause
-                // Piper и Kokoro на процессоре не отдают время слов — считаем приблизительно (если не выключено в «Озвучке»)
-                let starts = result.words ?? (isKokoroML || !NeuralVoice.estimatesWordTimes
-                                              ? nil
-                                              : Self.estimatedStarts(piece: piece, samples: result.audio.samples,
-                                                                     rate: Double(result.audio.sampleRate)))
-                let marks = Self.wordMarks(starts, piece: piece)
+                let rate = Double(result.audio.sampleRate)
+                // Kokoro на нейроядре — по предложениям, без тишины модели по краям (и прочитанное запасным Piper — по длине текста);
+                // Piper — как есть
+                let parts = isKokoroML
+                    ? SpeechCut.pieces(result.audio.samples, rate: rate, words: result.words, texts: members.map(\.text))
+                    : [(samples: result.audio.samples, starts: result.words)]
                 #if DEBUG
-                if let starts = result.words {
-                    print("[TTS] слова: модель \(starts.count), подсветка \(marks.isEmpty ? "по предложению" : "по словам") — «\(piece.text.prefix(40))»")
+                if let words = result.words {
+                    print("[TTS] слова: модель \(words.count), подсветка \(parts.allSatisfy { $0.starts != nil } ? "по словам" : "по предложению"), предложений \(members.count) — «\(members[0].text.prefix(40))»")
                     fflush(stdout)
                 }
                 #endif
-                guard enqueue(result.audio.samples[...], rate: Double(result.audio.sampleRate), before: before, after: after,
-                              paragraph: paragraphIndex, range: Self.range(of: piece), words: marks, generation: current) else {
-                    fail(paragraph: paragraphIndex, from: piece.starts[0])
-                    return
+                for (offset, (piece, part)) in zip(members, parts).enumerated() {
+                    let number = group.lowerBound + offset
+                    // Перед репликой — вдох; после предложения — короткая пауза, после абзаца — длиннее;
+                    // между предложениями одного куска — пауза самой модели
+                    let before = number == 0 && from == 0 && SpokenText.isDialogue(text) ? 0.15 : 0
+                    let after = offset < members.count - 1 ? 0 : number == pieces.count - 1 ? Self.paragraphPause : Self.sentencePause
+                    // Piper и Kokoro на процессоре не отдают время слов — считаем приблизительно (если не выключено в «Озвучке»)
+                    let starts = part.starts ?? (isKokoroML || !NeuralVoice.estimatesWordTimes
+                                                 ? nil
+                                                 : Self.estimatedStarts(piece: piece, samples: part.samples, rate: rate))
+                    guard enqueue(part.samples[...], rate: rate, before: before, after: after, paragraph: paragraphIndex,
+                                  range: Self.range(of: piece), words: Self.wordMarks(starts, piece: piece), generation: current) else {
+                        fail(paragraph: paragraphIndex, from: piece.starts[0])
+                        return
+                    }
                 }
             }
             paragraphIndex += 1
@@ -975,7 +1010,7 @@ final class ReaderSpeech: NSObject {
             }
             // Границы предложений — по длине текста (с поправкой на паузу после каждого), подогнанные к тишине
             let pause = Int(charsPerSecond * 0.35)
-            let parts = Self.split(result.audio.samples, rate: rate, weights: batch.map { $0.piece.text.count + pause })
+            let parts = SpeechCut.split(result.audio.samples, rate: rate, weights: batch.map { $0.piece.text.count + pause })
             for (number, (sentence, part)) in zip(batch, parts).enumerated() {
                 let after = number < batch.count - 1 ? 0 : sentence.endsParagraph ? Self.paragraphPause : Self.sentencePause
                 guard enqueue(result.audio.samples[part], rate: rate, before: 0, after: after, paragraph: sentence.paragraph,
@@ -996,6 +1031,10 @@ final class ReaderSpeech: NSObject {
     /// Включена многоголосая запись — сначала она (по героям, если есть разметка, иначе одним голосом реплик),
     /// нет её у главы — обычная запись тем же голосом
     private func recording(_ voice: NeuralVoice.BookVoice? = nil) -> (chapter: AudiobookChapter, url: URL)? {
+        #if DEBUG
+        // Проверка чтения вслух с компьютера (DebugLiveReading) — живым голосом, даже если глава записана
+        if DebugLiveReading.ignoresRecordings { return nil }
+        #endif
         guard !neuralFailed, let bookID, !paragraphs.isEmpty,
               let voice = voice ?? NeuralVoice.shared.bookVoice(language: language ?? BookLanguage.english) else { return nil }
         var keys = [AudiobookStore.currentKey(voice, title: bookTitle)]
@@ -1147,6 +1186,10 @@ final class ReaderSpeech: NSObject {
         samples.withUnsafeBufferPointer { part in
             if let base = part.baseAddress { channel.advanced(by: lead).update(from: base, count: part.count) }
         }
+        #if DEBUG
+        DebugLiveReading.record(UnsafeBufferPointer(start: channel, count: count), rate: rate, paragraph: paragraph, range: range,
+                                before: before, after: after, words: words.count)
+        #endif
         let seconds = Double(count) / rate
         let item = Queued(paragraph: paragraph, range: range, seconds: seconds, startSample: scheduledSamples,
                           words: words.map { ($0.time + before, $0.range) },
@@ -1424,38 +1467,6 @@ final class ReaderSpeech: NSObject {
 
     static func range(of piece: SpokenText.Piece) -> NSRange {
         NSRange(location: piece.starts[0], length: piece.ends[piece.ends.count - 1] - piece.starts[0])
-    }
-
-    /// Звук куска — по предложениям: границы по весам (длине текста), подогнанные к самому тихому месту рядом (±0,6 с)
-    private static func split(_ samples: [Float], rate: Double, weights: [Int]) -> [Range<Int>] {
-        let total = weights.reduce(0, +)
-        guard weights.count > 1, total > 0 else { return [0..<samples.count] }
-        let window = max(Int(rate * 0.02), 2)
-        let radius = Int(rate * 0.6)
-        var bounds = [0]
-        var sum = 0
-        for weight in weights.dropLast() {
-            sum += weight
-            let estimate = Int(Double(samples.count) * Double(sum) / Double(total))
-            let lower = bounds[bounds.count - 1]
-            let from = max(lower + window, estimate - radius)
-            let to = min(samples.count - window, estimate + radius)
-            var best = min(max(estimate, lower), samples.count)
-            if from < to {
-                var quietest = Float.infinity
-                for position in stride(from: from, to: to, by: window / 2) {
-                    var energy: Float = 0
-                    for index in position..<(position + window) { energy += samples[index] * samples[index] }
-                    if energy < quietest {
-                        quietest = energy
-                        best = position + window / 2
-                    }
-                }
-            }
-            bounds.append(best)
-        }
-        bounds.append(samples.count)
-        return zip(bounds, bounds.dropFirst()).map { $0..<$1 }
     }
 
     /// Скорость нейросетевого голоса: множитель читалки и — мягче — скорость чтения из «Озвучки»

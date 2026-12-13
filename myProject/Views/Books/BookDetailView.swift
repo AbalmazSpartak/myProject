@@ -27,6 +27,8 @@ struct BookDetailView: View {
     @State private var recorder = AudiobookRecorder.shared
     @State private var recordedChapters = 0
     @State private var recordedSet: Set<Int> = []
+    /// Начатые, но не дописанные главы: запись продолжится с того же места
+    @State private var startedSet: Set<Int> = []
     @State private var listenChapter: Int?
     @State private var audioSize: Int64 = 0
     @State private var isConfirmingDelete = false
@@ -511,7 +513,7 @@ struct BookDetailView: View {
                     }
                     multiVoiceControls
                     if !complete {
-                        audiobookButton(recordedChapters == 0 ? "Записать озвучку" : "Продолжить запись", systemImage: "arrow.down.circle") {
+                        audiobookButton(recordedChapters == 0 && startedSet.isEmpty ? "Записать озвучку" : "Продолжить запись", systemImage: "arrow.down.circle") {
                             recorder.start(bookID: book.id, title: book.title, chaptersData: book.chaptersData, language: details.language)
                         }
                     }
@@ -612,6 +614,15 @@ struct BookDetailView: View {
                         .background(Color.brandFill, in: Capsule())
                         .fixedSize()
                 }
+                if !isRecorded, !isRecordingThis, startedSet.contains(index) {
+                    Text("начата")
+                        .scaledFont(size: 11, weight: .semibold)
+                        .foregroundStyle(Color.brandMuted)
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 2)
+                        .background(Color.brandFill, in: Capsule())
+                        .fixedSize()
+                }
                 // Одна ширина и один размер: значки ▶ и ⬇ стоят ровно друг под другом
                 Group {
                     if isRecordingThis {
@@ -631,7 +642,7 @@ struct BookDetailView: View {
         .buttonStyle(.plain)
         .disabled(!isRecorded && (isBusy || audiobookVoice == nil))
         .accessibilityLabel(isRecorded ? "Слушать с главы \(index + 1): \(title)" + (multiVoice && narratorKokoroID != nil ? ", многоголосая" : "")
-                                       : "Записать главу \(index + 1): \(title)")
+                                       : (startedSet.contains(index) ? "Продолжить запись главы" : "Записать главу") + " \(index + 1): \(title)")
     }
 
     private func audiobookStatus(_ details: Details, complete: Bool) -> String {
@@ -660,11 +671,13 @@ struct BookDetailView: View {
         guard let details, let key = audiobookKey else {
             recordedChapters = 0
             recordedSet = []
+            startedSet = []
             audioSize = AudiobookStore.size(book: book.id)
             return
         }
         recordedSet = Set((0..<details.chapters).filter { AudiobookStore.hasChapter(book: book.id, key: key, index: $0) })
         recordedChapters = recordedSet.count
+        startedSet = Set((0..<details.chapters).filter { !recordedSet.contains($0) && AudiobookStore.hasDraft(book: book.id, key: key, index: $0) })
         audioSize = AudiobookStore.size(book: book.id)
     }
 

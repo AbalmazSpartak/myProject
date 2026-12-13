@@ -100,6 +100,8 @@ struct MyApp: App {
                 // Вернулись в приложение — Kokoro мог выгрузиться (10 минут без чтения)
                 KokoroML.shared.preloadIfReading()
                 #if DEBUG
+                // Энергосбережение, нагрев, зарядка — в журнал (от них скорость голоса меняется в 1,5–2 раза)
+                PhoneState.startLogging()
                 // Замер скорости Kokoro на телефоне: запуск с -debug_kokoro_bench YES (один раз за запуск)
                 if UserDefaults.standard.bool(forKey: "debug_kokoro_bench"), !Self.benchStarted {
                     Self.benchStarted = true
@@ -107,6 +109,8 @@ struct MyApp: App {
                 }
                 // ВРЕМЕННО: запись глав с компьютера (-debug_record_book …), см. DebugRecording.swift
                 if let context = container?.mainContext { DebugRecording.startIfAsked(in: context) }
+                // ВРЕМЕННО: чтение главы вслух с компьютера (-debug_live_book …), см. DebugLiveReading.swift
+                if let context = container?.mainContext { DebugLiveReading.startIfAsked(in: context) }
                 #endif
                 if mode == .learning { NeuralVoice.shared.warmUp() }
                 // Сообщения об ошибках и сигналы словаря, сохранённые без интернета; новые правки словаря

@@ -1,3 +1,4 @@
+import AVFoundation
 import Foundation
 import SwiftData
 
@@ -1127,6 +1128,145 @@ do {
     } else {
         expect(false, "выражения базы: words.csv не прочитан")
     }
+}
+
+// MARK: - Озвучка: начатая глава продолжается с того же предложения
+do {
+    let folder = FileManager.default.temporaryDirectory.appending(path: "draft-test-\(UUID().uuidString)", directoryHint: .isDirectory)
+    try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let audio = folder.appending(path: "ch0001.part.pcm"), log = folder.appending(path: "ch0001.part.jsonl")
+    let header = AudiobookDraft.Header(paragraphCount: 3, textLength: 120, speed: 1.1, rate: 24_000)
+    expect(header.fits(paragraphCount: 3, textLength: 120, speed: 1.1), "те же текст и скорость — начатое подходит")
+    expect(!header.fits(paragraphCount: 3, textLength: 120, speed: 1.0), "другая скорость — глава пишется заново")
+    expect(!header.fits(paragraphCount: 3, textLength: 121, speed: 1.1), "другой текст — глава пишется заново")
+    func entry(_ paragraph: Int, _ piece: Int, start: Int, frames: Int) -> AudiobookDraft.Entry {
+        .init(piece: piece, segment: .init(paragraph: paragraph, location: 0, length: 5, start: start, frames: frames,
+                                           before: 0, after: 0.3, words: [.init(time: 0, location: 0, length: 5)]))
+    }
+    func fileSize(_ url: URL) -> Int { (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? Int) ?? -1 }
+    do {
+        let writer = try AudiobookDraft.start(header, audio: audio, log: log)
+        try writer.append([Float](repeating: 0.25, count: 100), entry: entry(0, 0, start: 0, frames: 100))
+        try writer.append([Float](repeating: -0.25, count: 50), entry: entry(0, 1, start: 100, frames: 50))
+        try writer.append([Float](repeating: 0.5, count: 30), entry: entry(2, 0, start: 150, frames: 30))
+        writer.close()
+        // Запись оборвалась на середине: в звуке лишние байты, в журнале половина строки
+        let audioHandle = try FileHandle(forWritingTo: audio); try audioHandle.seekToEnd()
+        try audioHandle.write(contentsOf: Data(repeating: 7, count: 13)); try audioHandle.close()
+        let logHandle = try FileHandle(forWritingTo: log); try logHandle.seekToEnd()
+        try logHandle.write(contentsOf: Data("{\"piece\":1,\"segm".utf8)); try logHandle.close()
+        let draft = AudiobookDraft.resume(audio: audio, log: log, paragraphCount: 3, textLength: 120, speed: 1.1)
+        expectEqual(draft?.entries.count, 3, "после обрыва остаются все целые предложения")
+        expectEqual(draft?.frames, 180, "записано кадров — сумма целых предложений")
+        expectEqual(draft?.next, AudiobookDraft.Place(paragraph: 2, piece: 1), "продолжать — со следующего куска абзаца")
+        expectEqual(fileSize(audio), 360, "лишние байты звука обрезаны (180 кадров × 2 байта)")
+        expect(draft?.next.passed(paragraph: 1, piece: 5) == true && draft?.next.passed(paragraph: 2, piece: 0) == true
+               && draft?.next.passed(paragraph: 2, piece: 1) == false, "записанные куски пропускаются, следующий — нет")
+        // Дописали ещё одно предложение после продолжения — журнал читается целиком
+        let more = try AudiobookDraft.Writer(audio: audio, log: log)
+        try more.append([Float](repeating: 0.1, count: 20), entry: entry(2, 1, start: 180, frames: 20))
+        more.close()
+        let again = AudiobookDraft.resume(audio: audio, log: log, paragraphCount: 3, textLength: 120, speed: 1.1)
+        expectEqual(again?.entries.count, 4, "после продолжения журнал не испорчен обрывком прошлой строки")
+        expectEqual(again?.frames, 200, "звук дописан ровно после прошлого")
+        // Звук потерялся (меньше, чем в журнале) — остаются только предложения, чей звук целиком на месте
+        let cut = try FileHandle(forWritingTo: audio); try cut.truncate(atOffset: 240); try cut.close()
+        let short = AudiobookDraft.resume(audio: audio, log: log, paragraphCount: 3, textLength: 120, speed: 1.1)
+        expectEqual(short?.entries.count, 1, "без звука предложение не считается записанным")
+        expectEqual(fileSize(audio), 200, "звук обрезан до последнего целого предложения")
+        // Сменили скорость — начатое удаляется
+        expect(AudiobookDraft.resume(audio: audio, log: log, paragraphCount: 3, textLength: 120, speed: 1.0) == nil, "другая скорость — начатого нет")
+        expect(!FileManager.default.fileExists(atPath: log.path) && !FileManager.default.fileExists(atPath: audio.path), "неподходящее начатое удалено")
+        expect(AudiobookDraft.resume(audio: audio, log: log, paragraphCount: 3, textLength: 120, speed: 1.1) == nil, "нет файлов — начатого нет")
+    } catch { expect(false, "файлы начатой главы: \(error)") }
+    // 16 бит: за пределами −1…1 обрезается, не падает
+    let pcm = AudiobookDraft.pcm([2, -2, 0.5, .nan])
+    let values = (0..<4).map { index in pcm.withUnsafeBytes { Int16(littleEndian: $0.loadUnaligned(fromByteOffset: index * 2, as: Int16.self)) } }
+    expectEqual(values, [32767, -32767, 16384, 32767], "звук в 16 бит с обрезкой")
+    // Сжатие в AAC: длина та же, звук на своих кадрах (по ним читалка находит предложения)
+    do {
+        let rate = 24_000.0, count = 36_000
+        let tone = (0..<count).map { Float(sin(2 * Double.pi * 440 * Double($0) / rate) * 0.5) }
+        try AudiobookDraft.pcm(tone).write(to: audio)
+        let m4a = folder.appending(path: "ch0001.m4a")
+        try AudiobookDraft.encode(pcm: audio, rate: rate, bitRate: 48_000, to: m4a)
+        let file = try AVAudioFile(forReading: m4a)
+        expectEqual(Int(file.length), count, "в AAC столько же кадров, сколько записано")
+        let start = 12_000, frames = 480
+        let buffer = AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: AVAudioFrameCount(frames))!
+        file.framePosition = AVAudioFramePosition(start)
+        try file.read(into: buffer, frameCount: AVAudioFrameCount(frames))
+        let read = UnsafeBufferPointer(start: buffer.floatChannelData![0], count: Int(buffer.frameLength))
+        let error = zip(read, tone[start..<(start + frames)]).map { abs($0 - $1) }.max() ?? 1
+        expect(Int(buffer.frameLength) == frames && error < 0.1, "звук в AAC не сдвинут по кадрам (отклонение \(error))")
+    } catch { expect(false, "сжатие в AAC: \(error)") }
+}
+
+// MARK: - Запись озвучки: предложения одного говорящего — одним куском, звук режется обратно
+do {
+    // Группы: подряд один говорящий и не длиннее предела (через пробел)
+    let items: [(length: Int, speaker: String)] = [(8, "a"), (8, "a"), (16, "a"), (30, "b"), (10, "a")]
+    expectEqual(SpeechCut.groups(items, limit: 150), [0..<3, 3..<4, 4..<5], "«Oh dear! Oh dear! I shall be late!» — одним куском, смена голоса — новый")
+    expectEqual(SpeechCut.groups(items, limit: 20), [0..<2, 2..<3, 3..<4, 4..<5], "предел длины: 8 + 1 + 8 = 17 вместе, 16 уже отдельно")
+    expectEqual(SpeechCut.groups([(200, "a")], limit: 150), [0..<1], "один длинный кусок — сам по себе")
+    expectEqual(SpeechCut.wordCount("\u{201C}Oh dear!\u{201D}"), 2, "слова: кавычки и знаки не считаются")
+    expectEqual(SpeechCut.wordCount("don\u{2019}t well-known 42"), 3, "слова: апостроф и дефис внутри, число")
+    expect(SpeechCut.wordStarts([0.1, 0.3, 1.0], wordCounts: [2, 1])! == [[0.1, 0.3], [1.0]], "начала слов — по предложениям")
+    expect(SpeechCut.wordStarts([0.1, 0.3], wordCounts: [2, 1]) == nil, "слов у модели меньше — по длине текста")
+    expect(SpeechCut.wordStarts([0.1], wordCounts: [1, 0]) == nil, "предложение без слов — по длине текста")
+    // Звук 1000 кадров/с: слова 0,10–0,30 и 0,32–0,60, тишина, слово 1,00–1,30, тишина до 1,50
+    let rate = 1000.0
+    var samples = [Float](repeating: 0, count: 1500)
+    for range in [100..<300, 320..<600, 1000..<1300] { for index in range { samples[index] = index % 2 == 0 ? 0.2 : -0.2 } }
+    let ranges = SpeechCut.bounds(samples, rate: rate, words: [[0.10, 0.32], [1.00]], weights: [10, 5])
+    expectEqual(ranges.count, 2, "два предложения — два куска")
+    expect(ranges[0].lowerBound == 0 && ranges[1].upperBound == 1500 && ranges[0].upperBound == ranges[1].lowerBound, "куски подряд, весь звук")
+    expect((600...1000).contains(ranges[0].upperBound), "граница — в тишине между словами: \(ranges[0].upperBound)")
+    // Тишина по краям: до речи 0,05 с, после — 0,15 с; внутри группы края не трогаются
+    let first = SpeechCut.trimmed(ranges[0], in: samples, rate: rate, lead: true, tail: false)
+    expect(abs(first.lowerBound - 50) <= 5 && first.upperBound == ranges[0].upperBound, "начало: 0,05 с до речи (\(first))")
+    let last = SpeechCut.trimmed(ranges[1], in: samples, rate: rate, lead: false, tail: true)
+    expect(last.lowerBound == ranges[1].lowerBound && abs(last.upperBound - 1450) <= 10, "конец: 0,15 с после речи (\(last))")
+    let quiet = [Float](repeating: 0, count: 300)
+    expectEqual(SpeechCut.trimmed(0..<300, in: quiet, rate: rate, lead: true, tail: true), 0..<300, "без речи — кусок как есть")
+    // Слова не совпали — по длине текста, всё равно весь звук подряд
+    let fallback = SpeechCut.bounds(samples, rate: rate, words: nil, weights: [10, 5])
+    expect(fallback.count == 2 && fallback[0].lowerBound == 0 && fallback[1].upperBound == 1500
+           && fallback[0].upperBound == fallback[1].lowerBound, "по длине текста: два куска подряд")
+    // Целиком (запись и чтение вслух): «Oh dear!» + «Run.» одним вызовом → два куска, слова от начала своего куска
+    let cut = SpeechCut.pieces(samples, rate: rate, words: [0.10, 0.32, 1.00], texts: ["Oh dear!", "Run."])
+    expectEqual(cut.count, 2, "pieces: два предложения — два куска")
+    expect(cut[0].starts.map { zip($0, [0.05, 0.27]).allSatisfy { abs($0 - $1) < 0.002 } } ?? false,
+           "pieces: слова первого — от его начала (0,05 с тишины перед речью): \(String(describing: cut[0].starts))")
+    let secondStart = 1.0 - Double(ranges[0].upperBound) / rate
+    expect(cut[1].starts.map { abs($0[0] - secondStart) < 0.002 } ?? false, "pieces: слово второго — от его начала")
+    expect(abs(cut[1].samples.count - (1450 - ranges[0].upperBound)) <= 10, "pieces: хвост второго — 0,15 с после речи")
+    let swallowed = SpeechCut.pieces(samples, rate: rate, words: [0.10, 0.32, 1.48], texts: ["Oh dear!", "Run."])
+    expect(swallowed[1].starts.map { $0[0] <= Double(swallowed[1].samples.count) / rate } ?? false,
+           "pieces: слово после конца звука — не дальше конца куска")
+    let noWords = SpeechCut.pieces(samples, rate: rate, words: nil, texts: ["Oh dear!", "Run."])
+    expect(noWords.count == 2 && noWords.allSatisfy { $0.starts == nil }, "pieces: без слов модели — по длине текста, без времени слов")
+    // Лишний звук перед первым словом («he said Alice»): всплеск 0,05–0,13 с, тишина, слово с 0,20 (модель: 0,25)
+    var burst = [Float](repeating: 0, count: 700)
+    for range in [50..<130, 200..<500] { for index in range { burst[index] = index % 2 == 0 ? 0.2 : -0.2 } }
+    var quieted = burst
+    SpeechCut.quietOnset(&quieted, rate: rate, firstWord: 0.25)
+    expect(quieted[0..<190].allSatisfy { $0 == 0 }, "всплеск перед словом заглушён")
+    expect(Array(quieted[200..<500]) == Array(burst[200..<500]), "само слово не тронуто")
+    let said = SpeechCut.pieces(burst, rate: rate, words: [0.25], texts: ["Said"])
+    expect(said.count == 1 && said[0].samples.prefix(150).allSatisfy { $0 == 0 } && said[0].samples.contains { $0 != 0 },
+           "pieces: всплеск в начале куска заглушён, речь осталась")
+    // Речь нарастает плавно (тихо 0,03, потом слово) — не трогаем: иначе срезается начало слова («I» → «thy»)
+    var gradual = [Float](repeating: 0, count: 600)
+    for index in 50..<130 { gradual[index] = index % 2 == 0 ? 0.03 : -0.03 }
+    for index in 130..<500 { gradual[index] = index % 2 == 0 ? 0.2 : -0.2 }
+    var untouched = gradual
+    SpeechCut.quietOnset(&untouched, rate: rate, firstWord: 0.19)
+    expect(untouched == gradual, "плавное начало речи — как есть")
+    var early = burst
+    SpeechCut.quietOnset(&early, rate: rate, firstWord: 0.05)
+    expect(early == burst, "слово в самом начале — места для всплеска нет, как есть")
 }
 
 // MARK: - Итог

@@ -1,35 +1,9 @@
 import AVFoundation
 import SwiftUI
 
-/// Записанная озвучка главы: звук предложений подряд (AAC) и где какое предложение, чтобы читалка подсвечивала его при воспроизведении
-nonisolated struct AudiobookChapter: Codable, Sendable {
-    struct Word: Codable, Sendable {
-        let time: Double
-        let location: Int
-        let length: Int
-    }
-
-    /// Одно предложение: куда оно попадает в абзаце, где его звук в файле и какие паузы вокруг (в файл они не пишутся)
-    struct Segment: Codable, Sendable {
-        let paragraph: Int
-        let location: Int
-        let length: Int
-        /// Номер первого кадра звука в файле
-        let start: Int
-        let frames: Int
-        let before: Double
-        let after: Double
-        let words: [Word]
-    }
-
-    let rate: Double
-    /// Сколько было абзацев в главе при записи: изменился текст — запись не подходит
-    let paragraphCount: Int
-    let segments: [Segment]
-}
-
 /// Файлы озвучки на устройстве: Application Support/Audiobooks/<книга>/<голос>/chNNNN.m4a + .json.
-/// Запись главы считается готовой, когда рядом лежит .json — он пишется последним
+/// Запись главы считается готовой, когда рядом лежит .json — он пишется последним.
+/// Начатая глава — chNNNN.part.pcm + .part.jsonl (AudiobookDraft), пока она не дописана
 nonisolated enum AudiobookStore {
     /// Битрейт AAC: мономорная речь, ~21 МБ на час звука
     static let bitRate = 48_000
@@ -82,6 +56,27 @@ nonisolated enum AudiobookStore {
 
     private static func metaURL(book: UUID, key: String, chapter: Int) -> URL {
         folder(book: book, key: key).appending(path: String(format: "ch%04d.json", chapter))
+    }
+
+    /// Файлы начатой главы: звук готовых предложений и журнал (AudiobookDraft)
+    static func draftURLs(book: UUID, key: String, chapter: Int) -> (audio: URL, log: URL) {
+        let folder = folder(book: book, key: key)
+        return (folder.appending(path: String(format: "ch%04d.part.pcm", chapter)),
+                folder.appending(path: String(format: "ch%04d.part.jsonl", chapter)))
+    }
+
+    /// Удалить запись главы этим голосом — готовую и начатую (перезаписать заново)
+    static func deleteChapter(book: UUID, key: String, index: Int) {
+        let manager = FileManager.default
+        try? manager.removeItem(at: metaURL(book: book, key: key, chapter: index))
+        try? manager.removeItem(at: audioURL(book: book, key: key, chapter: index))
+        let draft = draftURLs(book: book, key: key, chapter: index)
+        AudiobookDraft.remove(audio: draft.audio, log: draft.log)
+    }
+
+    /// Глава начата, но не дописана: запись продолжится с того же места
+    static func hasDraft(book: UUID, key: String, index: Int) -> Bool {
+        FileManager.default.fileExists(atPath: draftURLs(book: book, key: key, chapter: index).log.path)
     }
 
     /// Готовая запись главы этим голосом; nil — записи нет или она не подходит к тексту
@@ -155,7 +150,8 @@ nonisolated enum AudiobookStore {
 }
 
 /// Запись озвучки книги на устройстве: глава за главой тем же голосом, что читает книгу вслух.
-/// Идёт, пока приложение открыто (экран не гаснет): нейросети в фоне iOS не даёт ядра. Готовые главы остаются при отмене и сбое
+/// Идёт, пока приложение открыто (экран не гаснет). Записанное остаётся при остановке, закрытии приложения и сбое:
+/// готовые главы целиком, начатая — по предложениям, и запись продолжается с того же места
 @MainActor
 @Observable
 final class AudiobookRecorder {
@@ -232,16 +228,19 @@ final class AudiobookRecorder {
                     job?.fraction = Double(done) / Double(totalParagraphs)
                     continue
                 }
-                if job?.startFraction == nil { job?.startFraction = Double(done) / Double(totalParagraphs) }
                 do {
                     try await record(chapter, index: index, bookID: bookID, key: key, voice: voice, dialogue: dialogue,
                                      script: script, isKokoroML: isKokoroML, language: language, speed: speed) { paragraph in
-                        self.job?.fraction = Double(done + paragraph) / Double(totalParagraphs)
+                        let fraction = Double(done + paragraph) / Double(totalParagraphs)
+                        self.job?.fraction = fraction
+                        // Оставшееся время — от места, откуда начали сейчас (начатая глава продолжается с середины).
+                        // Доля — из своей переменной: «job?.a = job?.b» читает job, пока его меняют, — Swift закрывает приложение
+                        if self.job?.startFraction == nil { self.job?.startFraction = fraction }
                     }
                 } catch is CancellationError {
                     return
                 } catch {
-                    failure = (bookID, "Запись остановилась на главе \(index + 1). Откройте приложение и продолжите — готовые главы сохранены.")
+                    failure = (bookID, "Запись остановилась на главе \(index + 1). Записанное сохранено — нажмите «Продолжить запись», она пойдёт с того же места.")
                     return
                 }
                 done += chapter.paragraphs.count
@@ -256,86 +255,112 @@ final class AudiobookRecorder {
 
     /// dialogue — голос реплик (многоголосая запись); nil — всё читает voice.
     /// script — разметка говорящих: у размеченной реплики голос её героя, у остальных — dialogue
+    /// Каждое готовое предложение сразу ложится в начатую главу (AudiobookDraft): после остановки, закрытия приложения
+    /// или сбоя глава продолжается со следующего предложения. Дописанная глава сжимается в AAC
     private func record(_ chapter: BookChapter, index: Int, bookID: UUID, key: String, voice: NeuralVoice.BookVoice,
                         dialogue: NeuralVoice.BookVoice?, script: SpeakerScript?, isKokoroML: Bool, language: String,
                         speed: Float, progress: (Int) -> Void) async throws {
-        let temporary = AudiobookStore.audioURL(book: bookID, key: key, chapter: index, temporary: true)
-        try? FileManager.default.removeItem(at: temporary)
-        var file: AVAudioFile?
-        var rate = 0.0
-        var frames = 0
-        var segments: [AudiobookChapter.Segment] = []
+        let files = AudiobookStore.draftURLs(book: bookID, key: key, chapter: index)
+        let paragraphCount = chapter.paragraphs.count
+        let textLength = chapter.paragraphs.reduce(0) { $0 + $1.utf16.count }
+        var draft = AudiobookDraft.resume(audio: files.audio, log: files.log, paragraphCount: paragraphCount,
+                                          textLength: textLength, speed: speed)
+        var writer = try draft.map { _ in try AudiobookDraft.Writer(audio: files.audio, log: files.log) }
+        defer { writer?.close() }
+        let resume = draft?.next ?? .init(paragraph: 0, piece: 0)
+        if let draft, !draft.entries.isEmpty {
+            DeviceLog.write("Запись озвучки: глава \(index) продолжается с абзаца \(resume.paragraph), уже записано предложений: \(draft.entries.count)")
+        }
         // Какими кавычками в этой главе обозначена речь — по всей главе сразу
         let style = dialogue == nil ? nil : DialogueSpans.style(of: chapter.paragraphs)
         let cast = DialogueCast(narrator: voice, dialogue: dialogue, script: script)
         defer { cast.log(chapter: index) }
-        do {
-            for (paragraphIndex, text) in chapter.paragraphs.enumerated() {
-                progress(paragraphIndex)
-                let sentences = SpokenText.pieces(of: text, from: 0, language: language)
-                // Предложение режется на реплики и слова автора: «"I'm tired," said Harry.» — два куска, два голоса
-                let spans = style.map { DialogueSpans.ranges(in: text, style: $0) } ?? []
-                let parts = sentences.flatMap { $0.split(byDialogue: spans) }
-                let pieces = isKokoroML
-                    ? parts.flatMap { part in ReaderSpeech.limited(part.piece).map { (piece: $0, span: part.span) } }
-                    : parts
-                // Голос каждой реплики абзаца — один раз на абзац
-                var voices: [Int: NeuralVoice.BookVoice] = [:]
-                for span in spans.indices {
-                    voices[span] = cast.voice(chapter: index, paragraph: paragraphIndex, quote: span,
-                                              text: (text as NSString).substring(with: spans[span]))
-                }
-                for (number, (piece, span)) in pieces.enumerated() {
-                    try Task.checkCancellation()
-                    let speaker = span.flatMap { voices[$0] } ?? voice
-                    let generated = try await NeuralVoice.shared.bookAudio(piece.text, voice: speaker, speed: speed)
-                    try Task.checkCancellation()
-                    let samples = ReaderSpeech.leveled(generated.audio.samples)
-                    let sampleRate = Double(generated.audio.sampleRate)
-                    if file == nil {
-                        rate = sampleRate
-                        file = try AVAudioFile(forWriting: temporary, settings: [
-                            AVFormatIDKey: kAudioFormatMPEG4AAC, AVSampleRateKey: sampleRate,
-                            AVNumberOfChannelsKey: 1, AVEncoderBitRateKey: AudiobookStore.bitRate])
-                    }
-                    guard let file, sampleRate == rate, !samples.isEmpty,
-                          let buffer = AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: AVAudioFrameCount(samples.count)),
-                          let channel = buffer.floatChannelData?[0] else { continue }
-                    samples.withUnsafeBufferPointer { channel.update(from: $0.baseAddress!, count: samples.count) }
-                    buffer.frameLength = AVAudioFrameCount(samples.count)
-                    try file.write(from: buffer)
-                    // Время слов: у Kokoro на нейроядре от модели, у остальных — оценка (как при чтении вслух)
-                    let starts = generated.words ?? (isKokoroML || !NeuralVoice.estimatesWordTimes
-                                                     ? nil
-                                                     : ReaderSpeech.estimatedStarts(piece: piece, samples: samples, rate: sampleRate))
-                    let before = number == 0 && SpokenText.isDialogue(text) ? 0.15 : 0
-                    let after = number == pieces.count - 1 ? ReaderSpeech.paragraphPause : ReaderSpeech.sentencePause
-                    let range = ReaderSpeech.range(of: piece)
-                    segments.append(.init(
-                        paragraph: paragraphIndex, location: range.location, length: range.length, start: frames, frames: samples.count,
-                        before: before, after: after,
-                        words: ReaderSpeech.wordMarks(starts, piece: piece).map { .init(time: $0.time, location: $0.range.location, length: $0.range.length) }))
-                    frames += samples.count
-                }
+        let began = Date()
+        var calls = 0
+        for (paragraphIndex, text) in chapter.paragraphs.enumerated() where paragraphIndex >= resume.paragraph {
+            progress(paragraphIndex)
+            let sentences = SpokenText.pieces(of: text, from: 0, language: language)
+            // Предложение режется на реплики и слова автора: «"I'm tired," said Harry.» — два куска, два голоса
+            let spans = style.map { DialogueSpans.ranges(in: text, style: $0) } ?? []
+            let parts = sentences.flatMap { $0.split(byDialogue: spans) }
+            let pieces = isKokoroML
+                ? parts.flatMap { part in ReaderSpeech.limited(part.piece).map { (piece: $0, span: part.span) } }
+                : parts
+            // Голос каждой реплики абзаца — один раз на абзац
+            var voices: [Int: NeuralVoice.BookVoice] = [:]
+            for span in spans.indices {
+                voices[span] = cast.voice(chapter: index, paragraph: paragraphIndex, quote: span,
+                                          text: (text as NSString).substring(with: spans[span]))
             }
-        } catch {
-            file = nil
-            try? FileManager.default.removeItem(at: temporary)
-            throw error
+            // Ещё не записанные куски; подряд идущие одного говорящего озвучиваются вместе (до 150 знаков) — интонация
+            // как в живой речи, а не отдельное смазанное «Oh dear!» с секундой тишины вокруг; звук потом режется обратно
+            let todo = pieces.indices.filter { !resume.passed(paragraph: paragraphIndex, piece: $0) }
+            let speakers = todo.map { pieces[$0].span.flatMap { voices[$0] } ?? voice }
+            let groups = SpeechCut.groups(zip(todo, speakers).map { (length: pieces[$0.0].piece.text.count, speaker: $0.1) }, limit: 150)
+            for group in groups {
+                try Task.checkCancellation()
+                let numbers = Array(todo[group])
+                let members = numbers.map { pieces[$0].piece }
+                let generated = try await NeuralVoice.shared.bookAudio(members.map(\.text).joined(separator: " "),
+                                                                       voice: speakers[group.lowerBound], speed: speed)
+                try Task.checkCancellation()
+                calls += 1
+                let samples = ReaderSpeech.leveled(generated.audio.samples)
+                let sampleRate = Double(generated.audio.sampleRate)
+                if draft == nil {
+                    let header = AudiobookDraft.Header(paragraphCount: paragraphCount, textLength: textLength, speed: speed, rate: sampleRate)
+                    writer = try AudiobookDraft.start(header, audio: files.audio, log: files.log)
+                    draft = AudiobookDraft(header: header)
+                }
+                guard var current = draft, let writer, sampleRate == current.header.rate, !samples.isEmpty else { continue }
+                // По предложениям: границы по началам слов от модели (Kokoro на нейроядре), иначе по длине текста; тишина модели
+                // по краям срезана (паузы между кусками задаёт плеер), лишний звук перед первым словом заглушён (SpeechCut.pieces)
+                let parts = SpeechCut.pieces(samples, rate: sampleRate, words: generated.words, texts: members.map(\.text))
+                for (offset, (number, cut)) in zip(numbers, parts).enumerated() {
+                    let piece = members[offset]
+                    let isLast = offset == numbers.count - 1
+                    let part = cut.samples
+                    guard !part.isEmpty else { continue }
+                    // Время слов: у Kokoro на нейроядре от модели, у остальных — оценка (как при чтении вслух)
+                    let starts = cut.starts
+                        ?? (isKokoroML || !NeuralVoice.estimatesWordTimes ? nil
+                            : ReaderSpeech.estimatedStarts(piece: piece, samples: part, rate: sampleRate))
+                    let before = number == 0 && SpokenText.isDialogue(text) ? 0.15 : 0
+                    let after = !isLast ? 0 : number == pieces.count - 1 ? ReaderSpeech.paragraphPause : ReaderSpeech.sentencePause
+                    let place = ReaderSpeech.range(of: piece)
+                    let entry = AudiobookDraft.Entry(piece: number, segment: .init(
+                        paragraph: paragraphIndex, location: place.location, length: place.length,
+                        start: current.frames, frames: part.count, before: before, after: after,
+                        words: ReaderSpeech.wordMarks(starts, piece: piece).map { .init(time: $0.time, location: $0.range.location, length: $0.range.length) }))
+                    try writer.append(part, entry: entry)
+                    current.append(entry)
+                }
+                draft = current
+            }
         }
-        // Файл закрывается, когда его отпускают; в главе без слов (одни «* * *») записывать нечего
-        file = nil
-        guard !segments.isEmpty else {
-            try? FileManager.default.removeItem(at: temporary)
-            try AudiobookStore.save(AudiobookChapter(rate: 0, paragraphCount: chapter.paragraphs.count, segments: []),
+        writer?.close()
+        writer = nil
+        // В главе без слов (одни «* * *») записывать нечего
+        guard let done = draft, !done.entries.isEmpty else {
+            AudiobookDraft.remove(audio: files.audio, log: files.log)
+            try AudiobookStore.save(AudiobookChapter(rate: 0, paragraphCount: paragraphCount, segments: []),
                                     book: bookID, key: key, index: index)
             return
         }
+        // Сжатие главы в AAC — несколько секунд, не на главном потоке. Остановка записи его не прерывает: глава уже готова
+        let temporary = AudiobookStore.audioURL(book: bookID, key: key, chapter: index, temporary: true)
+        let rate = done.header.rate
+        try await Task.detached(priority: .utility) {
+            try AudiobookDraft.encode(pcm: files.audio, rate: rate, bitRate: AudiobookStore.bitRate, to: temporary)
+        }.value
         let final = AudiobookStore.audioURL(book: bookID, key: key, chapter: index)
         try? FileManager.default.removeItem(at: final)
         try FileManager.default.moveItem(at: temporary, to: final)
-        try AudiobookStore.save(AudiobookChapter(rate: rate, paragraphCount: chapter.paragraphs.count, segments: segments),
+        try AudiobookStore.save(AudiobookChapter(rate: rate, paragraphCount: paragraphCount, segments: done.segments),
                                 book: bookID, key: key, index: index)
+        AudiobookDraft.remove(audio: files.audio, log: files.log)
+        DeviceLog.write(String(format: "Запись озвучки: глава %d готова — предложений %d, звука %.0f с, в этот раз вызовов голоса %d за %.0f с",
+                               index, done.entries.count, Double(done.frames) / rate, calls, Date().timeIntervalSince(began)))
     }
 }
 
