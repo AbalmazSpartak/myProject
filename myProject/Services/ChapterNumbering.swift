@@ -38,20 +38,20 @@ nonisolated struct ChapterNumbering {
     /// Строка списка глав: «1. Down the Rabbit-Hole»; у титула и содержания — только название
     func listTitle(for index: Int, title: String) -> String {
         guard numbers.indices.contains(index), let number = numbers[index] else { return title }
-        guard let clean = Self.cleanTitle(title) else { return "Глава \(number)" }
+        guard let clean = Self.cleanTitle(title) else { return String(localized: "Глава \(number)") }
         return "\(number). \(clean)"
     }
 
     /// «Глава 2 из 12 · The Pool of Tears»; у титула и содержания — только название
     func label(for index: Int, title: String) -> String {
         guard numbers.indices.contains(index), let number = numbers[index] else { return title }
-        let head = "Глава \(number) из \(count)"
+        let head = String(localized: "Глава \(number) из \(count)")
         return Self.cleanTitle(title).map { "\(head) · \($0)" } ?? head
     }
 
     /// Шапка читалки: «Глава 2 · The Pool of Tears»; у титула и содержания — только название
     func headerTitle(for index: Int, title: String) -> String {
         guard numbers.indices.contains(index), let number = numbers[index] else { return title }
-        return Self.cleanTitle(title).map { "Глава \(number) · \($0)" } ?? "Глава \(number)"
+        return Self.cleanTitle(title).map { String(localized: "Глава \(number) · \($0)") } ?? String(localized: "Глава \(number)")
     }
 }

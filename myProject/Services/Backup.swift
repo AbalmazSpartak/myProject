@@ -132,9 +132,9 @@ nonisolated struct BackupFile: Codable, Sendable {
     /// Что в копии — для подтверждения перед восстановлением
     var summary: String {
         let learned = words.filter { $0.reps > 0 }.count
-        var parts = ["слов с прогрессом: \(learned)", "своих слов: \(words.filter(\.isCustom).count)",
-                     "словарей: \(lists.count)", "тем: \(topics.count)"]
-        if includesMedia { parts.append("книг: \(books.count)") }
+        var parts = [String(localized: "слов с прогрессом: \(learned)"), String(localized: "своих слов: \(words.filter(\.isCustom).count)"),
+                     String(localized: "словарей: \(lists.count)"), String(localized: "тем: \(topics.count)")]
+        if includesMedia { parts.append(String(localized: "книг: \(books.count)")) }
         return parts.joined(separator: ", ")
     }
 }
@@ -146,9 +146,9 @@ enum BackupError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .unreadable: return "Это не резервная копия \(AppBrand.name) или файл повреждён."
-        case .newerVersion: return "Копия сделана в более новой версии приложения — обновите приложение."
-        case .safetyCopyFailed(let reason): return "Не удалось сохранить страховочную копию текущих данных (\(reason)). Восстановление остановлено"
+        case .unreadable: return String(localized: "Это не резервная копия \(AppBrand.name) или файл повреждён.")
+        case .newerVersion: return String(localized: "Копия сделана в более новой версии приложения — обновите приложение.")
+        case .safetyCopyFailed(let reason): return String(localized: "Не удалось сохранить страховочную копию текущих данных (\(reason)). Восстановление остановлено")
         }
     }
 }
@@ -269,14 +269,14 @@ enum Backup {
         let url = URL.documentsDirectory.appending(path: "Перед восстановлением \(fileName()).json")
         try await Task.detached(priority: .userInitiated) {
             let data: Data
-            do { data = try encode(safety) } catch { throw BackupError.safetyCopyFailed("не удалось подготовить") }
+            do { data = try encode(safety) } catch { throw BackupError.safetyCopyFailed(String(localized: "не удалось подготовить")) }
             // Места должно хватить с запасом
             let free = (try? URL.documentsDirectory.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]))?
                 .volumeAvailableCapacityForImportantUsage ?? Int64.max
-            guard free > Int64(data.count) * 12 / 10 + 5_000_000 else { throw BackupError.safetyCopyFailed("на iPhone мало места") }
-            do { try data.write(to: url, options: .atomic) } catch { throw BackupError.safetyCopyFailed("запись не удалась") }
+            guard free > Int64(data.count) * 12 / 10 + 5_000_000 else { throw BackupError.safetyCopyFailed(String(localized: "на iPhone мало места")) }
+            do { try data.write(to: url, options: .atomic) } catch { throw BackupError.safetyCopyFailed(String(localized: "запись не удалась")) }
             let size = (try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? -1
-            guard size == data.count else { throw BackupError.safetyCopyFailed("файл записался не целиком") }
+            guard size == data.count else { throw BackupError.safetyCopyFailed(String(localized: "файл записался не целиком")) }
         }.value
     }
 

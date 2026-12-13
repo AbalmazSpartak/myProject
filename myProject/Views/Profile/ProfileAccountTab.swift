@@ -97,7 +97,7 @@ struct ProfileAccountTab: View {
                 header(AppScope.hasVoice ? String(localized: "Читалка и озвучка") : String(localized: "Читалка"))
                 VStack(spacing: 0) {
                     if AppScope.hasVoice {
-                        NavigationLink { SpeechSettingsView(mode: .reading) } label: { row("speaker.wave.2", "Озвучка и голос") }
+                        NavigationLink { SpeechSettingsView(mode: .reading) } label: { row("speaker.wave.2", String(localized: "Озвучка и голос")) }
                         divider
                     }
                     Button { showBookAppearance = true } label: { row("textformat.size", String(localized: "Шрифт, размер и страница")) }
@@ -113,7 +113,7 @@ struct ProfileAccountTab: View {
             VStack(spacing: 0) {
                 NavigationLink { LearningSettingsView() } label: { row("arrow.triangle.2.circlepath", String(localized: "Повторение и карточки")) }
                 divider
-                NavigationLink { SpeechSettingsView(mode: .learning) } label: { row("mic", "Произношение и озвучка") }
+                NavigationLink { SpeechSettingsView(mode: .learning) } label: { row("mic", String(localized: "Произношение и озвучка")) }
                 divider
                 Button { showSettings = true } label: { row("bell", String(localized: "Тихое напоминание"), value: String(localized: "в Настройках")) }
             }
@@ -246,7 +246,7 @@ struct ProfileHeaderCard: View {
             HStack(spacing: 10) {
                 Button { showPersonalData = true } label: { outlined(String(localized: "Изменить"), "pencil") }
                 if AppScope.hasAccount {
-                    NavigationLink { AccountView() } label: { outlined("Аккаунт", "person") }
+                    NavigationLink { AccountView() } label: { outlined(String(localized: "Аккаунт"), "person") }
                 }
             }
             .buttonStyle(.plain)

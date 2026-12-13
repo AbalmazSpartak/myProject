@@ -9,7 +9,7 @@ nonisolated enum WordExport {
 
         var title: String {
             switch self {
-            case .csv: "Таблица CSV"
+            case .csv: String(localized: "Таблица CSV")
             case .anki: "Anki"
             }
         }

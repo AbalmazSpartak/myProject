@@ -172,7 +172,7 @@ final class AudiobookRecorder {
         var startFraction: Double?
 
         /// «Глава 3 из 13» при записи всей книги, «Глава 3» — одной главы
-        var chapterText: String { only == nil ? "Глава \(chapter + 1) из \(total)" : "Глава \(chapter + 1)" }
+        var chapterText: String { only == nil ? String(localized: "Глава \(chapter + 1) из \(total)") : String(localized: "Глава \(chapter + 1)") }
 
         /// Сколько ещё идёт запись, секунды; nil — пока мало данных для оценки
         var remaining: TimeInterval? {
@@ -215,7 +215,7 @@ final class AudiobookRecorder {
             let totalParagraphs = max(chapters.enumerated().reduce(0) { only?.contains($1.offset) == false ? $0 : $0 + $1.element.paragraphs.count }, 1)
             job = Job(bookID: bookID, title: title, voiceKey: key, fraction: 0, chapter: 0, total: chapters.count, only: only)
             do { try AudiobookStore.prepareFolder(book: bookID, key: key) } catch {
-                failure = (bookID, "Не удалось создать папку для озвучки.")
+                failure = (bookID, String(localized: "Не удалось создать папку для озвучки."))
                 return
             }
             var done = 0
@@ -240,7 +240,7 @@ final class AudiobookRecorder {
                 } catch is CancellationError {
                     return
                 } catch {
-                    failure = (bookID, "Запись остановилась на главе \(index + 1). Записанное сохранено — нажмите «Продолжить запись», она пойдёт с того же места.")
+                    failure = (bookID, String(localized: "Запись остановилась на главе \(index + 1). Записанное сохранено — нажмите «Продолжить запись», она пойдёт с того же места."))
                     return
                 }
                 done += chapter.paragraphs.count
@@ -433,7 +433,7 @@ extension AudiobookRecorder.Job {
     var remainingText: String? {
         guard let remaining else { return nil }
         let minutes = Int((remaining / 60).rounded(.up))
-        return minutes >= 60 ? "≈ \(minutes / 60) ч \(minutes % 60) мин" : "≈ \(max(minutes, 1)) мин"
+        return minutes >= 60 ? String(localized: "≈ \(minutes / 60) ч \(minutes % 60) мин") : String(localized: "≈ \(max(minutes, 1)) мин")
     }
 }
 
@@ -457,7 +457,7 @@ struct AudiobookRecordingBar: View {
                 ProgressView(value: job.fraction)
                     .tint(.brandTint)
                 HStack {
-                    Text(job.chapterText + (job.remainingText.map { " · осталось \($0)" } ?? ""))
+                    Text(job.chapterText + (job.remainingText.map { String(localized: " · осталось \($0)") } ?? ""))
                     Spacer()
                     Button("Остановить") { recorder.cancel() }
                         .foregroundColor(.brandTint)

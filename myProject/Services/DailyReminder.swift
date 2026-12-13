@@ -13,23 +13,23 @@ enum DailyReminder {
 
     /// По фразе на день недели — так текст каждый день разный
     private static let messages = [
-        "Пара слов на английском? ☕️",
-        "Пять минут для новых слов — и день прожит не зря",
-        "Слова скучают по вам 🙂",
-        "Небольшая разминка для памяти?",
-        "Время узнать что-нибудь новое",
-        "Новое слово в копилку? 📚",
-        "Минутка английского — самое время"
+        String(localized: "Пара слов на английском? ☕️"),
+        String(localized: "Пять минут для новых слов — и день прожит не зря"),
+        String(localized: "Слова скучают по вам 🙂"),
+        String(localized: "Небольшая разминка для памяти?"),
+        String(localized: "Время узнать что-нибудь новое"),
+        String(localized: "Новое слово в копилку? 📚"),
+        String(localized: "Минутка английского — самое время")
     ]
 
     private static let readingMessages = [
-        "Минутка для чтения? ☕️",
-        "Самое время для хорошей книги",
-        "Немного чтения для настроения 🙂",
-        "Тихий час с книгой?",
-        "Пара страниц — и день стал уютнее",
-        "Почитаем? 📖",
-        "Книга — лучший отдых"
+        String(localized: "Минутка для чтения? ☕️"),
+        String(localized: "Самое время для хорошей книги"),
+        String(localized: "Немного чтения для настроения 🙂"),
+        String(localized: "Тихий час с книгой?"),
+        String(localized: "Пара страниц — и день стал уютнее"),
+        String(localized: "Почитаем? 📖"),
+        String(localized: "Книга — лучший отдых")
     ]
 
     /// Через день — с названием последней книги, в остальные дни — общие фразы
@@ -37,7 +37,7 @@ enum DailyReminder {
         let index = (weekday - 1) % 7
         guard AppMode.current == .reading else { return messages[index % messages.count] }
         if index % 2 == 0, let title = UserDefaults.standard.string(forKey: bookTitleKey), !title.isEmpty {
-            let withTitle = ["Продолжим «\(title)»? 📖", "«\(title)» ждёт вас на той же странице", "Ещё пара страниц «\(title)»?"]
+            let withTitle = [String(localized: "Продолжим «\(title)»? 📖"), String(localized: "«\(title)» ждёт вас на той же странице"), String(localized: "Ещё пара страниц «\(title)»?")]
             return withTitle[index / 2 % withTitle.count]
         }
         return readingMessages[index % readingMessages.count]

@@ -115,13 +115,13 @@ extension BookReaderView {
                 } else if AppDesign.isSketch {
                     Section("Скорость чтения вслух") {
                         LXMenuPicker(title: "Скорость чтения вслух", selection: $speechSpeed, options: ReaderSpeech.speeds) { speed in
-                            Text(speed == 1 ? "Обычная" : "\(speed.formatted(.number.locale(Locale(identifier: "ru_RU"))))×")
+                            Text(speed == 1 ? "Обычная" : "\(speed.formatted(.number.locale(AppLanguage.displayLocale)))×")
                         }
                     }
                 } else {
                     Picker(selection: $speechSpeed) {
                         ForEach(ReaderSpeech.speeds, id: \.self) { speed in
-                            Text(speed == 1 ? "Обычная" : "\(speed.formatted(.number.locale(Locale(identifier: "ru_RU"))))×").tag(speed)
+                            Text(speed == 1 ? "Обычная" : "\(speed.formatted(.number.locale(AppLanguage.displayLocale)))×").tag(speed)
                         }
                     } label: {
                         Label("Скорость чтения вслух", systemImage: "speedometer")
@@ -429,7 +429,7 @@ extension BookReaderView {
             }
             .buttonStyle(.plain)
             .accessibilityHint("Открыть плеер")
-            Text(miniSpeed == 1 ? "1×" : "\(miniSpeed.formatted(.number.locale(Locale(identifier: "ru_RU"))))×")
+            Text(miniSpeed == 1 ? "1×" : "\(miniSpeed.formatted(.number.locale(AppLanguage.displayLocale)))×")
                 .scaledFont(size: 13, weight: .semibold)
                 .foregroundStyle(Color.brandOnSoft)
         }

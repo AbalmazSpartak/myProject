@@ -16,7 +16,7 @@ nonisolated struct BookDifficulty: Codable, Sendable, Equatable {
         var name: String { ["A1", "A2", "B1", "B2", "C1"][rawValue] }
 
         /// «B1 · средний» — для выбора своего уровня
-        var title: String { name + " · " + ["начинающий", "элементарный", "средний", "выше среднего", "продвинутый"][rawValue] }
+        var title: String { name + " · " + [String(localized: "начинающий"), String(localized: "элементарный"), String(localized: "средний"), String(localized: "выше среднего"), String(localized: "продвинутый")][rawValue] }
 
         init?(name: String) {
             guard let found = Self.allCases.first(where: { $0.name == name.uppercased() }) else { return nil }
@@ -97,9 +97,9 @@ nonisolated struct BookDifficulty: Codable, Sendable, Equatable {
     /// Почему оценка примерная — для пояснения; nil — оценка обычная
     var approximateReason: String? {
         guard isApproximate else { return nil }
-        if words < Self.shortText { return "текст короткий" }
-        if rare >= Self.manyRare { return "много слов не из нашей базы: старинные, диалект, редкие" }
-        return "книга на границе двух уровней"
+        if words < Self.shortText { return String(localized: "текст короткий") }
+        if rare >= Self.manyRare { return String(localized: "много слов не из нашей базы: старинные, диалект, редкие") }
+        return String(localized: "книга на границе двух уровней")
     }
 
     /// Новых слов на страницу для читателя уровня (≈ 300 слов на странице)
@@ -181,19 +181,19 @@ nonisolated struct BookDifficulty: Codable, Sendable, Equatable {
         var points = 0
         if averageSentence >= Grammar.longAverage || longShare >= Grammar.longShare {
             points += averageSentence >= Grammar.veryLongAverage ? 2 : 1
-            reasons.append("длинные предложения: в среднем \(Int(averageSentence.rounded())) слов")
+            reasons.append(String(localized: "длинные предложения: в среднем \(Int(averageSentence.rounded())) слов"))
         }
         if perThousand(clauses) >= Grammar.clauses {
             points += 1
-            reasons.append("много связок сложных предложений (which, although, whom…)")
+            reasons.append(String(localized: "много связок сложных предложений (which, although, whom…)"))
         }
         if perThousand(complexForms) >= Grammar.complexForms {
             points += 1
-            reasons.append("сложные времена (had been, would have…)")
+            reasons.append(String(localized: "сложные времена (had been, would have…)"))
         }
         if perThousand(archaic) >= Grammar.archaic {
             points += 2
-            reasons.append("старинный язык (thou, hath, 'tis…)")
+            reasons.append(String(localized: "старинный язык (thou, hath, 'tis…)"))
         }
         let harderGrammar = points >= 2
 

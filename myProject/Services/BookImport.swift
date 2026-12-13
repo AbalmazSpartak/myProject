@@ -17,11 +17,11 @@ nonisolated enum BookImport {
     static func message(for error: Error) -> String {
         switch error {
         case PDFBook.Failure.locked:
-            return "PDF защищён паролем. Снимите защиту и добавьте его снова."
+            return String(localized: "PDF защищён паролем. Снимите защиту и добавьте его снова.")
         case PDFBook.Failure.noText:
-            return "В этом PDF нет текста, и распознать его по картинкам страниц не получилось. Попробуйте файл получше качеством или PDF с выделяемым текстом."
+            return String(localized: "В этом PDF нет текста, и распознать его по картинкам страниц не получилось. Попробуйте файл получше качеством или PDF с выделяемым текстом.")
         default:
-            return "Не получилось открыть книгу. Подходят .epub без защиты (например, не из Apple Books), .fb2, .txt и .pdf с текстом."
+            return String(localized: "Не получилось открыть книгу. Подходят .epub без защиты (например, не из Apple Books), .fb2, .txt и .pdf с текстом.")
         }
     }
 }

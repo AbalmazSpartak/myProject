@@ -38,8 +38,8 @@ nonisolated enum LibriVox {
             let names = readers
             switch names.count {
             case 0: return ""
-            case 1: return "читает \(names[0])"
-            default: return "читают \(names.count) чтецов"
+            case 1: return String(localized: "читает \(names[0])")
+            default: return String(localized: "читают \(names.count) чтецов")
             }
         }
 
@@ -172,7 +172,7 @@ nonisolated enum LibriVox {
                   let link = section["listen_url"] as? String, !link.isEmpty,
                   let url = URL(string: link.replacingOccurrences(of: "http://", with: "https://")) else { return nil }
             let reader = ((section["readers"] as? [[String: Any]])?.first?["display_name"] as? String) ?? ""
-            return Section(number: number, title: section["title"] as? String ?? "Часть \(number)", url: url,
+            return Section(number: number, title: section["title"] as? String ?? String(localized: "Часть \(number)"), url: url,
                            seconds: int(section["playtime"]) ?? 0, reader: reader)
         }
         .sorted { $0.number < $1.number }
@@ -193,7 +193,7 @@ nonisolated enum LibriVox {
     static func durationText(_ seconds: Int) -> String {
         let minutes = Int((Double(seconds) / 60).rounded())
         let hours = minutes / 60, rest = minutes % 60
-        if hours == 0 { return "\(max(rest, 1)) мин" }
-        return rest == 0 ? "\(hours) ч" : "\(hours) ч \(rest) мин"
+        if hours == 0 { return String(localized: "\(max(rest, 1)) мин") }
+        return rest == 0 ? String(localized: "\(hours) ч") : String(localized: "\(hours) ч \(rest) мин")
     }
 }

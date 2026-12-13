@@ -17,20 +17,20 @@ nonisolated struct BookPersonalFit: Sendable, Equatable {
 
         var title: String {
             switch self {
-            case .easy: "Легко"
-            case .comfortable: "По силам"
-            case .effort: "С небольшим усилием"
-            case .challenge: "Вызов"
+            case .easy: String(localized: "Легко")
+            case .comfortable: String(localized: "По силам")
+            case .effort: String(localized: "С небольшим усилием")
+            case .challenge: String(localized: "Вызов")
             }
         }
 
         /// Пояснение — мягко, без «слишком сложно»
         var detail: String {
             switch self {
-            case .easy: "Почти все слова знакомы — можно просто читать."
-            case .comfortable: "Новые слова встречаются, но не мешают: их можно нажать и сразу увидеть перевод."
-            case .effort: "Новых слов заметно больше — удобно читать с переводом по нажатию."
-            case .challenge: "Много новых слов — хорошая тренировка. Каждое выученное слово делает книгу легче."
+            case .easy: String(localized: "Почти все слова знакомы — можно просто читать.")
+            case .comfortable: String(localized: "Новые слова встречаются, но не мешают: их можно нажать и сразу увидеть перевод.")
+            case .effort: String(localized: "Новых слов заметно больше — удобно читать с переводом по нажатию.")
+            case .challenge: String(localized: "Много новых слов — хорошая тренировка. Каждое выученное слово делает книгу легче.")
             }
         }
     }
