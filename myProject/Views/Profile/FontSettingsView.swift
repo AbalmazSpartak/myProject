@@ -1,9 +1,8 @@
-#if DEBUG
 import SwiftUI
 
-/// Раздел разработчика → «Оформление»: примерить шрифты-кандидаты с холста на всём приложении.
-/// Применяется перестройкой приложения, как смена стиля; после неё снова открывается этот экран
-struct DevAppearanceView: View {
+/// Настройки → «Оформление» → «Шрифты»: свой набор шрифтов для «Классики» и для «Скетча» на всём приложении.
+/// Применяется перестройкой приложения, как смена стиля; после неё снова открываются Настройки → «Оформление» → «Шрифты»
+struct FontSettingsView: View {
     @AppStorage(DevFontSet.classicKey) private var storedClassic = ""
     @AppStorage(DevFontSet.sketchKey) private var storedSketch = ""
     @State private var pickedClassic: String?
@@ -39,13 +38,13 @@ struct DevAppearanceView: View {
                     Button("Применить") { apply(classic: shownClassic, sketch: shownSketch) }
                 }
                 if !storedClassic.isEmpty || !storedSketch.isEmpty {
-                    Button("Вернуть как сейчас", role: .destructive) { apply(classic: "", sketch: "") }
+                    Button("Вернуть обычные", role: .destructive) { apply(classic: "", sketch: "") }
                 }
             } footer: {
-                Text("Меняются шрифты почти всех экранов. Не меняются системные кнопки iOS, сегменты «Классики» и текст внутри книг — у читалки свой выбор шрифта. Вариант другого стиля сработает, когда включите этот стиль в «Оформлении».")
+                Text("Меняются шрифты почти всех экранов. Не меняются системные кнопки iOS, сегменты «Классики» и текст внутри книг — у читалки свой выбор шрифта («Шрифт, размер и страница»). Шрифты другого стиля сработают, когда включите этот стиль.")
             }
         }
-        .navigationTitle("Оформление")
+        .navigationTitle("Шрифты")
         .navigationBarTitleDisplayMode(.inline)
     }
 
@@ -92,7 +91,8 @@ struct DevAppearanceView: View {
 
     private func apply(classic: String, sketch: String) {
         SettingsReturn.isPending = true
-        SettingsReturn.opensDevAppearance = true
+        SettingsReturn.opensAppearance = true
+        SettingsReturn.opensFonts = true
         storedClassic = classic
         storedSketch = sketch
         pickedClassic = nil; pickedSketch = nil
@@ -100,4 +100,3 @@ struct DevAppearanceView: View {
         SketchChrome.apply(isSketch)
     }
 }
-#endif

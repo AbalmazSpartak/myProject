@@ -155,8 +155,8 @@ enum AppFonts {
     }
 }
 
-/// Раздел разработчика → «Оформление»: шрифты-кандидаты с холста — Ф1–Ф5 для «Классики», Ш1–Ш5 для «Скетча».
-/// Файлы — в Resources/DevFonts, в сборку Release не попадают. Пустое поле — шрифт как сейчас
+/// Настройки → «Оформление» → «Шрифты»: наборы шрифтов для «Классики» и «Скетча» (с холста дизайна).
+/// Файлы — в Resources/DevFonts (все под SIL OFL, текст лицензии внутри файлов), есть и в выпуске. Пустое поле — обычный шрифт
 nonisolated struct DevFontSet: Identifiable, Hashable, Sendable {
     let id: String
     let title: String
@@ -172,21 +172,21 @@ nonisolated struct DevFontSet: Identifiable, Hashable, Sendable {
 
     /// Первый в списке — как сейчас (id пустой)
     static let classic: [DevFontSet] = [
-        DevFontSet(id: "", title: "Сейчас · Newsreader + Inter", serif: nil, sans: nil, hand: nil),
-        DevFontSet(id: "f1", title: "Ф1 · Literata + Inter", serif: "Literata", sans: "Inter", hand: nil),
-        DevFontSet(id: "f2", title: "Ф2 · PT Serif + PT Sans", serif: "PT Serif", sans: "PT Sans", hand: nil),
-        DevFontSet(id: "f3", title: "Ф3 · Lora + Manrope", serif: "Lora", sans: "Manrope", hand: nil),
-        DevFontSet(id: "f4", title: "Ф4 · EB Garamond + Source Sans 3", serif: "EB Garamond", sans: "Source Sans 3", hand: nil),
-        DevFontSet(id: "f5", title: "Ф5 · Spectral + Golos Text", serif: "Spectral", sans: "Golos Text", hand: nil),
+        DevFontSet(id: "", title: "Обычные · Newsreader и Inter", serif: nil, sans: nil, hand: nil),
+        DevFontSet(id: "f1", title: "Literata и Inter", serif: "Literata", sans: "Inter", hand: nil),
+        DevFontSet(id: "f2", title: "PT Serif и PT Sans", serif: "PT Serif", sans: "PT Sans", hand: nil),
+        DevFontSet(id: "f3", title: "Lora и Manrope", serif: "Lora", sans: "Manrope", hand: nil),
+        DevFontSet(id: "f4", title: "EB Garamond и Source Sans 3", serif: "EB Garamond", sans: "Source Sans 3", hand: nil),
+        DevFontSet(id: "f5", title: "Spectral и Golos Text", serif: "Spectral", sans: "Golos Text", hand: nil),
     ]
 
     static let sketch: [DevFontSet] = [
-        DevFontSet(id: "", title: "Сейчас · Neucha + PT Serif + PT Sans", serif: nil, sans: nil, hand: nil),
-        DevFontSet(id: "s1", title: "Ш1 · Caveat + Lora + Nunito", serif: "Lora", sans: "Nunito", hand: "Caveat"),
-        DevFontSet(id: "s2", title: "Ш2 · Pangolin + Kurale + PT Sans", serif: "Kurale", sans: "PT Sans", hand: "Pangolin"),
-        DevFontSet(id: "s3", title: "Ш3 · Balsamiq Sans + Alegreya", serif: "Alegreya", sans: "Balsamiq Sans", hand: "Balsamiq Sans"),
-        DevFontSet(id: "s4", title: "Ш4 · Marck Script + PT Serif + Rubik", serif: "PT Serif", sans: "Rubik", hand: "Marck Script"),
-        DevFontSet(id: "s5", title: "Ш5 · Shantell Sans + Spectral", serif: "Spectral", sans: "Shantell Sans", hand: "Shantell Sans"),
+        DevFontSet(id: "", title: "Обычные · Neucha, PT Serif и PT Sans", serif: nil, sans: nil, hand: nil),
+        DevFontSet(id: "s1", title: "Caveat, Lora и Nunito", serif: "Lora", sans: "Nunito", hand: "Caveat"),
+        DevFontSet(id: "s2", title: "Pangolin, Kurale и PT Sans", serif: "Kurale", sans: "PT Sans", hand: "Pangolin"),
+        DevFontSet(id: "s3", title: "Balsamiq Sans и Alegreya", serif: "Alegreya", sans: "Balsamiq Sans", hand: "Balsamiq Sans"),
+        DevFontSet(id: "s4", title: "Marck Script, PT Serif и Rubik", serif: "PT Serif", sans: "Rubik", hand: "Marck Script"),
+        DevFontSet(id: "s5", title: "Shantell Sans и Spectral", serif: "Spectral", sans: "Shantell Sans", hand: "Shantell Sans"),
     ]
 
     func family(for design: Font.Design) -> String? {
@@ -198,14 +198,10 @@ nonisolated struct DevFontSet: Identifiable, Hashable, Sendable {
         }
     }
 
-    /// Выбранный вариант для стиля; «как сейчас» — nil. В Release всегда nil
+    /// Выбранный вариант для стиля; обычные шрифты — nil
     static func current(sketch: Bool) -> DevFontSet? {
-        #if DEBUG
         let id = UserDefaults.standard.string(forKey: sketch ? sketchKey : classicKey) ?? ""
         guard !id.isEmpty else { return nil }
         return (sketch ? Self.sketch : Self.classic).first { $0.id == id }
-        #else
-        return nil
-        #endif
     }
 }
