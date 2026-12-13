@@ -139,7 +139,8 @@ struct ReaderSelectionPanel: View {
             } else if isTranslating {
                 ProgressView()
             } else if rudeHidden {
-                Text("Переводчик iOS дал грубый перевод, он скрыт. Свой перевод можно ввести через «В словарь».")
+                Text(AppScope.hasWordLists ? "Переводчик iOS дал грубый перевод, он скрыт. Свой перевод можно ввести через «В словарь»."
+                                            : "Переводчик iOS дал грубый перевод, он скрыт. Попробуйте «Толкование».")
                     .scaledFont(size: 13)
                     .foregroundColor(Color.brandMuted)
             } else if failed {
@@ -421,7 +422,8 @@ struct ReaderSelectionPanel: View {
                 if let onSketch {
                     miniButton("Нарисовать", icon: "pencil.and.scribble", action: onSketch)
                 }
-                if isEnglish && fitsDictionary {
+                // Stream: словаря нет (AppScope)
+                if isEnglish && fitsDictionary && AppScope.hasWordLists {
                     miniButton(isAdded ? "В словаре" : "В словарь", icon: isAdded ? "checkmark.circle.fill" : "plus.circle",
                                disabled: isAdded || (isSingleWord && usesSystemTranslator && translation == nil && !rudeHidden && baseWord == nil && bookSuggestion == nil)) {
                         if dictionaryTranslation != nil {
@@ -579,7 +581,8 @@ struct ReaderLookupPanel: View {
                                  guard lower < upper else { return nil }
                                  return BookExample.Draft(paragraph: paragraph, word: lower..<upper)
                              },
-                             onOpenCard: onOpenCard,
+                             // Stream: карточки слова нет — и кнопки «Карточка» (AppScope)
+                             onOpenCard: AppScope.hasWordCard ? onOpenCard : nil,
                              onNote: {
                                  if let part = layout.firstParagraphPart(of: selected) {
                                      onNote(layout.string(selected), part.paragraph, part.range)

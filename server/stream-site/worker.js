@@ -107,11 +107,11 @@ const SUPPORT = () => page("Stream — поддержка / Support", `
 <p class="muted">Читалка книг на английском · A reader for books in English</p>
 
 <h2>Поддержка</h2>
-<p>Stream помогает читать книги на английском: откройте EPUB, FB2, TXT или PDF либо найдите книгу в каталоге Project Gutenberg, нажмите на слово — и увидите перевод. Закладки и заметки хранятся на вашем iPhone.</p>
+<p>Stream помогает читать книги на английском: откройте EPUB, FB2, TXT или PDF либо найдите книгу в каталоге Project Gutenberg, выделите слово или фразу долгим нажатием — и увидите перевод. Закладки и заметки хранятся на вашем iPhone.</p>
 <p>Вопрос или ошибка? Напишите нам: <a href="mailto:${CONTACT}">${CONTACT}</a>.</p>
 
 <h2>Support</h2>
-<p>Stream helps you read books in English: open an EPUB, FB2, TXT or PDF file or find a book in the Project Gutenberg catalog, tap a word and see its translation. Bookmarks and notes stay on your iPhone.</p>
+<p>Stream helps you read books in English: open an EPUB, FB2, TXT or PDF file or find a book in the Project Gutenberg catalog, select a word or phrase with a long press and see its translation. Bookmarks and notes stay on your iPhone.</p>
 <p>A question or a bug? Write to us: <a href="mailto:${CONTACT}">${CONTACT}</a>.</p>
 
 <p class="muted"><a href="/privacy">Политика конфиденциальности / Privacy Policy</a></p>

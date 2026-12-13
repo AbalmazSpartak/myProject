@@ -854,6 +854,8 @@ struct BookReaderView: View {
             go(to: target)
             return
         }
+        // Stream: карточки слова нет — нажатие на слово ничего не открывает (AppScope)
+        guard AppScope.hasWordCard else { return }
         // «Перевод по нажатию» выключен в «Оформлении» читалки — нажатие на слово ничего не делает
         guard AppMode.tapTranslationEnabled || url.query == "card=1" else { return }
         // Перевод слова — чтение вслух на паузу, продолжится кнопкой ▶️
