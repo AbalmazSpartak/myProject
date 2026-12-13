@@ -9,7 +9,7 @@
 ## Branches: LexiStream and Stream are in development
 - **LexiStream** (bundle id `com.personalteam.lexistream`, new design, full app: reader, book voice, learning) lives in branch `lexistream-dev`.
 - **Stream** (bundle id `com.personalteam.stream`, reader only: no book voice, learning, account or AI hints) lives in branch `stream`, made from `lexistream-dev` on 2026-12-13. It is a separate app with its own data, installed on the iPhone next to LexiStream.
-  - Same code. The branches differ only in `Shared/AppBrand.swift` (name, URL scheme, app group id), the app group in both `*.entitlements`, the URL scheme in `myProject/Info.plist` and `myProject/Info-Reader.plist`, `myProject/PrivacyInfo.xcprivacy` (Stream collects no data), the app icon (Stream — boat, sources in `design/stream-icon/`), the app version (Stream 0.4), and project settings (bundle ids, display name, the `READER_APP` compilation condition, both configs use `Info-Reader.plist` — no background audio). `AppScope` hides the features when `READER_APP` is set.
+  - Same code. The branches differ only in `Shared/AppBrand.swift` (name, URL scheme, app group id), the app group in both `*.entitlements`, the URL scheme in `myProject/Info.plist` and `myProject/Info-Reader.plist`, `myProject/PrivacyInfo.xcprivacy` (Stream collects no data), the app icon (Stream — boat, sources in `design/stream-icon/`), the app version (Stream 0.4), and project settings (bundle ids, display name, the `READER_APP` compilation condition, both configs use `Info-Reader.plist` — no background audio; LexiStream excludes `Localizable.xcstrings` via `EXCLUDED_SOURCE_FILE_NAMES`, so only Stream has the English UI). `AppScope` hides the features when `READER_APP` is set.
   - Shared work (reader, books) goes to `lexistream-dev`, then `git merge lexistream-dev` into `stream`. Never merge `stream` into `lexistream-dev`: that would turn LexiStream into Stream. Stream-only changes go straight to `stream`.
   - `./scripts/run_tests.sh` checks that the URL scheme and app group in the plists and entitlements match `AppBrand`.
   - Work on `stream` in its own folder `../test-git-stream` (a git worktree of this repo); this folder stays on `lexistream-dev`, because other sessions share it. Build there with `-derivedDataPath build/DerivedData` (gitignored), so its build doesn't mix with LexiStream's in `~/Library/Developer/Xcode/DerivedData`.
@@ -29,6 +29,12 @@
 - `server/account` (login and account), `server/ai` (AI hints and book word translation, with quotas and a monthly budget), `server/word-race` — Cloudflare Workers deployed with `wrangler`.
 - `server/stream-site` — public pages of the Stream app for App Store: `/privacy` (privacy policy, RU + EN) and `/` (support; redirects to `/privacy` until a contact email is set in `CONTACT`). https://stream-site.abalmazspartak.workers.dev — no keys, no storage. If Stream starts sending anything new (a server call, analytics), update the policy and `myProject/PrivacyInfo.xcprivacy` in `stream`.
 - Local secrets live in `server/**/.dev.vars` (gitignored); never commit keys.
+
+## English UI (Stream only)
+- `myProject/Localizable.xcstrings`: source language Russian (the Russian text in code is the key), English translations. LexiStream doesn't build it, so it stays Russian-only.
+- Text shown via `String` (button titles, alerts, helper params) must be `String(localized: "…")`, or iOS won't translate it.
+- After adding UI text: build Stream, `python3 scripts/l10n_strings.py sync`, then `missing` → translate → `import file.tsv`. `./scripts/run_tests.sh` fails if a string has no English translation.
+- Translating words from books: `TranslationTarget` — LexiStream always Russian; Stream uses the phone language (English phone → only «Толкование»).
 
 ## Database schema (SwiftData)
 - The schema is versioned: `Shared/AppSchema.swift` (`SchemaV1`, version 1.0.0 since 2026-12-13) and `AppSchemaMigrationPlan`; the app and the widget open the store via `AppGroup.container(url:)`.
