@@ -17,6 +17,9 @@ python3 scripts/check_interface_words.py || status=1
 echo; echo "== Схема базы (версии SwiftData) =="
 python3 scripts/check_schema.py || status=1
 
+echo; echo "== Английский интерфейс Stream (Localizable.xcstrings) =="
+python3 scripts/l10n_strings.py check || status=1
+
 echo; echo "== Info.plist и AppBrand (LexiStream / Stream) =="
 python3 scripts/check_reader_plist.py || status=1
 
