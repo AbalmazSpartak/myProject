@@ -2,7 +2,7 @@ import SwiftUI
 @preconcurrency import Translation
 
 /// «В этом предложении» для выражения или выделенной фразы: Apple Intelligence (iPhone 15 Pro и новее, iOS 26)
-/// поясняет по-английски, переводчик iOS переводит пояснение на русский — с пометкой «перевод iOS»
+/// поясняет по-английски, переводчик iOS переводит пояснение на язык перевода (TranslationTarget: в LexiStream — русский) — с пометкой «перевод iOS»
 /// (по-русски модель не отвечает). Вид выражения модели не доверяем — он из базы. Где Apple Intelligence нет — пусто
 struct PhraseExplanationView: View {
     let phrase: String
@@ -69,9 +69,11 @@ struct PhraseExplanationView: View {
         english = meaning
         // В симуляторе переводчика iOS нет: его системное окно закрыло бы экран
         #if !targetEnvironment(simulator)
+        // Язык телефона английский (Stream) — пояснение уже на нём, переводить нечего
+        guard TranslationTarget.canTranslateEnglish else { return }
         if config == nil {
             config = TranslationSession.Configuration(source: Locale.Language(identifier: "en"),
-                                                      target: Locale.Language(identifier: "ru"))
+                                                      target: TranslationTarget.language)
         } else {
             config?.invalidate()
         }

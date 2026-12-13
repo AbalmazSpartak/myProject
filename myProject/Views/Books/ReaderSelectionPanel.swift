@@ -84,6 +84,8 @@ struct ReaderSelectionPanel: View {
     /// Фразу — в словарь; целый абзац там ни к чему
     private var fitsDictionary: Bool { text.split(separator: " ").count <= 12 }
     private var isEnglish: Bool { language == BookLanguage.english }
+    /// Переводчик iOS вместо словаря: по настройке, а в Stream не на русский — всегда (словарь приложения русский)
+    private var systemTranslatorOn: Bool { usesSystemTranslator || !TranslationTarget.usesAppDictionary }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -125,7 +127,7 @@ struct ReaderSelectionPanel: View {
                     .lineLimit(6)
                     .textSelection(.enabled)
             }
-            if isEnglish, isSingleWord, !usesSystemTranslator {
+            if isEnglish, isSingleWord, !systemTranslatorOn {
                 Label(baseWord == nil ? "Нет в словаре" : "Из словаря", systemImage: "character.book.closed")
                     .scaledFont(size: 12)
                     .foregroundColor(Color.brandMuted)
@@ -144,7 +146,7 @@ struct ReaderSelectionPanel: View {
                     .scaledFont(size: 13)
                     .foregroundColor(Color.brandMuted)
             } else if failed {
-                Text("Не удалось перевести — проверьте, скачан ли русский язык в настройках iPhone «Перевод».")
+                Text("Не удалось перевести — проверьте, скачан ли нужный язык в настройках iPhone «Перевод».")
                     .scaledFont(size: 13)
                     .foregroundColor(Color.brandMuted)
             }
@@ -278,6 +280,8 @@ struct ReaderSelectionPanel: View {
             TextWordExtractor.phrases(within: range, in: sentence, index: BookPhrases.bundled).first
         }.value
         guard !Task.isCancelled else { return }
+        // Выражения базы — с русским переводом: при переводе на другой язык не показываем
+        guard TranslationTarget.usesAppDictionary else { return }
         baseExpression = found.flatMap { BookExpression.make($0, in: sentence, context: modelContext) }
     }
 
@@ -326,7 +330,7 @@ struct ReaderSelectionPanel: View {
 
     /// Выделенное слово — в словаре приложения (по словарной форме: ran → run); у нескольких значений — первое
     private func findBaseWord() -> Word? {
-        guard isEnglish, isSingleWord else { return nil }
+        guard isEnglish, isSingleWord, TranslationTarget.usesAppDictionary else { return nil }
         let clean = text.trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters))
         guard !clean.isEmpty else { return nil }
         // Часть речи — по предложению из книги, а не по слову отдельно: «Well,» в начале фразы — «ну», а не «здоровый»
@@ -366,7 +370,7 @@ struct ReaderSelectionPanel: View {
         var components = URLComponents(string: "https://translate.google.com/")
         components?.queryItems = [
             URLQueryItem(name: "sl", value: "en"),
-            URLQueryItem(name: "tl", value: "ru"),
+            URLQueryItem(name: "tl", value: TranslationTarget.code),
             URLQueryItem(name: "text", value: text.trimmingCharacters(in: .whitespacesAndNewlines)),
             URLQueryItem(name: "op", value: "translate"),
         ]
@@ -392,17 +396,17 @@ struct ReaderSelectionPanel: View {
         VStack(spacing: 10) {
             if isSingleWord, let onOpenCard {
                 primaryButton("Карточка", icon: "text.book.closed", action: onOpenCard)
-            } else if isEnglish, !isSingleWord {
+            } else if isEnglish, !isSingleWord, TranslationTarget.canTranslateEnglish {
                 primaryButton("Google", icon: "globe") {
                     if let url = Self.googleTranslateURL(text) { googlePage = GooglePage(url: url) }
                 }
             }
             HStack(spacing: 6) {
-                if isSingleWord, isEnglish, usesSystemTranslator {
+                if isSingleWord, isEnglish, systemTranslatorOn, TranslationTarget.canTranslateEnglish {
                     miniButton(translation == nil ? "Перевести" : "Готово", icon: "character.bubble", disabled: translation != nil || isTranslating) {
                         if config == nil {
                             config = TranslationSession.Configuration(source: Locale.Language(identifier: "en"),
-                                                                      target: Locale.Language(identifier: "ru"))
+                                                                      target: TranslationTarget.language)
                         } else {
                             config?.invalidate()
                         }
@@ -425,7 +429,7 @@ struct ReaderSelectionPanel: View {
                 // Stream: словаря нет (AppScope)
                 if isEnglish && fitsDictionary && AppScope.hasWordLists {
                     miniButton(isAdded ? "В словаре" : "В словарь", icon: isAdded ? "checkmark.circle.fill" : "plus.circle",
-                               disabled: isAdded || (isSingleWord && usesSystemTranslator && translation == nil && !rudeHidden && baseWord == nil && bookSuggestion == nil)) {
+                               disabled: isAdded || (isSingleWord && systemTranslatorOn && translation == nil && !rudeHidden && baseWord == nil && bookSuggestion == nil)) {
                         if dictionaryTranslation != nil {
                             add()
                         } else {
