@@ -317,6 +317,8 @@ struct ReaderStyle: Equatable {
 // MARK: - Шторка «Оформление»
 
 struct ReaderAppearanceSheet: View {
+    /// Любая правка оформления — читалка перестраивает страницу сразу
+    var onChange: () -> Void = {}
     @Environment(\.dismiss) private var dismiss
     @AppStorage(ReaderSettings.themeKey) private var theme = ReaderTheme.app
     @AppStorage(ReaderSettings.fontSizeKey) private var fontSize = ReaderSettings.defaultFontSize
@@ -371,132 +373,241 @@ struct ReaderAppearanceSheet: View {
         }
     }
 
-    var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 22) {
-                    // Stream: карточки слова нет — нечего и включать (AppScope)
-                    if AppScope.hasWordCard {
-                        section(String(localized: "Слова"))
-                        Toggle("Перевод по нажатию", isOn: $tapTranslation)
-                            .scaledFont(size: 16, weight: .semibold)
-                            .tint(Color.brandTint)
-                        Text(tapTranslation
-                             ? "Нажмите на слово в тексте — откроется карточка с переводом и кнопкой «В словарь»."
-                             : "Выключено: нажатие на слово ничего не открывает. Слова можно выделить долгим нажатием.")
-                            .scaledFont(size: 13)
-                            .foregroundColor(Color.brandMuted)
-                    }
+    /// Вкладки окна: значки внизу, над ними — настройки выбранной
+    enum Tab: String, CaseIterable, Identifiable {
+        case light, text, layout, words
 
-                    section(String(localized: "Листание"))
-                    ChoiceSegments(selection: $layout) { $0.title }
-                    if layout == .pages {
-                        ChoiceSegments(selection: $pageTurn) { $0.title }
-                    }
+        var id: String { rawValue }
 
-                    // «Читаем и учим»: подсветка доступна и в режиме «Чтение»; нет её только в «Только читалке»
-                    if mode == .learning || !AppMode.isReaderOnly {
-                        section(String(localized: "Правила чтения"))
-                        Toggle("Подсветка правил", isOn: phonicsOn)
-                            .scaledFont(size: 16, weight: .semibold)
-                            .tint(Color.brandTint)
-                        if phonicsMode == "off" {
-                            Text("Подсветка сочетаний букв, которые читаются по особым правилам. Нажмите на слово — карточка покажет, как его читать.")
-                                .scaledFont(size: 13)
-                                .foregroundColor(Color.brandMuted)
-                        } else {
-                            PhonicsLegend(selection: phonicsSelection)
-                        }
-                    }
-
-                    // Статусы слов нужны, пока есть словарь: в «Только читалке» его нет
-                    if !AppMode.isReaderOnly {
-                        section(String(localized: "Статусы слов"))
-                        Toggle("Окрасить слова из словаря", isOn: $wordStatus)
-                            .scaledFont(size: 16, weight: .semibold)
-                            .tint(Color.brandTint)
-                        let palette = ReaderStyle.current().phonicsPalette(isDark: systemScheme == .dark)
-                        HStack(spacing: 18) {
-                            Label { Text("учу") } icon: { statusSwatch(palette.sketchLearningFill, fallback: palette.learning) }
-                            Label { Text("выучено") } icon: { statusSwatch(palette.sketchLearnedFill, fallback: palette.learned) }
-                        }
-                        .scaledFont(size: 14)
-                        .foregroundColor(Color.brandDark)
-                        Text("Слова, которые вы добавили в словарь, в тексте окрашены: «учу» — пока не выучено, «выучено» — когда слово повторяется уверенно. Незнакомые слова не красятся.")
-                            .scaledFont(size: 13)
-                            .foregroundColor(Color.brandMuted)
-                    }
-
-                    section(String(localized: "Тема"))
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: 10)], spacing: 10) {
-                        ForEach(ReaderTheme.allCases) { item in
-                            themeTile(item)
-                        }
-                    }
-                    sample
-                    if theme == .nightCustom { nightSettings }
-
-                    section(String(localized: "Размер шрифта"))
-                    HStack(spacing: 14) {
-                        stepButton("textformat.size.smaller", delta: -1)
-                        Slider(value: $fontSize, in: ReaderSettings.fontSizeRange, step: 1)
-                            .tint(.brandTint)
-                        stepButton("textformat.size.larger", delta: 1)
-                    }
-                    Text("\(Int(fontSize)) пт")
-                        .scaledFont(size: 13)
-                        .foregroundColor(Color.brandMuted)
-                        .frame(maxWidth: .infinity)
-
-                    section(String(localized: "Шрифт"))
-                    ChoiceSegments(selection: $font) { $0.title }
-
-                    section(String(localized: "Интервал между строками"))
-                    ChoiceSegments(selection: $spacing) { $0.title }
-
-                    section(String(localized: "Перенос слов"))
-                    ChoiceSegments(selection: $hyphenation,
-                                   options: [(false, String(localized: "Слово целиком")), (true, String(localized: "По слогам"))])
-
-                    Button("Сбросить оформление") {
-                        theme = .app
-                        fontSize = ReaderSettings.defaultFontSize
-                        font = .serif
-                        spacing = .normal
-                        hyphenation = false
-                        layout = .pages
-                        pageTurn = .slide
-                    }
-                    .foregroundColor(.brandTint)
-                    .frame(maxWidth: .infinity)
-                    .padding(.top, 6)
-                }
-                .padding(20)
+        var icon: String {
+            switch self {
+            case .light: "sun.max"
+            case .text: "textformat.size"
+            case .layout: "book.pages"
+            case .words: "character.book.closed"
             }
-            .background(Color.brandBackground.ignoresSafeArea())
-            .navigationTitle("Оформление")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Готово") { dismiss() }
-                        .fontWeight(.bold)
-                }
+        }
+
+        var title: String {
+            switch self {
+            case .light: String(localized: "Яркость и цвет")
+            case .text: String(localized: "Шрифт")
+            case .layout: String(localized: "Листание")
+            case .words: String(localized: "Слова")
             }
         }
     }
 
-    /// Образец текста в выбранном оформлении
-    private var sample: some View {
-        Text("It was a bright cold day in April. — Был ясный холодный апрельский день.")
-            .font(font.font(size: fontSize))
-            .lineSpacing(fontSize * spacing.factor)
-            .foregroundColor(style.text)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(18)
-            .background(style.background)
-            .cornerRadius(16)
-            .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color.brandBorder, lineWidth: 1))
-            .animation(.easeInOut(duration: 0.15), value: fontSize)
+    @State private var tab = Tab.light
+
+    /// Вкладка «Слова» — только если в ней что-то есть: карточка слова, правила чтения или статусы слов
+    private var showsWords: Bool {
+        AppScope.hasWordCard || mode == .learning || !AppMode.isReaderOnly
+    }
+
+    private var tabs: [Tab] { Tab.allCases.filter { $0 != .words || showsWords } }
+
+    /// Всё, что меняет вид книги: читалка перестраивается сразу, не дожидаясь закрытия окна
+    private var changeKey: String {
+        [theme.rawValue, "\(fontSize)", font.rawValue, spacing.rawValue, "\(hyphenation)", layout.rawValue,
+         pageTurn.rawValue, "\(tapTranslation)", phonicsMode, phonicsRules, "\(wordStatus)",
+         "\(nightBrightness)", "\(nightWarmth)", "\(nightText)"].joined(separator: "|")
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                switch tab {
+                case .light: lightTab
+                case .text: textTab
+                case .layout: layoutTab
+                case .words: wordsTab
+                }
+            }
+            .padding(.horizontal, 20)
+            .padding(.top, 22)
+            .padding(.bottom, 12)
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .safeAreaInset(edge: .bottom, spacing: 0) { tabBar }
+        .background(Color.brandBackground.ignoresSafeArea())
+        .onChange(of: changeKey) { _, _ in onChange() }
+        .onChange(of: [nightBrightness, nightWarmth, nightText]) { _, _ in
+            // Сепия или серая из старых версий: тронули настройки «Своей» — она и включается
+            if theme != .nightCustom, isCustomTheme { theme = .nightCustom }
+        }
+    }
+
+    private var tabBar: some View {
+        HStack(spacing: 0) {
+            ForEach(tabs) { item in
+                Button { tab = item } label: {
+                    Image(systemName: item.icon)
+                        .scaledFont(size: 22, weight: tab == item ? .semibold : .regular)
+                        .foregroundColor(tab == item ? Color.brandTint : Color.brandDark)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(item.title)
+                .accessibilityAddTraits(tab == item ? .isSelected : [])
+            }
+            Button { dismiss() } label: {
+                Image(systemName: "xmark")
+                    .scaledFont(size: 17, weight: .semibold)
+                    .foregroundColor(Color.brandMuted)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Закрыть")
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 6)
+        .background(Color.brandBackground.ignoresSafeArea(edges: .bottom))
+    }
+
+    // MARK: - Вкладки
+
+    /// «Как в приложении» (с телефоном / светлая / тёмная) или «Своя»; сепия и серая из старых версий — тоже «Своя»
+    private var isCustomTheme: Bool { ![.app, .paper, .night].contains(theme) }
+
+    @ViewBuilder
+    private var lightTab: some View {
+        BrightnessSlider()
+        section(String(localized: "Цвет"))
+        HStack(spacing: 10) {
+            themeChip(String(localized: "Как в приложении"), preview: isCustomTheme ? .app : theme, selected: !isCustomTheme) {
+                if isCustomTheme { theme = .app }
+            }
+            themeChip(String(localized: "Своя"), preview: theme == .nightCustom || !isCustomTheme ? .nightCustom : theme, selected: isCustomTheme) {
+                theme = .nightCustom
+            }
+        }
+        if isCustomTheme {
+            nightSettings
+        } else {
+            ChoiceSegments(selection: $theme, options: [(.app, String(localized: "Как в приложении")),
+                                                        (.paper, String(localized: "Светлая")),
+                                                        (.night, String(localized: "Тёмная"))])
+        }
+    }
+
+    @ViewBuilder
+    private var textTab: some View {
+        section(String(localized: "Размер шрифта"))
+        HStack(spacing: 14) {
+            stepButton("textformat.size.smaller", delta: -1)
+            Slider(value: $fontSize, in: ReaderSettings.fontSizeRange, step: 1)
+                .tint(.brandTint)
+            stepButton("textformat.size.larger", delta: 1)
+        }
+        Text("\(Int(fontSize)) пт")
+            .scaledFont(size: 13)
+            .foregroundColor(Color.brandMuted)
+            .frame(maxWidth: .infinity)
+
+        section(String(localized: "Шрифт"))
+        ChoiceSegments(selection: $font) { $0.title }
+
+        section(String(localized: "Интервал между строками"))
+        ChoiceSegments(selection: $spacing) { $0.title }
+
+        section(String(localized: "Перенос слов"))
+        ChoiceSegments(selection: $hyphenation,
+                       options: [(false, String(localized: "Слово целиком")), (true, String(localized: "По слогам"))])
+
+        Button("Сбросить оформление") {
+            theme = .app
+            fontSize = ReaderSettings.defaultFontSize
+            font = .serif
+            spacing = .normal
+            hyphenation = false
+            layout = .pages
+            pageTurn = .slide
+        }
+        .foregroundColor(.brandTint)
+        .frame(maxWidth: .infinity)
+        .padding(.top, 6)
+    }
+
+    @ViewBuilder
+    private var layoutTab: some View {
+        section(String(localized: "Листание"))
+        ChoiceSegments(selection: $layout) { $0.title }
+        if layout == .pages {
+            ChoiceSegments(selection: $pageTurn) { $0.title }
+        }
+    }
+
+    @ViewBuilder
+    private var wordsTab: some View {
+        // Stream: карточки слова нет — нечего и включать (AppScope)
+        if AppScope.hasWordCard {
+            section(String(localized: "Слова"))
+            Toggle("Перевод по нажатию", isOn: $tapTranslation)
+                .scaledFont(size: 16, weight: .semibold)
+                .tint(Color.brandTint)
+            Text(tapTranslation
+                 ? "Нажмите на слово в тексте — откроется карточка с переводом и кнопкой «В словарь»."
+                 : "Выключено: нажатие на слово ничего не открывает. Слова можно выделить долгим нажатием.")
+                .scaledFont(size: 13)
+                .foregroundColor(Color.brandMuted)
+        }
+
+        // «Читаем и учим»: подсветка доступна и в режиме «Чтение»; нет её только в «Только читалке»
+        if mode == .learning || !AppMode.isReaderOnly {
+            section(String(localized: "Правила чтения"))
+            Toggle("Подсветка правил", isOn: phonicsOn)
+                .scaledFont(size: 16, weight: .semibold)
+                .tint(Color.brandTint)
+            if phonicsMode == "off" {
+                Text("Подсветка сочетаний букв, которые читаются по особым правилам. Нажмите на слово — карточка покажет, как его читать.")
+                    .scaledFont(size: 13)
+                    .foregroundColor(Color.brandMuted)
+            } else {
+                PhonicsLegend(selection: phonicsSelection)
+            }
+        }
+
+        // Статусы слов нужны, пока есть словарь: в «Только читалке» его нет
+        if !AppMode.isReaderOnly {
+            section(String(localized: "Статусы слов"))
+            Toggle("Окрасить слова из словаря", isOn: $wordStatus)
+                .scaledFont(size: 16, weight: .semibold)
+                .tint(Color.brandTint)
+            let palette = ReaderStyle.current().phonicsPalette(isDark: systemScheme == .dark)
+            HStack(spacing: 18) {
+                Label { Text("учу") } icon: { statusSwatch(palette.sketchLearningFill, fallback: palette.learning) }
+                Label { Text("выучено") } icon: { statusSwatch(palette.sketchLearnedFill, fallback: palette.learned) }
+            }
+            .scaledFont(size: 14)
+            .foregroundColor(Color.brandDark)
+            Text("Слова, которые вы добавили в словарь, в тексте окрашены: «учу» — пока не выучено, «выучено» — когда слово повторяется уверенно. Незнакомые слова не красятся.")
+                .scaledFont(size: 13)
+                .foregroundColor(Color.brandMuted)
+        }
+    }
+
+    /// Плашка в цветах темы; выбранная обведена
+    private func themeChip(_ title: String, preview item: ReaderTheme, selected: Bool, action: @escaping () -> Void) -> some View {
+        let preview = ReaderStyle(theme: item, fontSize: 17, font: font, spacing: spacing, night: night)
+        return Button(action: action) {
+            Text(title)
+                .scaledFont(size: 16, weight: selected ? .semibold : .regular)
+                .foregroundColor(preview.text)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .padding(.horizontal, 12)
+                .frame(maxWidth: .infinity, minHeight: 50)
+                .background(RoundedRectangle(cornerRadius: 14).fill(preview.background))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 14)
+                        .stroke(selected ? Color.brandTint : Color.brandBorder, lineWidth: selected ? 2.5 : 1)
+                )
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     private func section(_ title: String) -> some View {
@@ -505,33 +616,7 @@ struct ReaderAppearanceSheet: View {
             .foregroundColor(Color.brandMuted)
     }
 
-    private func themeTile(_ item: ReaderTheme) -> some View {
-        let preview = ReaderStyle(theme: item, fontSize: 17, font: font, spacing: spacing,
-                                  night: night)
-        return Button { theme = item } label: {
-            VStack(spacing: 6) {
-                Text("Aa")
-                    .font(font.font(size: 22))
-                    .foregroundColor(preview.text)
-                    .frame(maxWidth: .infinity, minHeight: 52)
-                    .background(preview.background)
-                    .cornerRadius(12)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 12)
-                            .stroke(theme == item ? Color.brandTint : Color.brandBorder, lineWidth: theme == item ? 2.5 : 1)
-                    )
-                Text(item.title)
-                    .scaledFont(size: 12, weight: theme == item ? .semibold : .regular)
-                    .foregroundColor(.brandDark)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-            }
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(theme == item ? .isSelected : [])
-    }
-
-    /// Заготовки и ползунки «Своей»; образец вверху шторки меняется сразу
+    /// Заготовки и ползунки «Своей»; книга за окном меняется сразу
     @ViewBuilder
     private var nightSettings: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -588,5 +673,60 @@ struct ReaderAppearanceSheet: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(delta < 0 ? "Меньше" : "Больше")
+    }
+}
+
+/// Яркость экрана: ползунок во всю ширину, солнце слева и справа, число на бегунке.
+/// Меняет яркость самого экрана, как в других читалках; после блокировки iOS возвращает свою
+struct BrightnessSlider: View {
+    @State private var value = Self.screen?.brightness ?? 0.5
+    private let height: CGFloat = 56
+
+    private static var screen: UIScreen? {
+        UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.screen }.first
+    }
+
+    var body: some View {
+        GeometryReader { geo in
+            let thumb = height - 6
+            let travel = max(geo.size.width - thumb - 6, 1)
+            ZStack(alignment: .leading) {
+                Capsule().fill(Color.cardBackground)
+                HStack {
+                    Image(systemName: "sun.min").scaledFont(size: 17)
+                    Spacer()
+                    Image(systemName: "sun.max").scaledFont(size: 24, weight: .medium)
+                }
+                .foregroundColor(Color.brandDark)
+                .padding(.horizontal, 20)
+                Text("\(Int((value * 100).rounded()))")
+                    .scaledFont(size: 15, weight: .medium)
+                    .monospacedDigit()
+                    .foregroundColor(Color.brandDark)
+                    .frame(width: thumb, height: thumb)
+                    .background(Circle().fill(Color.brandBackground).shadow(color: .black.opacity(0.18), radius: 4, y: 1))
+                    .offset(x: 3 + travel * value)
+            }
+            .contentShape(Capsule())
+            .gesture(DragGesture(minimumDistance: 0).onChanged { drag in
+                set((drag.location.x - 3 - thumb / 2) / travel)
+            })
+        }
+        .frame(height: height)
+        .accessibilityElement()
+        .accessibilityLabel("Яркость экрана")
+        .accessibilityValue("\(Int((value * 100).rounded()))%")
+        .accessibilityAdjustableAction { direction in
+            switch direction {
+            case .increment: set(value + 0.1)
+            case .decrement: set(value - 0.1)
+            @unknown default: break
+            }
+        }
+    }
+
+    private func set(_ new: CGFloat) {
+        value = min(max(new, 0), 1)
+        Self.screen?.brightness = value
     }
 }

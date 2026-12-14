@@ -16081,6 +16081,22 @@
         }
       }
     },
+    "Яркость и цвет" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Brightness & Color"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Яркость и цвет"
+          }
+        }
+      }
+    },
     "Яркость текста" : {
       "localizations" : {
         "en" : {
@@ -16109,6 +16125,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Яркость фона"
+          }
+        }
+      }
+    },
+    "Яркость экрана" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Screen Brightness"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Яркость экрана"
           }
         }
       }

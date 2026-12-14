@@ -67,12 +67,6 @@ extension BookReaderView {
                 }
                 .accessibilityLabel("Рисовать на странице")
             }
-            Button { isShowingAppearance = true } label: {
-                Image(systemName: "textformat.size")
-                    .scaledFont(size: 22)
-                    .foregroundColor(style.text)
-            }
-            .accessibilityLabel("Оформление")
             LXMenu {
                 if AppScope.hasVoice {
                     Button { isShowingPlayer = true } label: {
@@ -368,7 +362,16 @@ extension BookReaderView {
                 }
             }
             HStack(spacing: 0) {
-                barButton(isNight ? "sun.max" : "moon", isNight ? String(localized: "День") : String(localized: "Ночь")) { toggleDayNight() }
+                // Без подписи: яркость, тема, шрифт и листание — окно «Оформление» на треть экрана
+                Button { isShowingAppearance = true } label: {
+                    Image(systemName: "sun.max")
+                        .scaledFont(size: 24)
+                        .foregroundColor(style.text.opacity(0.85))
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Оформление")
                 barButton("magnifyingglass", String(localized: "Поиск")) { isShowingSearch = true }
                 barButton("bookmark", bookmarks.isEmpty ? String(localized: "Закладки") : String(localized: "Закладки \(bookmarks.count)")) { isShowingBookmarks = true }
                 barButton("list.bullet", String(localized: "Меню")) { isShowingMenu = true }
@@ -461,7 +464,7 @@ extension BookReaderView {
     /// День и ночь перестраивают главу только при включённой подсветке правил: цвета подсветки зависят от темы, а сам текст — нет
     var themeSwitchID: String { style.phonics == nil && !style.showsStatus ? "" : String(isNight) }
 
-    /// «Ночь» ↔ «День»: тёмная тема — «Ночь», светлая — «Бумага»; прочие настройки оформления остаются
+    /// «Ночь» ↔ «День» (из окна «Меню»): тёмная тема — «Ночь», светлая — «Бумага»; прочие настройки оформления остаются
     private func toggleDayNight() {
         let next: ReaderTheme = isNight ? .paper : .night
         UserDefaults.standard.set(next.rawValue, forKey: ReaderSettings.themeKey)

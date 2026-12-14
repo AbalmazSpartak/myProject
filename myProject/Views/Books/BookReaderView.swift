@@ -548,8 +548,11 @@ struct BookReaderView: View {
                 .appThemedColorScheme()
         }
         .sheet(isPresented: $isShowingAppearance, onDismiss: { style = .current() }) {
-            ReaderAppearanceSheet()
-                .presentationDetents([.medium, .large])
+            // Окно на треть экрана: книга над ним видна, её можно листать, правки сразу на странице
+            ReaderAppearanceSheet(onChange: { style = .current() })
+                .presentationDetents([.fraction(0.36), .large])
+                .presentationBackgroundInteraction(.enabled(upThrough: .fraction(0.36)))
+                .presentationContentInteraction(.scrolls)
                 .appThemedColorScheme()
         }
         .sheet(isPresented: $isShowingDictionary) {
