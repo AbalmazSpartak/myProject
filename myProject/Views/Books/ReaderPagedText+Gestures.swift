@@ -180,7 +180,7 @@ extension ReaderPagedText {
         let result = await pages(of: plainParagraphs, size: size, priority: .userInitiated, breakingAt: breakAt)
         // Размер уже сменился (поворот экрана) — этот расчёт устарел, его страницы не подставлять
         guard !result.isEmpty, !Task.isCancelled else { return }
-        // Разбивку с разрывом на месте чтения (страница перед ним короче) не запоминаем: она только для этой главы,
+        // Разбивку с разрывом на месте чтения (первая страница главы короче) не запоминаем: она только для этой главы,
         // пока она открыта; перешли в другую главу и вернулись — глава поделена обычным образом
         let isSplit = breakAt.map { $0.paragraph > 0 || $0.range.location > 0 } ?? false
         if !isSplit { chapterCache?.setPages(result, chapter: chapterID, key: key) }
@@ -221,7 +221,7 @@ extension ReaderPagedText {
 
     /// Деление на страницы — в фоне
     /// breakingAt — место, с которого должна начаться страница: при смене шрифта верхняя строка остаётся наверху
-    /// (страница перед ним бывает короче обычной)
+    /// (первая страница главы бывает короче обычной)
     private func pages(of paragraphs: [String], size: CGSize, priority: TaskPriority,
                        breakingAt place: ReaderPaginator.Segment? = nil) async -> [[ReaderPaginator.Segment]] {
         let font = readerFont, fontSize = fontSize, lineSpacing = lineSpacing
@@ -241,7 +241,8 @@ extension ReaderPagedText {
             var before = Array(paragraphs[..<place.paragraph])
             if split > 0 { before.append(anchor.substring(to: split)) }
             let after = [anchor.substring(from: split)] + paragraphs[(place.paragraph + 1)...]
-            let head = before.isEmpty ? [] : ReaderPaginator.pages(paragraphs: before, font: uiFont, lineSpacing: lineSpacing, size: pageSize)
+            // Текст до места делится с конца: неполной выходит первая страница главы, а не страница перед местом
+            let head = before.isEmpty ? [] : ReaderPaginator.pagesFromEnd(paragraphs: before, font: uiFont, lineSpacing: lineSpacing, size: pageSize)
             let tail = ReaderPaginator.pages(paragraphs: after, font: uiFont, lineSpacing: lineSpacing, size: pageSize)
             // Куски остатка — снова в символах целого абзаца и в номерах абзацев главы
             let shifted = tail.map { page in

@@ -49,6 +49,61 @@ nonisolated enum ReaderPaginator {
         }
         return result
     }
+
+    /// Те же страницы, но набранные с конца: последняя страница полная и кончается ровно на конце текста,
+    /// а неполной выходит первая. Нужно при смене шрифта: текст до места чтения делится от места к началу главы,
+    /// и короткой становится первая страница главы, а не страница прямо перед местом чтения
+    static func pagesFromEnd(paragraphs: [String], font: UIFont, lineSpacing: CGFloat, size: CGSize) -> [[Segment]] {
+        guard size.width > 50, size.height > 50, !paragraphs.isEmpty else { return [] }
+        let style = NSMutableParagraphStyle()
+        style.lineSpacing = lineSpacing
+        style.paragraphSpacing = paragraphSpacing
+        style.hyphenationFactor = ReaderSettings.hyphenationFactor
+        let storage = NSTextStorage(string: paragraphs.joined(separator: "\n"),
+                                    attributes: [.font: font, .paragraphStyle: style, .languageIdentifier: "en"])
+        let layout = NSLayoutManager()
+        storage.addLayoutManager(layout)
+        // Один высокий лист той же ширины: строки рвутся так же, как на страницах
+        let container = NSTextContainer(size: CGSize(width: size.width, height: .greatestFiniteMagnitude))
+        container.lineFragmentPadding = 0
+        layout.addTextContainer(container)
+        let allGlyphs = layout.glyphRange(for: container)
+        guard allGlyphs.length > 0 else { return [] }
+
+        // Строки: символы и высота (в высоту строки входит и отступ после абзаца — с запасом, как на листе)
+        var lines: [(chars: NSRange, top: CGFloat, bottom: CGFloat)] = []
+        layout.enumerateLineFragments(forGlyphRange: allGlyphs) { rect, _, _, glyphs, _ in
+            let chars = layout.characterRange(forGlyphRange: glyphs, actualGlyphRange: nil)
+            lines.append((chars, rect.minY, rect.maxY))
+        }
+        guard !lines.isEmpty else { return [] }
+
+        var starts: [Int] = []
+        var lengths: [Int] = []
+        var offset = 0
+        for paragraph in paragraphs {
+            let length = (paragraph as NSString).length
+            starts.append(offset)
+            lengths.append(length)
+            offset += length + 1
+        }
+
+        // С последней строки назад: на страницу — сколько строк влезает по высоте, хотя бы одна
+        var result: [[Segment]] = []
+        var last = lines.count - 1
+        while last >= 0, result.count < 10_000 {
+            var first = last
+            while first > 0, lines[last].bottom - lines[first - 1].top <= size.height { first -= 1 }
+            let location = lines[first].chars.location
+            let chars = NSRange(location: location, length: NSMaxRange(lines[last].chars) - location)
+            let segments = PageSegments.pieces(starts: starts, lengths: lengths, chars: chars).map {
+                Segment(paragraph: $0.paragraph, range: NSRange(location: $0.location, length: $0.length))
+            }
+            if !segments.isEmpty { result.append(segments) }
+            last = first - 1
+        }
+        return result.reversed()
+    }
 }
 
 /// Раскладка одной страницы для нажатий и выделения — та же TextKit, что при делении на страницы:
