@@ -259,6 +259,14 @@ struct BookReaderView: View {
                         noteColor = .last
                         noteDraft = NoteDraft(text: text, paragraph: chapterStarts[chapterIndex] + paragraph, range: range)
                     },
+                    onHighlight: { text, paragraph, range, color, style in
+                        applyHighlight(text: text, paragraph: paragraph, range: range, color: color, style: style)
+                    },
+                    onRemoveHighlight: { removeHighlight(paragraph: $0, range: $1) },
+                    onSearch: { query in
+                        searchQuery = query
+                        isShowingSearch = true
+                    },
                     noted: chapterNotedRanges,
                     onPrevious: { go(to: chapterIndex - 1, atEnd: true) },
                     onNext: { go(to: chapterIndex + 1) },
@@ -317,6 +325,14 @@ struct BookReaderView: View {
                         noteDraft = NoteDraft(text: text, paragraph: chapterStarts[chapterIndex] + paragraph, range: range)
                     },
                     onSketch: { text, paragraph, range in newSketch(text: text, paragraph: paragraph, location: range.location) },
+                    onHighlight: { text, paragraph, range, color, style in
+                        applyHighlight(text: text, paragraph: paragraph, range: range, color: color, style: style)
+                    },
+                    onRemoveHighlight: { removeHighlight(paragraph: $0, range: $1) },
+                    onSearch: { query in
+                        searchQuery = query
+                        isShowingSearch = true
+                    },
                     noted: chapterNotedRanges,
                     bottomInset: scrollBottomInset,
                     panelInset: scrollBottomInset - bottomBarHeight

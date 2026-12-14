@@ -2433,6 +2433,22 @@
         }
       }
     },
+    "Волнистая линия" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wavy Line"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Волнистая линия"
+          }
+        }
+      }
+    },
     "Восстановить" : {
       "localizations" : {
         "en" : {
@@ -4753,6 +4769,22 @@
         }
       }
     },
+    "Заливка" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fill"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Заливка"
+          }
+        }
+      }
+    },
     "Заменить перевод…" : {
       "localizations" : {
         "en" : {
@@ -6369,6 +6401,22 @@
         }
       }
     },
+    "Красный" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Red"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Красный"
+          }
+        }
+      }
+    },
     "Кружки фона: слева — светлая тема, справа — тёмная. Основной цвет — вкладки, значки и подсветка; цвет кнопок — «Читать», «Слушать», «Войти» и другие. После «Применить» приложение перерисуется." : {
       "localizations" : {
         "en" : {
@@ -6493,6 +6541,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Лёгкие голоса Piper для книг на английском, русском, польском, немецком и других языках. Если голоса нет, книгу читает голос iPhone."
+          }
+        }
+      }
+    },
+    "Маркер" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Highlighter"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Маркер"
           }
         }
       }
@@ -10077,6 +10141,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Подсказка"
+          }
+        }
+      }
+    },
+    "Подчёркивание" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Underline"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подчёркивание"
           }
         }
       }
@@ -14717,6 +14797,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Убрать"
+          }
+        }
+      }
+    },
+    "Убрать выделение" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove Highlight"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Убрать выделение"
           }
         }
       }

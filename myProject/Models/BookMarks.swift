@@ -29,13 +29,38 @@ nonisolated struct BookNote: Codable, Identifiable, Hashable, Sendable {
     /// Цвет маркера (`NoteColor.rawValue`); у старых заметок нет — прежняя подсветка основным цветом.
     /// Строкой, а не перечислением: неизвестный цвет из будущей версии не ломает чтение всех заметок книги
     var color: String?
+    /// Вид маркера (`NoteStyle.rawValue`): нет — заливка, как у всех заметок раньше
+    var style: String?
 
     var noteColor: NoteColor? { color.flatMap(NoteColor.init(rawValue:)) }
+    var noteStyle: NoteStyle { style.flatMap(NoteStyle.init(rawValue:)) ?? .fill }
+}
+
+/// Вид маркера: заливка, подчёркивание или волнистое подчёркивание
+nonisolated enum NoteStyle: String, CaseIterable, Identifiable, Sendable {
+    case fill, underline, wavy
+
+    var id: String { rawValue }
+
+    var name: String {
+        switch self {
+        case .fill: String(localized: "Заливка")
+        case .underline: String(localized: "Подчёркивание")
+        case .wavy: String(localized: "Волнистая линия")
+        }
+    }
+
+    /// Для заметки: заливка не записывается — старые версии читают заметку как раньше
+    var stored: String? { self == .fill ? nil : rawValue }
+
+    /// Последний выбранный вид — следующее выделение начинается с него
+    static let lastKey = "note_last_style"
 }
 
 /// Цвета маркера заметок — как у маркеров на бумаге
 nonisolated enum NoteColor: String, CaseIterable, Identifiable, Sendable {
-    case yellow, green, blue, pink, purple
+    /// `pink` — красный: значение старое, чтобы заметки прошлых версий не потеряли цвет
+    case pink, yellow, green, blue, purple
 
     var id: String { rawValue }
 
@@ -44,7 +69,7 @@ nonisolated enum NoteColor: String, CaseIterable, Identifiable, Sendable {
         case .yellow: String(localized: "Жёлтый")
         case .green: String(localized: "Зелёный")
         case .blue: String(localized: "Голубой")
-        case .pink: String(localized: "Розовый")
+        case .pink: String(localized: "Красный")
         case .purple: String(localized: "Сиреневый")
         }
     }

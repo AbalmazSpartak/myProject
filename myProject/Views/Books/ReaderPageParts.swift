@@ -53,7 +53,7 @@ struct ReaderPageSegment: View {
             guard visible.length > 0 else { continue }
             let local = NSRange(location: visible.location - segment.range.location, length: visible.length)
             if let noteRange = Range(local, in: result) {
-                result[noteRange].backgroundColor = place.color
+                place.apply(to: &result[noteRange])
             }
         }
         if let selected, let selectedRange = Range(selected, in: result) {

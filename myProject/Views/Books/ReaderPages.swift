@@ -45,6 +45,10 @@ struct ReaderPagedText: View, Equatable {
     var onSelectionChange: (Bool) -> Void = { _ in }
     /// «Заметка» из панели выделения: выделенный текст и абзац главы
     var onNote: (String, Int, NSRange) -> Void = { _, _, _ in }
+    /// Маркер из меню выделения: текст, абзац главы, место, цвет и вид; корзина — убрать; поиск выделенного по книге
+    var onHighlight: (String, Int, NSRange, NoteColor, NoteStyle) -> Void = { _, _, _, _, _ in }
+    var onRemoveHighlight: (Int, NSRange) -> Void = { _, _ in }
+    var onSearch: (String) -> Void = { _ in }
     /// Места заметок в абзацах главы: абзац → символы; на странице подсвечиваются
     var noted: [Int: [NoteMark]] = [:]
     let onPrevious: () -> Void
@@ -84,6 +88,8 @@ struct ReaderPagedText: View, Equatable {
     /// Выделение текста долгим нажатием: страница, выделенные символы и слово, с которого начали
     @State var selection: (page: Int, range: NSRange, anchor: NSRange)?
     @State var selectionLayout: ReaderPageLayout?
+    /// «Перевести» в меню выделения открыло прежнюю панель внизу
+    @State var selectionPanelOpen = false
     /// Что сейчас тянет палец: продолжение долгого нажатия или одна из «ручек»
     @State var dragMode: DragMode?
     /// Где палец, пока выделяют, — над ним лупа
@@ -147,8 +153,11 @@ struct ReaderPagedText: View, Equatable {
                             .frame(height: Self.footerHeight)
                             .allowsHitTesting(false)
                     }
-                    // Палец отпустили — панель с выделенным: перевод, озвучка, копирование, в словарь
-                    if let selection, press == nil, let layout = selectionLayout {
+                    // Палец отпустили — меню у выделенного; «Перевести» — панель внизу: перевод, озвучка, копирование, в словарь
+                    if let selection, press == nil, let layout = selectionLayout, !selectionPanelOpen {
+                        selectionMenu(layout: layout, selected: selection.range, height: proxy.size.height)
+                    }
+                    if let selection, press == nil, let layout = selectionLayout, selectionPanelOpen {
                         let selected = selection.range
                         ReaderLookupPanel(layout: layout, selected: selected, plainParagraphs: plainParagraphs, bookTitle: bookTitle,
                                           language: language, passage: passage,
@@ -188,7 +197,10 @@ struct ReaderPagedText: View, Equatable {
             reportPageParagraphs()
             if isSettingPage { isSettingPage = false } else { onPageTurn() }
         }
-        .onChange(of: selection == nil) { _, none in onSelectionChange(!none) }
+        .onChange(of: selection == nil) { _, none in
+            onSelectionChange(!none)
+            if none { selectionPanelOpen = false }
+        }
         // Чтение вслух листает само: читаемое слово ушло на следующую страницу — перелистываем
         .onChange(of: speech.paragraph) { _, _ in followSpeech() }
         .onChange(of: speech.word) { _, _ in followSpeech() }
@@ -264,4 +276,22 @@ struct ReaderPagedText: View, Equatable {
         }
     }
 
+
+    /// Меню под выделенным, а если внизу не помещается — над ним
+    private func selectionMenu(layout: ReaderPageLayout, selected: NSRange, height: CGFloat) -> some View {
+        let first = layout.rect(of: selected.location)
+        let last = layout.rect(of: NSMaxRange(selected) - 1)
+        let below = Self.topPadding + last.maxY + 18
+        let above = Self.topPadding + first.minY - 18 - ReaderSelectionMenu.height
+        let top = below + ReaderSelectionMenu.height <= height - bottomInset - 8 ? below : max(8, above)
+        return ReaderSelectionMenu(layout: layout, selected: selected, noted: noted, language: language,
+                                   onHighlight: onHighlight, onRemoveHighlight: onRemoveHighlight,
+                                   onNote: onNote, onSketch: onSketch, onSearch: onSearch,
+                                   onTranslate: { withAnimation(.easeOut(duration: 0.2)) { selectionPanelOpen = true } },
+                                   onClose: { clearSelection() })
+            .padding(.horizontal, 12)
+            .padding(.top, top)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .transition(.opacity)
+    }
 }

@@ -34,6 +34,10 @@ struct ReaderChapterText<Navigation: View>: View, Equatable {
     let onNote: (String, Int, NSRange) -> Void
     /// «Нарисовать» из панели выделения
     var onSketch: ((String, Int, NSRange) -> Void)?
+    /// Маркер из меню выделения: текст, абзац главы, место, цвет и вид; корзина — убрать; поиск выделенного по книге
+    var onHighlight: (String, Int, NSRange, NoteColor, NoteStyle) -> Void = { _, _, _, _, _ in }
+    var onRemoveHighlight: (Int, NSRange) -> Void = { _, _ in }
+    var onSearch: (String) -> Void = { _ in }
     /// Заметки в абзацах главы: абзац → места и цвета маркера
     var noted: [Int: [NoteMark]] = [:]
     /// Мини-плеер и нижняя строка лежат поверх списка: конец главы с кнопками не должен оказаться под ними
@@ -49,6 +53,8 @@ struct ReaderChapterText<Navigation: View>: View, Equatable {
     /// Выделенное долгим нажатием: абзац, символы и слово, с которого начали. Выделяется внутри одного абзаца
     @State private var selection: (paragraph: Int, range: NSRange, anchor: NSRange)?
     @State private var selectionLayout: ReaderPageLayout?
+    /// «Перевести» в меню выделения открыло прежнюю панель внизу
+    @State private var selectionPanelOpen = false
     /// Что тянет палец: продолжение долгого нажатия или одна из «ручек»; пока тянет — прокрутка выключена
     @State private var dragMode: SelectionDrag?
     /// Ширина текста абзаца: по ней строится раскладка для нажатий
@@ -76,6 +82,9 @@ struct ReaderChapterText<Navigation: View>: View, Equatable {
                                         noted: noted[index] ?? [],
                                         onShiftTranslation: { onShiftTranslation(index, $0) })
                             .overlay(alignment: .topLeading) { handles(paragraph: index) }
+                            .overlay(alignment: .topLeading) { selectionMenu(paragraph: index) }
+                            // Абзац с меню — поверх следующих, иначе их текст лёг бы на меню
+                            .zIndex(selection?.paragraph == index ? 1 : 0)
                             .contentShape(Rectangle())
                             .simultaneousGesture(pressGesture(paragraph: index))
                             .overlay(alignment: .topTrailing) {
@@ -170,7 +179,7 @@ struct ReaderChapterText<Navigation: View>: View, Equatable {
         })
         // Палец отпустили — панель с выделенным: перевод, озвучка, копирование, в словарь
         .overlay(alignment: .bottom) {
-            if let selection, dragMode == nil, let layout = selectionLayout {
+            if let selection, dragMode == nil, let layout = selectionLayout, selectionPanelOpen {
                 let selected = selection.range
                 ReaderLookupPanel(layout: layout, selected: selected, plainParagraphs: plainParagraphs, bookTitle: bookTitle,
                                   language: language, passage: passage,
@@ -274,11 +283,28 @@ struct ReaderChapterText<Navigation: View>: View, Equatable {
         if !NSEqualRanges(current.range, selection?.range ?? NSRange()) { selection = current }
     }
 
+    /// Меню под выделенным в абзаце — едет вместе с текстом при прокрутке
+    @ViewBuilder
+    private func selectionMenu(paragraph index: Int) -> some View {
+        if let selection, selection.paragraph == index, dragMode == nil, !selectionPanelOpen, let layout = selectionLayout {
+            let last = layout.rect(of: NSMaxRange(selection.range) - 1)
+            ReaderSelectionMenu(layout: layout, selected: selection.range, noted: noted, language: language,
+                                onHighlight: onHighlight, onRemoveHighlight: onRemoveHighlight,
+                                onNote: onNote, onSketch: onSketch, onSearch: onSearch,
+                                onTranslate: { withAnimation(.easeOut(duration: 0.2)) { selectionPanelOpen = true } },
+                                onClose: { clearSelection() })
+                .frame(width: textWidth + 20)
+                .offset(x: -10, y: last.maxY + 18)
+                .transition(.opacity)
+        }
+    }
+
     private func clearSelection() {
         guard selection != nil else { return }
         withAnimation(.easeOut(duration: 0.2)) {
             selection = nil
             selectionLayout = nil
+            selectionPanelOpen = false
         }
         onSelectionEnd()
     }
@@ -378,7 +404,7 @@ private struct ReaderParagraph: View {
     private var highlighted: AttributedString {
         var result = text
         for place in noted {
-            if let range = Range(place.range, in: result) { result[range].backgroundColor = place.color }
+            if let range = Range(place.range, in: result) { place.apply(to: &result[range]) }
         }
         if speech.paragraph == index, let word = speech.word, let range = Range(word, in: result) {
             result[range].backgroundColor = Color.yellow.opacity(0.45)

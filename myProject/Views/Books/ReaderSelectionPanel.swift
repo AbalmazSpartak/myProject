@@ -517,13 +517,13 @@ struct ReaderSelectionPanel: View {
 }
 
 
-private struct GooglePage: Identifiable {
+struct GooglePage: Identifiable {
     let url: URL
     var id: URL { url }
 }
 
 /// Системное окно Safari поверх приложения: страница открывается внутри читалки, «Готово» возвращает к книге
-private struct SafariSheet: UIViewControllerRepresentable {
+struct SafariSheet: UIViewControllerRepresentable {
     let url: URL
 
     func makeUIViewController(context: Context) -> SFSafariViewController {

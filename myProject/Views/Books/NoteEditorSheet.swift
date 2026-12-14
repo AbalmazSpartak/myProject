@@ -88,7 +88,7 @@ extension NoteColor {
         case .yellow: Color(red: 0.98, green: 0.82, blue: 0.24)
         case .green: Color(red: 0.49, green: 0.80, blue: 0.47)
         case .blue: Color(red: 0.44, green: 0.70, blue: 0.96)
-        case .pink: Color(red: 0.96, green: 0.55, blue: 0.74)
+        case .pink: Color(red: 0.95, green: 0.42, blue: 0.42)
         case .purple: Color(red: 0.70, green: 0.58, blue: 0.95)
         }
     }
@@ -106,6 +106,18 @@ extension NoteColor {
 struct NoteMark: Equatable {
     let range: NSRange
     let color: Color
+    var style: NoteStyle = .fill
+    /// Линия подчёркивания — сам цвет, без прозрачности подложки
+    var lineColor: Color = .clear
+
+    /// Маркер на кусок текста: заливка — подложкой, подчёркивание — линией (волна — пунктиром: волнистой линии у текста iOS нет)
+    func apply(to text: inout AttributedSubstring) {
+        switch style {
+        case .fill: text.backgroundColor = color
+        case .underline: text.underlineStyle = Text.LineStyle(pattern: .solid, color: lineColor)
+        case .wavy: text.underlineStyle = Text.LineStyle(pattern: .dot, color: lineColor)
+        }
+    }
 }
 
 extension BookNote {

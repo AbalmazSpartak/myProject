@@ -19,7 +19,8 @@ extension BookReaderView {
         var result: [Int: [NoteMark]] = [:]
         for note in notes {
             guard let location = note.location, let length = note.length, length > 0 else { continue }
-            result[note.paragraph - start, default: []].append(NoteMark(range: NSRange(location: location, length: length), color: note.highlight))
+            result[note.paragraph - start, default: []].append(NoteMark(range: NSRange(location: location, length: length), color: note.highlight,
+                                                                      style: note.noteStyle, lineColor: note.noteColor?.color ?? Color.brandTint))
         }
         return result
     }
@@ -157,6 +158,37 @@ extension BookReaderView {
         notes = book.notes
         noteDraft = nil
         Haptics.tap()
+    }
+
+    /// Маркер из меню выделения: на уже закрашенном месте меняет цвет и вид, иначе — новая заметка без текста
+    func applyHighlight(text: String, paragraph: Int, range: NSRange, color: NoteColor, style: NoteStyle) {
+        guard chapterStarts.indices.contains(chapterIndex) else { return }
+        let place = chapterStarts[chapterIndex] + paragraph
+        var list = book.notes
+        if let index = list.firstIndex(where: { Self.overlaps($0, paragraph: place, range: range) }) {
+            list[index].color = color.rawValue
+            list[index].style = style.stored
+        } else {
+            list.append(BookNote(paragraph: place, text: text, location: range.location, length: range.length,
+                                 color: color.rawValue, style: style.stored))
+        }
+        book.notes = list
+        notes = book.notes
+        Haptics.tap()
+    }
+
+    /// Корзина в меню выделения: убирает маркер (и заметку) с выделенного места
+    func removeHighlight(paragraph: Int, range: NSRange) {
+        guard chapterStarts.indices.contains(chapterIndex) else { return }
+        let place = chapterStarts[chapterIndex] + paragraph
+        book.notes = book.notes.filter { !Self.overlaps($0, paragraph: place, range: range) }
+        notes = book.notes
+        Haptics.tap()
+    }
+
+    private static func overlaps(_ note: BookNote, paragraph: Int, range: NSRange) -> Bool {
+        guard note.paragraph == paragraph, let location = note.location, let length = note.length else { return false }
+        return NSIntersectionRange(NSRange(location: location, length: length), range).length > 0
     }
 
     func addBookmark() {
