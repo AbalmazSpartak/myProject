@@ -15,7 +15,7 @@ struct BooksHelpView: View {
 
                 HelpCard(title: String(localized: "Добавить книгу"), icon: "plus.circle.fill", color: Color.brandTint) {
                     HelpBullet(String(localized: "«Подписки» → «Каталог бесплатных книг» — Project Gutenberg: классика, ставшая общественным достоянием (Шерлок Холмс, «Алиса», Джейн Остин…). Сверху — самые популярные, поиск — по названию или автору на английском. Стрелка скачивает книгу."))
-                    HelpBullet(String(localized: "«Мои книги» → первая карточка «＋ Добавить книгу» — книга, которую вы скачали сами: EPUB, FB2 (и FB2 в ZIP) или TXT. Книги с защитой (например, купленные в Apple Books) не открываются."))
+                    HelpBullet(String(localized: "«Мои книги» → первая карточка «＋ Добавить книгу» — книга, которую вы скачали сами: EPUB, FB2, TXT или PDF — в том числе в архиве ZIP. Книги с защитой (например, купленные в Apple Books) не открываются."))
                 }
 
                 HelpCard(title: String(localized: "Чтение"), icon: "text.book.closed.fill", color: Color.brandTint) {

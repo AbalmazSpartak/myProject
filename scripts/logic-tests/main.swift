@@ -232,6 +232,51 @@ do {
     expectEqual(book.chapters.first?.paragraphs.count ?? 0, 2, "fb2: два абзаца в первой главе")
 } catch { failures.append("parseFB2 упал: \(error)") }
 
+// MARK: - Книга в архиве ZIP
+
+/// Простой ZIP без сжатия (method 0); flags — флаги файла (1 — зашифрован). Контрольные суммы ZipArchive не проверяет
+func makeZip(_ files: [(name: String, data: Data)], flags: UInt16 = 0, method: UInt16 = 0) -> Data {
+    func le16(_ value: Int) -> [UInt8] { [UInt8(value & 0xFF), UInt8(value >> 8 & 0xFF)] }
+    func le32(_ value: Int) -> [UInt8] { le16(value & 0xFFFF) + le16(value >> 16 & 0xFFFF) }
+    var local: [UInt8] = [], central: [UInt8] = []
+    for file in files {
+        let name = [UInt8](file.name.utf8), size = file.data.count, offset = local.count
+        local += le32(0x0403_4b50) + le16(20) + le16(Int(flags)) + le16(Int(method)) + le32(0) + le32(0)
+            + le32(size) + le32(size) + le16(name.count) + le16(0) + name + [UInt8](file.data)
+        central += le32(0x0201_4b50) + le16(20) + le16(20) + le16(Int(flags)) + le16(Int(method)) + le32(0) + le32(0)
+            + le32(size) + le32(size) + le16(name.count) + le16(0) + le16(0) + le16(0) + le16(0) + le32(0) + le32(offset) + name
+    }
+    let end = le32(0x0605_4b50) + le16(0) + le16(0) + le16(files.count) + le16(files.count)
+        + le32(central.count) + le32(local.count) + le16(0)
+    return Data(local + central + end)
+}
+
+func archiveError(_ zip: Data) -> BookParser.ParseError? {
+    do { _ = try BookParser.parse(zip, fileExtension: "zip", fileName: "Архив"); return nil } catch { return error as? BookParser.ParseError }
+}
+
+do {
+    let book = try BookParser.parse(makeZip([("Alice.fb2", Data(fb2.utf8))]), fileExtension: "zip", fileName: "Alice.fb2")
+    expectEqual(book.chapters.count, 2, "zip: FB2 из архива открывается")
+    let text = Data("Chapter 1\n\nIt was a bright cold day.\n\nChapter 2\n\nThe clocks were striking.".utf8)
+    let txt = try BookParser.parse(makeZip([("__MACOSX/._story.txt", Data("мусор".utf8)), ("story.txt", text)]), fileExtension: "zip", fileName: "story.txt")
+    expectEqual(txt.title, "story", "zip: TXT из архива, название — имя архива без .txt")
+    expect(txt.chapters.first?.paragraphs.first?.contains("bright") == true, "zip: служебные файлы macOS пропущены")
+    let both = try BookArchive.book(in: makeZip([("a.txt", text), ("b.fb2", Data(fb2.utf8))]))
+    expectEqual(both.fileExtension, "fb2", "zip: из нескольких книг сначала FB2")
+    expectEqual(try BookArchive.book(in: makeZip([("scan.pdf", Data("%PDF".utf8))])).fileExtension, "pdf", "zip: PDF найден (откроет PDFBook)")
+} catch { failures.append("книга в zip упала: \(error)") }
+
+if case .noBookInArchive(let kinds)? = archiveError(makeZip([("a.jpg", Data([1])), ("b.JPG", Data([2])), ("c.docx", Data([3]))])) {
+    expectEqual(kinds, [".jpg", ".docx"], "zip без книги: перечислены типы файлов внутри без повторов")
+} else { failures.append("zip без книги: нет ошибки noBookInArchive") }
+if case .noBookInArchive(let kinds)? = archiveError(makeZip([("folder/", Data())])) {
+    expect(kinds.isEmpty, "пустой zip: список типов пуст")
+} else { failures.append("пустой zip: нет ошибки noBookInArchive") }
+if case .brokenArchive? = archiveError(Data("это не архив".utf8)) { passed += 1 } else { failures.append("не-архив: нет ошибки brokenArchive") }
+if case .lockedArchive? = archiveError(makeZip([("a.fb2", Data(fb2.utf8))], flags: 1)) { passed += 1 } else { failures.append("zip с паролем: нет ошибки lockedArchive") }
+if case .lockedArchive? = archiveError(makeZip([("a.fb2", Data(fb2.utf8))], method: 9)) { passed += 1 } else { failures.append("zip с Deflate64: нет ошибки lockedArchive") }
+
 // MARK: - Закладки и заметки в книге
 
 let parsed = ParsedBook(title: "T", author: "A", cover: nil, chapters: [BookChapter(title: "C", paragraphs: ["p"])])

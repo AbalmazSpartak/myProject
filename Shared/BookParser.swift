@@ -382,10 +382,62 @@ nonisolated enum BookCleanup {
     }
 }
 
+/// Книга внутри ZIP: FB2, EPUB, PDF или TXT — первая по этому порядку (FB2 в архиве — самый частый случай)
+nonisolated enum BookArchive {
+    static let bookExtensions = ["fb2", "epub", "pdf", "txt", "text"]
+
+    struct Found {
+        let name: String
+        let fileExtension: String
+        let data: Data
+    }
+
+    static func book(in data: Data) throws -> Found {
+        guard let archive = ZipArchive(data: data) else { throw BookParser.ParseError.brokenArchive }
+        // Служебные файлы macOS (__MACOSX/, ._имя) — не книги, хоть и с теми же расширениями
+        let files = archive.entries.filter { entry in
+            let base = (entry.name as NSString).lastPathComponent
+            return !entry.isDirectory && !entry.name.hasPrefix("__MACOSX/") && !base.hasPrefix("._") && !base.hasPrefix(".")
+        }
+        let books = bookExtensions.flatMap { ext in files.filter { ($0.name as NSString).pathExtension.lowercased() == ext } }
+        guard let entry = books.first else {
+            var kinds: [String] = []
+            for file in files {
+                let ext = (file.name as NSString).pathExtension.lowercased()
+                if !ext.isEmpty, !kinds.contains("." + ext) { kinds.append("." + ext) }
+            }
+            throw BookParser.ParseError.noBookInArchive(kinds: kinds)
+        }
+        if entry.isEncrypted { throw BookParser.ParseError.lockedArchive }
+        if entry.uncompressedSize > ZipArchive.maxEntrySize { throw BookParser.ParseError.archivedBookTooLarge }
+        guard let contents = archive.contents(of: entry) else {
+            // Сжатие не deflate (например, Deflate64 из Windows) — распаковать не умеем; иначе архив испорчен
+            throw entry.method == 0 || entry.method == 8 ? BookParser.ParseError.brokenArchive : BookParser.ParseError.lockedArchive
+        }
+        return Found(name: entry.name, fileExtension: (entry.name as NSString).pathExtension.lowercased(), data: contents)
+    }
+
+    /// Запасное название книги: имя архива без «.fb2» в конце («Книга.fb2.zip» → «Книга»)
+    static func title(zipName: String, found: Found) -> String {
+        let suffix = "." + found.fileExtension
+        return zipName.lowercased().hasSuffix(suffix) ? String(zipName.dropLast(suffix.count)) : zipName
+    }
+}
+
 /// Книга из файла: .epub — по главам книги, .fb2 (и .fb2.zip) — по разделам, .txt — по строкам «Chapter …» или частями
 nonisolated enum BookParser {
     enum ParseError: Error {
         case unreadable, empty
+        /// ZIP не читается: повреждён, скачан не до конца или это вовсе не архив
+        case brokenArchive
+        /// В архиве нет файла, который читалка открывает; kinds — расширения того, что там есть (пусто — архив пустой)
+        case noBookInArchive(kinds: [String])
+        /// Книга в архиве есть, но зашифрована паролем или сжата способом, которого нет в ZipArchive
+        case lockedArchive
+        /// Книга в архиве больше ZipArchive.maxEntrySize — целиком в память не распаковываем
+        case archivedBookTooLarge
+        /// В архиве PDF: его разбирает PDFBook (в приложении), а не BookParser
+        case pdfInArchive
     }
 
     /// Абзацев в части, если в тексте нет глав
@@ -395,20 +447,22 @@ nonisolated enum BookParser {
         let isAccessing = url.startAccessingSecurityScopedResource()
         defer { if isAccessing { url.stopAccessingSecurityScopedResource() } }
         let data = try Data(contentsOf: url)
-        var fileName = url.deletingPathExtension().lastPathComponent
+        return try parse(data, fileExtension: url.pathExtension, fileName: url.deletingPathExtension().lastPathComponent)
+    }
+
+    /// fileName — имя файла без расширения: из него название, если в книге своего нет
+    static func parse(_ data: Data, fileExtension: String, fileName: String) throws -> ParsedBook {
         var book: ParsedBook
-        switch url.pathExtension.lowercased() {
+        switch fileExtension.lowercased() {
         case "epub":
             book = try parseEPUB(data, fallbackTitle: fileName)
         case "fb2":
             book = try parseFB2(data, fallbackTitle: fileName)
         case "zip":
-            // Книги на русском чаще всего — .fb2.zip
-            guard let archive = ZipArchive(data: data),
-                  let entry = archive.entries.first(where: { ($0.name as NSString).pathExtension.lowercased() == "fb2" }),
-                  let fb2 = archive.contents(of: entry.name) else { throw ParseError.unreadable }
-            if fileName.lowercased().hasSuffix(".fb2") { fileName = String(fileName.dropLast(4)) }
-            book = try parseFB2(fb2, fallbackTitle: fileName)
+            // Книги на русском чаще всего — .fb2.zip, но бывают и EPUB или TXT в архиве
+            let found = try BookArchive.book(in: data)
+            guard found.fileExtension != "pdf" else { throw ParseError.pdfInArchive }
+            return try parse(found.data, fileExtension: found.fileExtension, fileName: BookArchive.title(zipName: fileName, found: found))
         default:
             book = try parseText(data, title: fileName)
         }
