@@ -34,6 +34,7 @@ struct ReaderPageSegment: View {
             }
         }
             .frame(maxWidth: .infinity, alignment: .leading)
+            .overlay(alignment: .topLeading) { wavyMarks }
             .background {
                 if isReading {
                     RoundedRectangle(cornerRadius: 8)
@@ -41,6 +42,26 @@ struct ReaderPageSegment: View {
                         .padding(-6)
                 }
             }
+    }
+
+    /// Волнистый маркер: раскладка TextKit только этого куска — по всей странице она расходится с текстом
+    /// (заголовки глав, отступы абзацев), а внутри куска строки совпадают
+    @ViewBuilder
+    private var wavyMarks: some View {
+        let marks = noted.filter { $0.style == .wavy && NSIntersectionRange($0.range, segment.range).length > 0 }
+        if !marks.isEmpty {
+            GeometryReader { proxy in
+                let layout = ReaderPageLayout(segments: [ReaderPaginator.Segment(paragraph: 0, range: segment.range)],
+                                              paragraphs: [String(text.characters)], font: uiFont, lineSpacing: lineSpacing,
+                                              width: proxy.size.width, hyphenationFactor: hyphenation ? 1 : 0)
+                let lines = marks.flatMap { mark in
+                    layout.pageRanges(paragraph: 0, range: mark.range).flatMap { range in
+                        layout.underlines(of: range).map { ($0.from, $0.to, $0.y, mark.lineColor) }
+                    }
+                }
+                WavyUnderlines(lines: lines, font: uiFont)
+            }
+        }
     }
 
     private func slice(highlighting: Bool, marked: NSRange?) -> AttributedString {

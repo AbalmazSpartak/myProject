@@ -81,6 +81,7 @@ struct ReaderChapterText<Navigation: View>: View, Equatable {
                                         selected: selection?.paragraph == index ? selection?.range : nil,
                                         noted: noted[index] ?? [],
                                         onShiftTranslation: { onShiftTranslation(index, $0) })
+                            .overlay(alignment: .topLeading) { wavyMarks(paragraph: index) }
                             .overlay(alignment: .topLeading) { handles(paragraph: index) }
                             .overlay(alignment: .topLeading) { selectionMenu(paragraph: index) }
                             // Абзац с меню — поверх следующих, иначе их текст лёг бы на меню
@@ -281,6 +282,18 @@ struct ReaderChapterText<Navigation: View>: View, Equatable {
             current.range = NSRange(location: current.range.location, length: end - current.range.location)
         }
         if !NSEqualRanges(current.range, selection?.range ?? NSRange()) { selection = current }
+    }
+
+    /// Волнистый маркер заметок абзаца — поверх текста, по местам строк из раскладки
+    @ViewBuilder
+    private func wavyMarks(paragraph index: Int) -> some View {
+        let marks = (noted[index] ?? []).filter { $0.style == .wavy }
+        if !marks.isEmpty, let layout = layout(paragraph: index) {
+            let lines = marks.flatMap { mark in
+                layout.underlines(of: mark.range).map { ($0.from, $0.to, $0.y, mark.lineColor) }
+            }
+            WavyUnderlines(lines: lines, font: uiFont)
+        }
     }
 
     /// Меню под выделенным в абзаце — едет вместе с текстом при прокрутке

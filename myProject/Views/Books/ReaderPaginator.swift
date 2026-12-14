@@ -88,6 +88,39 @@ nonisolated final class ReaderPageLayout {
         manager.addTextContainer(container)
     }
 
+    /// Линии под текстом: по одной на строку — от первой до последней буквы, на высоте чуть ниже основания букв
+    func underlines(of range: NSRange) -> [(from: CGFloat, to: CGFloat, y: CGFloat)] {
+        let clipped = NSIntersectionRange(range, NSRange(location: 0, length: text.length))
+        guard clipped.length > 0 else { return [] }
+        let glyphs = manager.glyphRange(forCharacterRange: clipped, actualCharacterRange: nil)
+        var result: [(from: CGFloat, to: CGFloat, y: CGFloat)] = []
+        manager.enumerateLineFragments(forGlyphRange: glyphs) { [manager, container] line, _, _, lineGlyphs, _ in
+            var part = NSIntersectionRange(lineGlyphs, glyphs)
+            // Пробел и перенос строки в конце — не под линию
+            while part.length > 0 {
+                let index = manager.characterIndexForGlyph(at: NSMaxRange(part) - 1)
+                guard index < self.text.length, let scalar = UnicodeScalar(self.text.character(at: index)),
+                      CharacterSet.whitespacesAndNewlines.contains(scalar) else { break }
+                part.length -= 1
+            }
+            guard part.length > 0 else { return }
+            let box = manager.boundingRect(forGlyphRange: part, in: container)
+            let baseline = line.minY + manager.location(forGlyphAt: part.location).y
+            result.append((box.minX, box.maxX, baseline))
+        }
+        return result
+    }
+
+    /// Символы абзаца главы → куски текста страницы (абзац может идти на странице несколькими кусками)
+    func pageRanges(paragraph: Int, range: NSRange) -> [NSRange] {
+        segments.enumerated().compactMap { number, segment in
+            guard segment.paragraph == paragraph else { return nil }
+            let part = NSIntersectionRange(range, segment.range)
+            guard part.length > 0 else { return nil }
+            return NSRange(location: offsets[number] + part.location - segment.range.location, length: part.length)
+        }
+    }
+
     /// Символ под точкой: exact — только если палец на самом символе (нажатие), иначе ближайший (протягивание)
     func index(at point: CGPoint, exact: Bool) -> Int? {
         guard text.length > 0 else { return nil }

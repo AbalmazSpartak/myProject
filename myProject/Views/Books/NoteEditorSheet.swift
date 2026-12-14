@@ -110,13 +110,45 @@ struct NoteMark: Equatable {
     /// Линия подчёркивания — сам цвет, без прозрачности подложки
     var lineColor: Color = .clear
 
-    /// Маркер на кусок текста: заливка — подложкой, подчёркивание — линией (волна — пунктиром: волнистой линии у текста iOS нет)
+    /// Маркер на кусок текста: заливка — подложкой, подчёркивание — линией.
+    /// Волну текст iOS рисовать не умеет — её кладёт слой WavyUnderlines поверх страницы
     func apply(to text: inout AttributedSubstring) {
         switch style {
         case .fill: text.backgroundColor = color
         case .underline: text.underlineStyle = Text.LineStyle(pattern: .solid, color: lineColor)
-        case .wavy: text.underlineStyle = Text.LineStyle(pattern: .dot, color: lineColor)
+        case .wavy: break
         }
+    }
+}
+
+/// Волнистые линии маркера под строками текста; места строк — из раскладки TextKit (ReaderPageLayout.underlines).
+/// Середина волны — на 2 точки ниже, чем легла бы обычная линия подчёркивания этого шрифта
+struct WavyUnderlines: View {
+    let lines: [(from: CGFloat, to: CGFloat, y: CGFloat, color: Color)]
+    let font: UIFont
+
+    var body: some View {
+        let size = font.pointSize
+        let below = -CTFontGetUnderlinePosition(font as CTFont) + 2
+        Canvas { context, _ in
+            let height = max(size * 0.08, 1.4)
+            let step = max(size * 0.2, 3.5)
+            for line in lines {
+                let y = line.y + below
+                var path = Path()
+                var x = line.from
+                var up = true
+                path.move(to: CGPoint(x: x, y: y))
+                while x < line.to {
+                    let next = min(x + step, line.to)
+                    path.addQuadCurve(to: CGPoint(x: next, y: y), control: CGPoint(x: (x + next) / 2, y: up ? y - height * 2 : y + height * 2))
+                    x = next
+                    up.toggle()
+                }
+                context.stroke(path, with: .color(line.color), style: StrokeStyle(lineWidth: max(size * 0.07, 1.3), lineCap: .round))
+            }
+        }
+        .allowsHitTesting(false)
     }
 }
 
