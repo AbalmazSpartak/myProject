@@ -176,10 +176,14 @@ extension ReaderPagedText {
             return
         }
         if keptPlace == nil, !pages.isEmpty { keptPlace = pages[safe: page]?.first }
-        let result = await pages(of: plainParagraphs, size: size, priority: .userInitiated, breakingAt: pages.isEmpty ? nil : keptPlace)
+        let breakAt = pages.isEmpty ? nil : keptPlace
+        let result = await pages(of: plainParagraphs, size: size, priority: .userInitiated, breakingAt: breakAt)
         // Размер уже сменился (поворот экрана) — этот расчёт устарел, его страницы не подставлять
         guard !result.isEmpty, !Task.isCancelled else { return }
-        chapterCache?.setPages(result, chapter: chapterID, key: key)
+        // Разбивку с разрывом на месте чтения (страница перед ним короче) не запоминаем: она только для этой главы,
+        // пока она открыта; перешли в другую главу и вернулись — глава поделена обычным образом
+        let isSplit = breakAt.map { $0.paragraph > 0 || $0.range.location > 0 } ?? false
+        if !isSplit { chapterCache?.setPages(result, chapter: chapterID, key: key) }
         paginatedKey = key
         // Место чтения — начало открытой страницы: абзац и символ в нём, чтобы после поворота экрана остаться на том же тексте
         let keepSegment = keptPlace
