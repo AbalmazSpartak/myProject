@@ -961,6 +961,22 @@
         }
       }
     },
+    "«Мои книги» → первая карточка «＋ Добавить книгу» — книга, которую вы скачали сами: EPUB, FB2, TXT или PDF — в том числе в архиве ZIP. Книги с защитой (например, купленные в Apple Books) не открываются." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“My books” → the first card, “＋ Add book” — a book you downloaded yourself: EPUB, FB2, TXT or PDF, including inside a ZIP archive. Protected books (for example, ones bought in Apple Books) don't open."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Мои книги» → первая карточка «＋ Добавить книгу» — книга, которую вы скачали сами: EPUB, FB2, TXT или PDF — в том числе в архиве ZIP. Книги с защитой (например, купленные в Apple Books) не открываются."
+          }
+        }
+      }
+    },
     "«Мои слова» — слова, которые вы добавили сами." : {
       "localizations" : {
         "en" : {
@@ -1473,6 +1489,38 @@
         }
       }
     },
+    "Архив защищён паролем или сжат необычным способом, поэтому книгу из него не достать. Распакуйте архив (например, нажмите на него в приложении «Файлы») и добавьте книгу оттуда." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The archive is password-protected or compressed in an unusual way, so the book can't be taken out of it. Unpack the archive (for example, tap it in the Files app) and add the book from there."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Архив защищён паролем или сжат необычным способом, поэтому книгу из него не достать. Распакуйте архив (например, нажмите на него в приложении «Файлы») и добавьте книгу оттуда."
+          }
+        }
+      }
+    },
+    "Архив не открывается: файл повреждён или скачался не полностью. Попробуйте скачать его ещё раз." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The archive doesn't open: the file is damaged or wasn't fully downloaded. Try downloading it again."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Архив не открывается: файл повреждён или скачался не полностью. Попробуйте скачать его ещё раз."
+          }
+        }
+      }
+    },
     "Аудиокниги" : {
       "localizations" : {
         "en" : {
@@ -1645,6 +1693,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Быстрый доступ"
+          }
+        }
+      }
+    },
+    "В архиве нет книги, которую можно открыть: внутри только %@. Из архивов открываются книги EPUB, FB2, TXT и PDF." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There's no book in the archive that can be opened: it only contains %@. Books in EPUB, FB2, TXT and PDF open from archives."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В архиве нет книги, которую можно открыть: внутри только %@. Из архивов открываются книги EPUB, FB2, TXT и PDF."
+          }
+        }
+      }
+    },
+    "В архиве нет книги: он пустой или в нём только папки и служебные файлы." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There's no book in the archive: it's empty or contains only folders and system files."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В архиве нет книги: он пустой или в нём только папки и служебные файлы."
           }
         }
       }
@@ -5905,6 +5985,22 @@
         }
       }
     },
+    "Книга в архиве слишком большая, чтобы открыть её прямо из архива. Распакуйте архив (нажмите на него в приложении «Файлы») и добавьте книгу оттуда." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The book in the archive is too large to open straight from the archive. Unpack the archive (tap it in the Files app) and add the book from there."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Книга в архиве слишком большая, чтобы открыть её прямо из архива. Распакуйте архив (нажмите на него в приложении «Файлы») и добавьте книгу оттуда."
+          }
+        }
+      }
+    },
     "Книга останется, исчезнет только перевод. Его можно добавить снова." : {
       "localizations" : {
         "en" : {
@@ -7181,6 +7277,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Не получилось восстановить: %@. Данные не изменились."
+          }
+        }
+      }
+    },
+    "Не получилось открыть книгу. Подходят .epub без защиты (например, не из Apple Books), .fb2, .txt и .pdf с текстом — и они же в архиве .zip." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't open the book. Supported: unprotected .epub (for example, not from Apple Books), .fb2, .txt and .pdf with text — and the same inside a .zip archive."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не получилось открыть книгу. Подходят .epub без защиты (например, не из Apple Books), .fb2, .txt и .pdf с текстом — и они же в архиве .zip."
           }
         }
       }
