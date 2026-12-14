@@ -2,7 +2,7 @@ import Foundation
 import SwiftData
 import UniformTypeIdentifiers
 
-/// Импорт книги из файла: EPUB, FB2, TXT и PDF — и из кнопки «Добавить», и из «Открыть в…» других приложений
+/// Импорт книги из файла: EPUB, FB2, TXT и PDF (и они же в ZIP) — и из кнопки «Добавить», и из «Открыть в…» других приложений
 nonisolated enum BookImport {
     /// Какие файлы приложение берёт как книги
     static func isBookFile(_ url: URL) -> Bool {
@@ -10,7 +10,29 @@ nonisolated enum BookImport {
     }
 
     static func parse(_ url: URL, progress: PDFBook.Progress? = nil) throws -> ParsedBook {
-        url.pathExtension.lowercased() == "pdf" ? try PDFBook.parse(url, progress: progress) : try BookParser.parse(url)
+        switch url.pathExtension.lowercased() {
+        case "pdf": try PDFBook.parse(url, progress: progress)
+        case "zip": try parseArchive(url, progress: progress)
+        default: try BookParser.parse(url)
+        }
+    }
+
+    /// Книга в ZIP: EPUB, FB2 и TXT разбирает BookParser, PDF — PDFBook через временный файл (PDFKit читает с диска)
+    private static func parseArchive(_ url: URL, progress: PDFBook.Progress?) throws -> ParsedBook {
+        let isAccessing = url.startAccessingSecurityScopedResource()
+        defer { if isAccessing { url.stopAccessingSecurityScopedResource() } }
+        let found = try BookArchive.book(in: Data(contentsOf: url))
+        let title = BookArchive.title(zipName: url.deletingPathExtension().lastPathComponent, found: found)
+        guard found.fileExtension == "pdf" else {
+            return try BookParser.parse(found.data, fileExtension: found.fileExtension, fileName: title)
+        }
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        // Имя файла — запасное название книги, если в самом PDF его нет
+        let file = folder.appendingPathComponent(title.isEmpty ? "Book" : title).appendingPathExtension("pdf")
+        try found.data.write(to: file)
+        return try PDFBook.parse(file, progress: progress)
     }
 
     /// Понятное объяснение, почему файл не открылся
@@ -20,13 +42,24 @@ nonisolated enum BookImport {
             return String(localized: "PDF защищён паролем. Снимите защиту и добавьте его снова.")
         case PDFBook.Failure.noText:
             return String(localized: "В этом PDF нет текста, и распознать его по картинкам страниц не получилось. Попробуйте файл получше качеством или PDF с выделяемым текстом.")
+        case BookParser.ParseError.brokenArchive:
+            return String(localized: "Архив не открывается: файл повреждён или скачался не полностью. Попробуйте скачать его ещё раз.")
+        case BookParser.ParseError.noBookInArchive(let kinds) where kinds.isEmpty:
+            return String(localized: "В архиве нет книги: он пустой или в нём только папки и служебные файлы.")
+        case BookParser.ParseError.noBookInArchive(let kinds):
+            let list = kinds.prefix(5).joined(separator: ", ")
+            return String(localized: "В архиве нет книги, которую можно открыть: внутри только \(list). Из архивов открываются книги EPUB, FB2, TXT и PDF.")
+        case BookParser.ParseError.lockedArchive:
+            return String(localized: "Архив защищён паролем или сжат необычным способом, поэтому книгу из него не достать. Распакуйте архив (например, нажмите на него в приложении «Файлы») и добавьте книгу оттуда.")
+        case BookParser.ParseError.archivedBookTooLarge:
+            return String(localized: "Книга в архиве слишком большая, чтобы открыть её прямо из архива. Распакуйте архив (нажмите на него в приложении «Файлы») и добавьте книгу оттуда.")
         default:
-            return String(localized: "Не получилось открыть книгу. Подходят .epub без защиты (например, не из Apple Books), .fb2, .txt и .pdf с текстом.")
+            return String(localized: "Не получилось открыть книгу. Подходят .epub без защиты (например, не из Apple Books), .fb2, .txt и .pdf с текстом — и они же в архиве .zip.")
         }
     }
 }
 
 extension UTType {
-    /// Файлы, из которых получается книга: EPUB, FB2 (и FB2 в ZIP), обычный текст, PDF
+    /// Файлы, из которых получается книга: EPUB, FB2, обычный текст, PDF и они же в ZIP
     static let readableBookFiles: [UTType] = [.epub, .fictionBook, .zip, .plainText, .pdf]
 }

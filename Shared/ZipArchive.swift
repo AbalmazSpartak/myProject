@@ -10,6 +10,10 @@ nonisolated struct ZipArchive {
         let compressedSize: Int
         let uncompressedSize: Int
         let localHeaderOffset: Int
+        /// Файл зашифрован паролем (бит 0 флагов) — такой не распаковать
+        var isEncrypted = false
+        /// Папка, а не файл
+        var isDirectory: Bool { name.hasSuffix("/") }
     }
 
     /// Защита от «бомб»: один файл внутри архива больше этого не распаковываем
@@ -34,7 +38,8 @@ nonisolated struct ZipArchive {
                                  method: Self.uint16(bytes, offset + 10),
                                  compressedSize: Int(Self.uint32(bytes, offset + 20)),
                                  uncompressedSize: Int(Self.uint32(bytes, offset + 24)),
-                                 localHeaderOffset: Int(Self.uint32(bytes, offset + 42))))
+                                 localHeaderOffset: Int(Self.uint32(bytes, offset + 42)),
+                                 isEncrypted: Self.uint16(bytes, offset + 8) & 1 != 0))
             offset += 46 + nameLength + extraLength + commentLength
         }
         self.bytes = bytes
