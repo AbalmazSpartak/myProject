@@ -148,8 +148,13 @@ extension ReaderPagedText {
                                   uiFont: readerFont.uiFont(size: fontSize), speech: speech, mark: mark,
                                   selected: selectedPart(page: index, segment: number),
                                   noted: noted[segment.paragraph] ?? [])
+                    // Где кусок стоит на самом деле — по этому месту выделение ставит ручки и меню
+                    .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named("page-\(index)")).minY } action: { top in
+                        shownTops.pages[index, default: [:]][number] = top
+                    }
             }
         }
+        .coordinateSpace(.named("page-\(index)"))
     }
 
     private func selectedPart(page index: Int, segment: Int) -> NSRange? {
@@ -161,8 +166,8 @@ extension ReaderPagedText {
     @ViewBuilder
     private func handles(page index: Int) -> some View {
         if let selection, selection.page == index, let layout = selectionLayout {
-            let first = layout.rect(of: selection.range.location)
-            let last = layout.rect(of: NSMaxRange(selection.range) - 1)
+            let first = layout.shownRect(of: selection.range.location)
+            let last = layout.shownRect(of: NSMaxRange(selection.range) - 1)
             ZStack(alignment: .topLeading) {
                 handle(height: first.height, dotOnTop: true)
                     .offset(x: first.minX - 5, y: first.minY - 10)

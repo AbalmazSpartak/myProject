@@ -88,6 +88,39 @@ nonisolated final class ReaderPageLayout {
         manager.addTextContainer(container)
     }
 
+    /// Где куски абзацев на самом деле стоят на экране (верх каждого куска). Раскладка всей страницы TextKit
+    /// расходится с текстом SwiftUI на несколько точек к каждому следующему абзацу (заголовки глав, отступы) —
+    /// выделение считает места от настоящего верха куска, а внутри куска строки совпадают
+    var shownTops: [CGFloat]?
+
+    private func segment(of character: Int) -> Int { offsets.lastIndex { $0 <= character } ?? 0 }
+
+    private func layoutTop(_ segment: Int) -> CGFloat {
+        guard text.length > 0, offsets.indices.contains(segment) else { return 0 }
+        let glyph = manager.glyphIndexForCharacter(at: min(offsets[segment], text.length - 1))
+        return manager.lineFragmentRect(forGlyphAt: glyph, effectiveRange: nil).minY
+    }
+
+    private func shift(_ segment: Int) -> CGFloat {
+        guard let shownTops, shownTops.indices.contains(segment) else { return 0 }
+        return shownTops[segment] - layoutTop(segment)
+    }
+
+    /// Место символа на экране — для ручек и меню выделения
+    func shownRect(of index: Int) -> CGRect {
+        rect(of: index).offsetBy(dx: 0, dy: shift(segment(of: index)))
+    }
+
+    /// Символ под точкой экрана: сначала кусок абзаца по настоящим верхам, потом символ в нём
+    func shownIndex(at point: CGPoint, exact: Bool) -> Int? {
+        guard let shownTops, shownTops.count == segments.count else { return index(at: point, exact: exact) }
+        let number = shownTops.lastIndex { $0 <= point.y } ?? 0
+        guard let found = index(at: CGPoint(x: point.x, y: point.y - shift(number)), exact: exact) else { return nil }
+        if exact { return found }
+        let lower = offsets[number], upper = max(lower, lower + segments[number].range.length - 1)
+        return min(max(found, lower), upper)
+    }
+
     /// Линии под текстом: по одной на строку — от первой до последней буквы, на высоте чуть ниже основания букв
     func underlines(of range: NSRange) -> [(from: CGFloat, to: CGFloat, y: CGFloat)] {
         let clipped = NSIntersectionRange(range, NSRange(location: 0, length: text.length))

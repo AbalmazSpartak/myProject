@@ -114,6 +114,18 @@ final class InkLayoutCache {
     var layouts: [Int: ReaderPageLayout] = [:]
 }
 
+/// Настоящий верх каждого куска абзаца на странице (страница → кусок → y) — для выделения.
+/// Обычный объект: замер не перерисовывает страницу
+final class ShownSegmentTops {
+    var pages: [Int: [Int: CGFloat]] = [:]
+
+    func tops(page: Int, count: Int) -> [CGFloat]? {
+        guard let measured = pages[page] else { return nil }
+        let list = (0..<count).compactMap { measured[$0] }
+        return list.count == count ? list : nil
+    }
+}
+
 /// Листание страниц системным UIPageViewController: сдвигом или с загибом, как в бумажной книге.
 /// Страницы — SwiftUI-виды; номер страницы общий для свайпа, нажатий у края и чтения вслух
 struct PageCurlView: UIViewControllerRepresentable {
@@ -126,6 +138,11 @@ struct PageCurlView: UIViewControllerRepresentable {
     let background: UIColor
     /// Идёт выделение текста — страница не листается
     var isLocked = false
+    /// Страницу сменила сама читалка (поиск, чтение вслух) — без анимации листания
+    var jumps = false
+    /// Метка разбивки главы на страницы: сменилась (новый шрифт, размер, интервал) — номер страницы
+    /// меняется вместе с ней, и это не листание: новая страница ставится сразу
+    var layoutKey = ""
     let content: (Int) -> AnyView
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
@@ -137,6 +154,7 @@ struct PageCurlView: UIViewControllerRepresentable {
         controller.delegate = context.coordinator
         controller.view.backgroundColor = background
         controller.setViewControllers([context.coordinator.host(page)], direction: .forward, animated: false)
+        context.coordinator.layoutKey = layoutKey
         // Нажатия у края разбирает сама страница — системные отключаем, иначе страница перелистнётся дважды
         controller.gestureRecognizers.filter { $0 is UITapGestureRecognizer }.forEach { $0.isEnabled = false }
         return controller
@@ -148,13 +166,15 @@ struct PageCurlView: UIViewControllerRepresentable {
         // Выделяют текст — листание стоит: у загиба — его жесты, у сдвига — прокрутка внутри
         controller.gestureRecognizers.filter { !($0 is UITapGestureRecognizer) }.forEach { $0.isEnabled = !isLocked }
         controller.view.subviews.compactMap { $0 as? UIScrollView }.forEach { $0.isScrollEnabled = !isLocked }
+        let relaid = context.coordinator.layoutKey != layoutKey
+        context.coordinator.layoutKey = layoutKey
         guard let current = controller.viewControllers?.first as? PageHost else { return }
         if current.index == page {
             current.rootView = content(page)
             current.view.backgroundColor = background
         } else if !context.coordinator.isTurning {
             controller.setViewControllers([context.coordinator.host(page)],
-                                          direction: page > current.index ? .forward : .reverse, animated: animated)
+                                          direction: page > current.index ? .forward : .reverse, animated: animated && !jumps && !relaid)
         }
     }
 
@@ -166,6 +186,8 @@ struct PageCurlView: UIViewControllerRepresentable {
         var parent: PageCurlView
         /// Палец ведёт страницу — номер меняет сам UIPageViewController
         var isTurning = false
+        /// Разбивка, под которую стоит открытая страница
+        var layoutKey = ""
 
         init(_ parent: PageCurlView) { self.parent = parent }
 

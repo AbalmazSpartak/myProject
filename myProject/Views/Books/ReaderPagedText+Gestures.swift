@@ -12,8 +12,8 @@ extension ReaderPagedText {
                     if let selection, selection.page == index, let layout = selectionLayout {
                         // Палец у края выделения — тянем этот край
                         let point = textPoint(value.startLocation)
-                        let first = layout.rect(of: selection.range.location)
-                        let last = layout.rect(of: NSMaxRange(selection.range) - 1)
+                        let first = layout.shownRect(of: selection.range.location)
+                        let last = layout.shownRect(of: NSMaxRange(selection.range) - 1)
                         if hypot(point.x - first.minX, point.y - first.midY) < 34 { dragMode = .start }
                         else if hypot(point.x - last.maxX, point.y - last.midY) < 34 { dragMode = .end }
                     } else {
@@ -80,14 +80,16 @@ extension ReaderPagedText {
 
     func layout(page index: Int, textWidth: CGFloat) -> ReaderPageLayout? {
         guard let segments = pages[safe: index] else { return nil }
-        return ReaderPageLayout(segments: segments, paragraphs: plainParagraphs, font: readerFont.uiFont(size: fontSize),
-                                lineSpacing: lineSpacing, width: textWidth)
+        let layout = ReaderPageLayout(segments: segments, paragraphs: plainParagraphs, font: readerFont.uiFont(size: fontSize),
+                                      lineSpacing: lineSpacing, width: textWidth)
+        layout.shownTops = shownTops.tops(page: index, count: segments.count)
+        return layout
     }
 
     /// Долгое нажатие на слово — оно выделено, дальше палец тянет выделение
     private func beginSelection(at location: CGPoint, page index: Int, textWidth: CGFloat) {
         guard let layout = layout(page: index, textWidth: textWidth),
-              let character = layout.index(at: textPoint(location), exact: true),
+              let character = layout.shownIndex(at: textPoint(location), exact: true),
               let word = layout.word(at: character) else { return }
         Haptics.tap()
         onSelectionStart()
@@ -100,7 +102,7 @@ extension ReaderPagedText {
     /// Протягивание: выделение до слова под пальцем — от слова, с которого начали, или от неподвижного края
     private func moveSelection(to location: CGPoint) {
         guard var current = selection, let layout = selectionLayout, let mode = dragMode,
-              let character = layout.index(at: textPoint(location), exact: false) else { return }
+              let character = layout.shownIndex(at: textPoint(location), exact: false) else { return }
         let word = layout.word(at: character) ?? NSRange(location: character, length: 1)
         switch mode {
         case .extend:
@@ -148,7 +150,7 @@ extension ReaderPagedText {
     @discardableResult
     private func translate(at location: CGPoint, page index: Int, textWidth: CGFloat) -> Bool {
         guard let layout = layout(page: index, textWidth: textWidth),
-              let character = layout.index(at: textPoint(location), exact: true),
+              let character = layout.shownIndex(at: textPoint(location), exact: true),
               let word = layout.word(at: character),
               let position = layout.paragraphPosition(of: word),
               let url = URL(string: "wlword://w/\(position.paragraph)/\(position.range.location)/\(position.range.length)") else { return false }
@@ -173,27 +175,29 @@ extension ReaderPagedText {
             await prepareNeighbors(size, key: key)
             return
         }
-        let result = await pages(of: plainParagraphs, size: size, priority: .userInitiated)
+        if keptPlace == nil, !pages.isEmpty { keptPlace = pages[safe: page]?.first }
+        let result = await pages(of: plainParagraphs, size: size, priority: .userInitiated, breakingAt: pages.isEmpty ? nil : keptPlace)
         // Размер уже сменился (поворот экрана) — этот расчёт устарел, его страницы не подставлять
         guard !result.isEmpty, !Task.isCancelled else { return }
         chapterCache?.setPages(result, chapter: chapterID, key: key)
         paginatedKey = key
         // Место чтения — начало открытой страницы: абзац и символ в нём, чтобы после поворота экрана остаться на том же тексте
-        let keepSegment = pages.isEmpty ? nil : pages[safe: page]?.first
+        let keepSegment = keptPlace
         let keep = keepSegment?.paragraph ?? startParagraph
         let opening = pages.isEmpty
-        isSettingPage = true
         paginatedWidth = size.width
         inkLayouts.layouts.removeAll()
+        shownTops.pages.removeAll()
         pages = result
         // Глава открыта поиском — сразу страница с найденным словом, а не начало абзаца
-        if opening, mark.paragraph == startParagraph, let target = markedPage() {
-            page = target
+        let target: Int
+        if opening, mark.paragraph == startParagraph, let found = markedPage() {
+            target = found
         } else if opening, startsAtEnd {
             // Листали назад из следующей главы — её последняя страница
-            page = result.count - 1
+            target = result.count - 1
         } else {
-            page = result.firstIndex { segments in
+            target = result.firstIndex { segments in
                 segments.contains { segment in
                     guard segment.paragraph == keep else { return false }
                     guard let keepSegment else { return true }
@@ -201,16 +205,50 @@ extension ReaderPagedText {
                 }
             } ?? result.firstIndex { $0.contains { $0.paragraph == keep } } ?? 0
         }
+        // Флаг «страницу сменила читалка» — только если номер правда меняется: иначе он остался бы
+        // и следующее листание прошло бы без анимации
+        if target != page {
+            isSettingPage = true
+            page = target
+        }
         reportPageParagraphs()
         await prepareNeighbors(size, key: key)
     }
 
     /// Деление на страницы — в фоне
-    private func pages(of paragraphs: [String], size: CGSize, priority: TaskPriority) async -> [[ReaderPaginator.Segment]] {
+    /// breakingAt — место, с которого должна начаться страница: при смене шрифта верхняя строка остаётся наверху
+    /// (страница перед ним бывает короче обычной)
+    private func pages(of paragraphs: [String], size: CGSize, priority: TaskPriority,
+                       breakingAt place: ReaderPaginator.Segment? = nil) async -> [[ReaderPaginator.Segment]] {
         let font = readerFont, fontSize = fontSize, lineSpacing = lineSpacing
         let pageSize = CGSize(width: size.width, height: size.height - fontSize * 0.6)
         return await Task.detached(priority: priority) {
-            ReaderPaginator.pages(paragraphs: paragraphs, font: font.uiFont(size: fontSize), lineSpacing: lineSpacing, size: pageSize)
+            let uiFont = font.uiFont(size: fontSize)
+            guard let place, paragraphs.indices.contains(place.paragraph),
+                  place.paragraph > 0 || place.range.location > 0 else {
+                return ReaderPaginator.pages(paragraphs: paragraphs, font: uiFont, lineSpacing: lineSpacing, size: pageSize)
+            }
+            let split = place.range.location
+            let anchor = paragraphs[place.paragraph] as NSString
+            guard split < anchor.length else {
+                return ReaderPaginator.pages(paragraphs: paragraphs, font: uiFont, lineSpacing: lineSpacing, size: pageSize)
+            }
+            // До места: абзацы и начало абзаца с местом; после: остаток этого абзаца и дальше
+            var before = Array(paragraphs[..<place.paragraph])
+            if split > 0 { before.append(anchor.substring(to: split)) }
+            let after = [anchor.substring(from: split)] + paragraphs[(place.paragraph + 1)...]
+            let head = before.isEmpty ? [] : ReaderPaginator.pages(paragraphs: before, font: uiFont, lineSpacing: lineSpacing, size: pageSize)
+            let tail = ReaderPaginator.pages(paragraphs: after, font: uiFont, lineSpacing: lineSpacing, size: pageSize)
+            // Куски остатка — снова в символах целого абзаца и в номерах абзацев главы
+            let shifted = tail.map { page in
+                page.map { segment in
+                    segment.paragraph == 0
+                        ? ReaderPaginator.Segment(paragraph: place.paragraph,
+                                                  range: NSRange(location: segment.range.location + split, length: segment.range.length))
+                        : ReaderPaginator.Segment(paragraph: segment.paragraph + place.paragraph, range: segment.range)
+                }
+            }
+            return head + shifted
         }.value
     }
 

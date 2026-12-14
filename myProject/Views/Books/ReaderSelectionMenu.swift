@@ -19,7 +19,10 @@ struct ReaderSelectionMenu: View {
     let onClose: () -> Void
 
     /// Высота меню — по ней читалка решает, ставить его под выделением или над ним
-    static let height: CGFloat = 128
+    static let height: CGFloat = 99
+
+    /// Нижний ряд (вид и цвет маркера): на 40% ниже ряда значков (44 + 8 отступов) и ещё +10%
+    private static let rowHeight: CGFloat = 34
 
     @AppStorage(NoteColor.lastKey) private var colorRaw = NoteColor.yellow.rawValue
     @AppStorage(NoteStyle.lastKey) private var styleRaw = NoteStyle.fill.rawValue
@@ -148,10 +151,10 @@ struct ReaderSelectionMenu: View {
         } label: {
             ZStack {
                 Circle().fill(.regularMaterial)
-                Circle().stroke(isOn ? Color.primary.opacity(0.8) : Color.black.opacity(0.08), lineWidth: isOn ? 2.5 : 1)
+                Circle().stroke(isOn ? Color.primary.opacity(0.8) : Color.black.opacity(0.08), lineWidth: isOn ? 2 : 1)
                 styleSample(item)
             }
-            .frame(width: 46, height: 46)
+            .frame(width: Self.rowHeight, height: Self.rowHeight)
             .shadow(color: .black.opacity(0.12), radius: 6, y: 2)
         }
         .buttonStyle(.plain)
@@ -161,25 +164,25 @@ struct ReaderSelectionMenu: View {
 
     @ViewBuilder
     private func styleSample(_ item: NoteStyle) -> some View {
-        let letter = Text("A").font(.system(size: 19, weight: .medium)).foregroundColor(.primary)
+        let letter = Text("A").font(.system(size: 14, weight: .semibold)).foregroundColor(.primary)
         switch item {
         case .fill:
             letter
-                .frame(width: 26, height: 26)
-                .background(RoundedRectangle(cornerRadius: 4).fill(color.color))
+                .frame(width: 20, height: 20)
+                .background(RoundedRectangle(cornerRadius: 3).fill(color.color))
         case .underline:
             letter.overlay(alignment: .bottom) {
-                Rectangle().fill(color.color).frame(width: 18, height: 2.5).offset(y: 4)
+                Rectangle().fill(color.color).frame(width: 13, height: 2).offset(y: 3)
             }
         case .wavy:
             letter.overlay(alignment: .bottom) {
-                Wave().stroke(color.color, lineWidth: 2).frame(width: 18, height: 4).offset(y: 5)
+                Wave().stroke(color.color, lineWidth: 1.5).frame(width: 13, height: 3).offset(y: 4)
             }
         }
     }
 
     private var colors: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 6) {
             ForEach(NoteColor.allCases) { item in
                 Button {
                     colorRaw = item.rawValue
@@ -187,11 +190,11 @@ struct ReaderSelectionMenu: View {
                 } label: {
                     Circle()
                         .fill(item.color)
-                        .frame(width: 30, height: 30)
+                        .frame(width: 22, height: 22)
                         .overlay {
                             if item == color {
                                 Image(systemName: "checkmark")
-                                    .font(.system(size: 14, weight: .bold))
+                                    .font(.system(size: 11, weight: .bold))
                                     .foregroundColor(.black.opacity(0.8))
                             }
                         }
@@ -201,8 +204,8 @@ struct ReaderSelectionMenu: View {
                 .accessibilityAddTraits(item == color ? .isSelected : [])
             }
         }
-        .padding(.horizontal, 10)
-        .frame(height: 46)
+        .padding(.horizontal, 8)
+        .frame(height: Self.rowHeight)
         .background(.regularMaterial, in: Capsule())
         .overlay(Capsule().stroke(Color.black.opacity(0.08), lineWidth: 1))
         .shadow(color: .black.opacity(0.12), radius: 6, y: 2)

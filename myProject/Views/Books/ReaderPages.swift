@@ -100,6 +100,10 @@ struct ReaderPagedText: View, Equatable {
     @State var paginatedWidth: CGFloat = 0
     /// Раскладки страниц с рисунками — чтобы не считать TextKit заново при каждой перерисовке
     @State var inkLayouts = InkLayoutCache()
+    @State var shownTops = ShownSegmentTops()
+    /// Место, которое держится при пересчёте страниц (шрифт, размер, интервал): начало страницы, открытой читателем.
+    /// Не обновляется самим пересчётом — иначе каждая смена шрифта сдвигала бы текст назад
+    @State var keptPlace: ReaderPaginator.Segment?
 
     enum DragMode { case extend, start, end }
 
@@ -140,7 +144,8 @@ struct ReaderPagedText: View, Equatable {
                     // Сдвиг и загиб — системный UIPageViewController: только у него листание надёжно выключается,
                     // пока выделяют текст (у TabView .scrollDisabled страницу не держал — проверено на iPhone)
                     PageCurlView(page: $page, range: (hasPrevious ? -1 : 0)...(hasNext ? pages.count : pages.count - 1),
-                                 curl: curl, animated: animated, background: UIColor(background), isLocked: selection != nil || isDrawing) { index in
+                                 curl: curl, animated: animated, background: UIColor(background), isLocked: selection != nil || isDrawing,
+                                 jumps: isSettingPage, layoutKey: paginatedKey) { index in
                         AnyView(pageContent(index, width: proxy.size.width, textWidth: textSize.width))
                     }
                     .id("\(curl)-\(animated)")
@@ -195,7 +200,11 @@ struct ReaderPagedText: View, Equatable {
                 onVisible(segments.first { $0.range.location == 0 }?.paragraph ?? first.paragraph)
             }
             reportPageParagraphs()
-            if isSettingPage { isSettingPage = false } else { onPageTurn() }
+            if isSettingPage { isSettingPage = false } else {
+                // Читатель перелистнул сам — при следующем пересчёте держим начало новой страницы
+                keptPlace = nil
+                onPageTurn()
+            }
         }
         .onChange(of: selection == nil) { _, none in
             onSelectionChange(!none)
@@ -279,8 +288,8 @@ struct ReaderPagedText: View, Equatable {
 
     /// Меню под выделенным, а если внизу не помещается — над ним
     private func selectionMenu(layout: ReaderPageLayout, selected: NSRange, height: CGFloat) -> some View {
-        let first = layout.rect(of: selected.location)
-        let last = layout.rect(of: NSMaxRange(selected) - 1)
+        let first = layout.shownRect(of: selected.location)
+        let last = layout.shownRect(of: NSMaxRange(selected) - 1)
         let below = Self.topPadding + last.maxY + 18
         let above = Self.topPadding + first.minY - 18 - ReaderSelectionMenu.height
         let top = below + ReaderSelectionMenu.height <= height - bottomInset - 8 ? below : max(8, above)

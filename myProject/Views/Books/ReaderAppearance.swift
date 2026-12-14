@@ -399,6 +399,8 @@ struct ReaderAppearanceSheet: View {
     }
 
     @State private var tab = Tab.light
+    /// Последний выбор под «Как в приложении» (с телефоном / светлая / тёмная) — кнопка возвращает его после «Своей»
+    @AppStorage("reader_theme_basic") private var basicTheme = ReaderTheme.app
 
     /// Вкладка «Слова» — только если в ней что-то есть: карточка слова, правила чтения или статусы слов
     private var showsWords: Bool {
@@ -430,8 +432,14 @@ struct ReaderAppearanceSheet: View {
         }
         .scrollBounceBehavior(.basedOnSize)
         .safeAreaInset(edge: .bottom, spacing: 0) { tabBar }
-        .background(Color.brandBackground.ignoresSafeArea())
+        // Фон окна — цвет темы книги: окно перекрашивается вместе со страницей
+        .background(style.background.ignoresSafeArea())
+        .presentationBackground(style.background)
+        // Окно светлое или тёмное, как выбранная тема книги, и меняется сразу: схема окна, заданная при открытии
+        // (preferredColorScheme читалки), к уже открытому окну не доходит
+        .environment(\.colorScheme, style.colorScheme ?? AppTheme.colorScheme)
         .onChange(of: changeKey) { _, _ in onChange() }
+        .onChange(of: theme) { _, new in if [.app, .paper, .night].contains(new) { basicTheme = new } }
         .onChange(of: [nightBrightness, nightWarmth, nightText]) { _, _ in
             // Сепия или серая из старых версий: тронули настройки «Своей» — она и включается
             if theme != .nightCustom, isCustomTheme { theme = .nightCustom }
@@ -464,7 +472,7 @@ struct ReaderAppearanceSheet: View {
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 6)
-        .background(Color.brandBackground.ignoresSafeArea(edges: .bottom))
+        .background(style.background.ignoresSafeArea(edges: .bottom))
     }
 
     // MARK: - Вкладки
@@ -477,8 +485,8 @@ struct ReaderAppearanceSheet: View {
         BrightnessSlider()
         section(String(localized: "Цвет"))
         HStack(spacing: 10) {
-            themeChip(String(localized: "Как в приложении"), preview: isCustomTheme ? .app : theme, selected: !isCustomTheme) {
-                if isCustomTheme { theme = .app }
+            themeChip(String(localized: "Как в приложении"), preview: isCustomTheme ? basicTheme : theme, selected: !isCustomTheme) {
+                if isCustomTheme { theme = basicTheme }
             }
             themeChip(String(localized: "Своя"), preview: theme == .nightCustom || !isCustomTheme ? .nightCustom : theme, selected: isCustomTheme) {
                 theme = .nightCustom
