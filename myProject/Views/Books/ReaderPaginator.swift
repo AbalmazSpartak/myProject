@@ -20,6 +20,7 @@ nonisolated enum ReaderPaginator {
         style.hyphenationFactor = ReaderSettings.hyphenationFactor
         let storage = NSTextStorage(string: paragraphs.joined(separator: "\n"),
                                     attributes: [.font: font, .paragraphStyle: style, .languageIdentifier: "en"])
+        ReaderBlock.applyFont(to: storage, paragraphs: paragraphs, base: font)
         let layout = NSLayoutManager()
         storage.addLayoutManager(layout)
 
@@ -61,6 +62,7 @@ nonisolated enum ReaderPaginator {
         style.hyphenationFactor = ReaderSettings.hyphenationFactor
         let storage = NSTextStorage(string: paragraphs.joined(separator: "\n"),
                                     attributes: [.font: font, .paragraphStyle: style, .languageIdentifier: "en"])
+        ReaderBlock.applyFont(to: storage, paragraphs: paragraphs, base: font)
         let layout = NSLayoutManager()
         storage.addLayoutManager(layout)
         // Один высокий лист той же ширины: строки рвутся так же, как на страницах
@@ -137,6 +139,7 @@ nonisolated final class ReaderPageLayout {
         style.paragraphSpacing = ReaderPaginator.paragraphSpacing
         style.hyphenationFactor = hyphenationFactor
         storage = NSTextStorage(string: joined, attributes: [.font: font, .paragraphStyle: style, .languageIdentifier: "en"])
+        ReaderBlock.applyFont(to: storage, paragraphs: segments.map { paragraphs[$0.paragraph] }, base: font)
         storage.addLayoutManager(manager)
         container = NSTextContainer(size: CGSize(width: width, height: .greatestFiniteMagnitude))
         container.lineFragmentPadding = 0
@@ -262,6 +265,31 @@ nonisolated final class ReaderPageLayout {
     /// Выделенный текст: абзацы — через пробел, для перевода и озвучки
     func string(_ range: NSRange) -> String {
         text.substring(with: range).replacingOccurrences(of: "\n", with: " ")
+            .replacingOccurrences(of: HTMLText.lineBreak, with: " ")
+    }
+}
+
+/// Машинописный абзац книги (письмо, адрес — <pre> и pgmonospaced в EPUB): строки через HTMLText.lineBreak,
+/// пробелы как в книге. Показывается машинописным курсивом чуть мельче текста — так его рисуют браузеры
+nonisolated enum ReaderBlock {
+    static func isBlock(_ paragraph: String) -> Bool { paragraph.contains(HTMLText.lineBreak) }
+
+    static func font(base: UIFont) -> UIFont {
+        let size = (base.pointSize * 0.9).rounded()
+        return UIFont(name: "Courier-Oblique", size: size) ?? .monospacedSystemFont(ofSize: size, weight: .regular)
+    }
+
+    /// Шрифт машинописных абзацев в тексте, где абзацы идут через «\n» (страница, глава)
+    static func applyFont(to storage: NSTextStorage, paragraphs: [String], base: UIFont) {
+        guard paragraphs.contains(where: isBlock) else { return }
+        let text = storage.string as NSString
+        var location = 0
+        for paragraph in paragraphs {
+            let range = text.range(of: "\n", range: NSRange(location: location, length: text.length - location))
+            let end = range.location == NSNotFound ? text.length : range.location
+            if isBlock(paragraph) { storage.addAttribute(.font, value: font(base: base), range: NSRange(location: location, length: end - location)) }
+            location = min(end + 1, text.length)
+        }
     }
 }
 

@@ -25,10 +25,10 @@ struct ReaderPageSegment: View {
         let sliced = slice(highlighting: isReading, marked: !isPreview && mark.paragraph == segment.paragraph ? mark.range : nil)
         Group {
             if hyphenation {
-                HyphenatedLabel(text: sliced, font: uiFont, color: UIColor(textColor), lineSpacing: lineSpacing)
+                HyphenatedLabel(text: sliced, font: shownUIFont, color: UIColor(textColor), lineSpacing: lineSpacing)
             } else {
                 Text(sliced)
-                    .font(font)
+                    .font(isBlock ? Font(shownUIFont as CTFont) : font)
                     .foregroundColor(textColor)
                     .lineSpacing(lineSpacing)
             }
@@ -43,6 +43,10 @@ struct ReaderPageSegment: View {
                 }
             }
     }
+
+    /// Машинописный абзац (письмо, адрес) — своим шрифтом, как и при делении на страницы
+    private var isBlock: Bool { ReaderBlock.isBlock(String(text.characters)) }
+    private var shownUIFont: UIFont { isBlock ? ReaderBlock.font(base: uiFont) : uiFont }
 
     /// Волнистый маркер: раскладка TextKit только этого куска — по всей странице она расходится с текстом
     /// (заголовки глав, отступы абзацев), а внутри куска строки совпадают
@@ -59,7 +63,7 @@ struct ReaderPageSegment: View {
                         layout.underlines(of: range).map { ($0.from, $0.to, $0.y, mark.lineColor) }
                     }
                 }
-                WavyUnderlines(lines: lines, font: uiFont)
+                WavyUnderlines(lines: lines, font: shownUIFont)
             }
         }
     }

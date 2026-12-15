@@ -74,7 +74,7 @@ struct ReaderChapterText<Navigation: View>: View, Equatable {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 14) {
                     ForEach(paragraphs.indices, id: \.self) { index in
-                        ReaderParagraph(index: index, text: paragraphs[index], font: font, textColor: textColor,
+                        ReaderParagraph(index: index, text: paragraphs[index], font: paragraphFont(index), textColor: textColor,
                                         lineSpacing: lineSpacing, speech: speech, mark: mark,
                                         translation: translations.indices.contains(index) ? translations[index] : nil,
                                         translationFont: translationFont,
@@ -243,6 +243,12 @@ struct ReaderChapterText<Navigation: View>: View, Equatable {
                 }
                 tapWord(at: value.location, paragraph: index)
             }
+    }
+
+    /// Машинописный абзац (письмо, адрес) — своим шрифтом, как на страницах
+    private func paragraphFont(_ index: Int) -> Font {
+        guard plainParagraphs.indices.contains(index), ReaderBlock.isBlock(plainParagraphs[index]) else { return font }
+        return Font(ReaderBlock.font(base: uiFont) as CTFont)
     }
 
     /// Раскладка абзаца — та же TextKit, что и на страницах; без переносов: в прокрутке их нет

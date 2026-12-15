@@ -128,14 +128,62 @@ nonisolated enum HTMLText {
 
     /// Абзацы: конец абзаца, заголовка, пункта списка или <br> — граница; переносы строк внутри абзаца — пробелы
     static func paragraphs(_ html: String) -> [String] {
-        let marked = html
+        let cleaned = html
             .replacingOccurrences(of: "<(script|style|head)[^>]*>[\\s\\S]*?</\\1>", with: " ", options: [.regularExpression, .caseInsensitive])
+        // Машинописные блоки (письма, адреса, таблички) — отдельно: их пробелы и переносы строк не склеиваются
+        var blocks: [String] = []
+        let withBlocks = preformattedBlocks(in: cleaned, into: &blocks)
+        let marked = withBlocks
             .replacingOccurrences(of: "</(p|div|h[1-6]|li|blockquote|tr|pre)>|<br\\s*/?>", with: "\u{1}", options: [.regularExpression, .caseInsensitive])
             .replacingOccurrences(of: "<[^>]+>", with: " ", options: .regularExpression)
         return decoded(marked)
             .components(separatedBy: "\u{1}")
             .map { $0.replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression).trimmingCharacters(in: .whitespaces) }
+            .map { paragraph in
+                guard paragraph.hasPrefix("\u{2}"), paragraph.hasSuffix("\u{2}"),
+                      let index = Int(paragraph.dropFirst().dropLast()), blocks.indices.contains(index) else { return paragraph }
+                return blocks[index]
+            }
             .filter { !$0.isEmpty }
+    }
+
+    /// Строки внутри машинописного абзаца — через этот знак (а не «\n»: «\n» разделяет абзацы главы)
+    static let lineBreak = "\u{2028}"
+
+    /// <pre> и <div class="pgmonospaced"> (так Gutenberg пишет письма и адреса) — в метки «\u{2}номер\u{2}»,
+    /// сами блоки — в blocks: строки через lineBreak, пробелы как в книге
+    private static func preformattedBlocks(in html: String, into blocks: inout [String]) -> String {
+        let pattern = "<pre\\b[^>]*>([\\s\\S]*?)</pre>|<div\\b[^>]*class\\s*=\\s*[\"'][^\"']*\\bpgmonospaced\\b[^\"']*[\"'][^>]*>([\\s\\S]*?)</div>"
+        guard let regex = try? NSRegularExpression(pattern: pattern, options: .caseInsensitive) else { return html }
+        let source = html as NSString
+        let result = NSMutableString(string: html)
+        for match in regex.matches(in: html, range: NSRange(location: 0, length: source.length)).reversed() {
+            let isPre = match.range(at: 1).location != NSNotFound
+            let inner = source.substring(with: match.range(at: isPre ? 1 : 2))
+            let text = blockText(inner, keepsNewlines: isPre)
+            guard !text.isEmpty else { continue }
+            blocks.append(text)
+            result.replaceCharacters(in: match.range, with: "\u{1}\u{2}\(blocks.count - 1)\u{2}\u{1}")
+        }
+        return result as String
+    }
+
+    private static func blockText(_ inner: String, keepsNewlines: Bool) -> String {
+        var text = inner.replacingOccurrences(of: "\r\n", with: "\n").replacingOccurrences(of: "\t", with: "    ")
+        if keepsNewlines {
+            text = text.replacingOccurrences(of: "\n", with: lineBreak)
+        } else {
+            // В <div> перенос строки в файле — не перенос на экране: перед <br> его нет, между словами — пробел
+            text = text.replacingOccurrences(of: "[ ]*\n\\s*(?=<br)", with: "", options: .regularExpression)
+                .replacingOccurrences(of: "\n", with: " ")
+        }
+        text = text.replacingOccurrences(of: "<br\\s*/?>", with: lineBreak, options: [.regularExpression, .caseInsensitive])
+            .replacingOccurrences(of: "<[^>]+>", with: "", options: .regularExpression)
+        var lines = decoded(text).components(separatedBy: lineBreak)
+            .map { line in String(line.reversed().drop { $0 == " " }.reversed()) }
+        while lines.first?.isEmpty == true { lines.removeFirst() }
+        while lines.last?.isEmpty == true { lines.removeLast() }
+        return lines.joined(separator: lineBreak)
     }
 
     static func decoded(_ text: String) -> String {
