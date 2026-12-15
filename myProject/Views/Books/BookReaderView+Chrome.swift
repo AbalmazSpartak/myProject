@@ -11,24 +11,12 @@ extension BookReaderView {
         return numbering.listTitle(for: chapterIndex, title: chapter.title)
     }
 
-    /// Шапка: назад, название главы по центру (нажатие — оглавление), чтение вслух, оформление, остальное — в «…».
-    /// Название не зависит от кнопок по краям и стоит там же, где в свёрнутой шапке
+    /// Шапка: назад, чтение вслух, рисование, остальное — в «…». Названия главы нет: оно в тонкой строке, когда шапка спрятана
     var header: some View {
-        ZStack {
-            buttonsBar
-            Button { isShowingContents = true } label: {
-                Text(chapterHeadline)
-                    .scaledFont(size: AppDesign.isSketch ? 19 : 16, weight: .semibold, design: AppDesign.isSketch ? .rounded : .default)
-                    .foregroundColor(style.text)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-                    .frame(maxWidth: .infinity)
-            }
-            .padding(.horizontal, 112)
-            .accessibilityHint("Оглавление")
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 8)
+        // Без названия главы: оглавление — в «Меню»
+        buttonsBar
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
     }
 
     private var buttonsBar: some View {
@@ -362,6 +350,8 @@ extension BookReaderView {
                 }
             }
             HStack(spacing: 0) {
+                // Поиск, закладки и оглавление — в «Меню»
+                barButton("list.bullet", String(localized: "Меню")) { isShowingMenu = true }
                 // Без подписи: яркость, тема, шрифт и листание — окно «Оформление» на треть экрана
                 Button { isShowingAppearance = true } label: {
                     Image(systemName: "sun.max")
@@ -372,9 +362,12 @@ extension BookReaderView {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Оформление")
-                barButton("magnifyingglass", String(localized: "Поиск")) { isShowingSearch = true }
-                barButton("bookmark", bookmarks.isEmpty ? String(localized: "Закладки") : String(localized: "Закладки \(bookmarks.count)")) { isShowingBookmarks = true }
-                barButton("list.bullet", String(localized: "Меню")) { isShowingMenu = true }
+                // Настройки — пока без действия, что откроют, решим позже
+                Image(systemName: "gearshape")
+                    .scaledFont(size: 24)
+                    .foregroundColor(style.text.opacity(0.85))
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .accessibilityLabel("Настройки")
             }
         }
         .padding(.horizontal, 20)
