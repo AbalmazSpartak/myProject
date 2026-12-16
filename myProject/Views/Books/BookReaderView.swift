@@ -234,7 +234,13 @@ struct BookReaderView: View {
                     readerFont: style.typeface,
                     fontSize: style.fontSize,
                     textColor: style.text,
-                    lineSpacing: style.fontSize * style.spacing.factor,
+                    lineSpacing: style.lineSpacing,
+                    paragraphStyle: style.paragraph,
+                    pageSetup: style.page,
+                    bookFraction: { paragraph in
+                        guard book.paragraphCount > 0, chapterStarts.indices.contains(chapterIndex) else { return 0 }
+                        return min(1, Double(chapterStarts[chapterIndex] + paragraph) / Double(book.paragraphCount))
+                    },
                     startParagraph: startParagraph,
                     hasPrevious: chapterIndex > 0,
                     hasNext: chapterIndex + 1 < chapters.count,
@@ -295,7 +301,7 @@ struct BookReaderView: View {
                     paragraphs: linkedParagraphs,
                     font: style.typeface.font(size: style.fontSize),
                     textColor: style.text,
-                    lineSpacing: style.fontSize * style.spacing.factor,
+                    lineSpacing: style.lineSpacing,
                     startParagraph: startParagraph,
                     speech: speech,
                     mark: mark,
@@ -308,6 +314,7 @@ struct BookReaderView: View {
                     onTap: handleTap,
                     plainParagraphs: chapter?.paragraphs ?? [],
                     uiFont: style.typeface.uiFont(size: style.fontSize),
+                    paragraphStyle: style.paragraph,
                     bookTitle: book.title,
                     language: language,
                     passage: bookPassage,

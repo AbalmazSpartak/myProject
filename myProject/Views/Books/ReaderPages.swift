@@ -13,6 +13,12 @@ struct ReaderPagedText: View, Equatable {
     let fontSize: CGFloat
     let textColor: Color
     let lineSpacing: CGFloat
+    /// Красная строка, межбуквенный интервал, выравнивание (Настройки → Макет)
+    var paragraphStyle = ReaderParagraphStyle.standard
+    /// Поля и нижняя строка (Настройки → Макет)
+    var pageSetup = ReaderPageSetup()
+    /// Доля прочитанного от всей книги по абзацу главы — для номера страницы «Процент книги»
+    var bookFraction: (Int) -> Double = { _ in 0 }
     let startParagraph: Int
     let hasPrevious: Bool
     let hasNext: Bool
@@ -110,9 +116,11 @@ struct ReaderPagedText: View, Equatable {
     /// Доля ширины у каждого края, где нажатие листает
     static let edgeZone: CGFloat = 0.25
 
-    static let horizontalPadding: CGFloat = PadLayout.isPad ? 40 : 28
-    static let topPadding: CGFloat = 16
-    static let footerHeight: CGFloat = 34
+    /// Поля страницы: текст — от left/top, нижняя строка — в поле снизу
+    var leftPadding: CGFloat { pageSetup.left }
+    var rightPadding: CGFloat { pageSetup.right }
+    var topPadding: CGFloat { pageSetup.top }
+    var footerHeight: CGFloat { pageSetup.bottom }
 
     static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.chapterID == rhs.chapterID && lhs.paragraphs.count == rhs.paragraphs.count && lhs.readerFont == rhs.readerFont
@@ -120,7 +128,7 @@ struct ReaderPagedText: View, Equatable {
             && lhs.curl == rhs.curl && lhs.animated == rhs.animated && lhs.background == rhs.background && lhs.bookTitle == rhs.bookTitle
             && lhs.bottomInset == rhs.bottomInset && lhs.language == rhs.language && lhs.bookmarked == rhs.bookmarked && lhs.noted == rhs.noted
             && lhs.isDrawing == rhs.isDrawing && lhs.ink == rhs.ink && lhs.sketches == rhs.sketches
-            && lhs.linkedVersion == rhs.linkedVersion
+            && lhs.linkedVersion == rhs.linkedVersion && lhs.paragraphStyle == rhs.paragraphStyle && lhs.pageSetup == rhs.pageSetup
     }
 
     /// Страница, где начинается абзац
@@ -130,13 +138,13 @@ struct ReaderPagedText: View, Equatable {
 
     /// Размер и шрифт, под которые делят страницы: сменились — делить заново
     func pageKey(_ size: CGSize) -> String {
-        "\(Int(size.width))x\(Int(size.height))-\(readerFont.id)-\(fontSize)-\(lineSpacing)-\(hyphenation)"
+        "\(Int(size.width))x\(Int(size.height))-\(readerFont.id)-\(fontSize)-\(lineSpacing)-\(hyphenation)-\(paragraphStyle.id)"
     }
 
     var body: some View {
         GeometryReader { proxy in
-            let textSize = CGSize(width: proxy.size.width - Self.horizontalPadding * 2,
-                                  height: proxy.size.height - Self.topPadding - Self.footerHeight)
+            let textSize = CGSize(width: proxy.size.width - leftPadding - rightPadding,
+                                  height: proxy.size.height - topPadding - footerHeight)
             ZStack(alignment: .bottom) {
                 if pages.isEmpty {
                     ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -152,10 +160,8 @@ struct ReaderPagedText: View, Equatable {
                     if isDrawing, let inkController {
                         drawingPanel(inkController)
                     } else {
-                        Text("\(min(max(page, 0), pages.count - 1) + 1) из \(pages.count)")
-                            .font(.system(size: 12, weight: .medium))
-                            .foregroundColor(textColor.opacity(0.5))
-                            .frame(height: Self.footerHeight)
+                        footer
+                            .frame(height: footerHeight)
                             .allowsHitTesting(false)
                     }
                     // Палец отпустили — меню у выделенного; «Перевести» — панель внизу: перевод, озвучка, копирование, в словарь
@@ -286,12 +292,23 @@ struct ReaderPagedText: View, Equatable {
     }
 
 
+    /// Нижняя строка: номер страницы (или процент книги, или сколько осталось в главе), время, заряд
+    @ViewBuilder
+    private var footer: some View {
+        if pageSetup.hasFooter, !pages.isEmpty {
+            let first = pages[safe: page]?.first?.paragraph ?? 0
+            ReaderPageFooter(setup: pageSetup, page: page, pageCount: pages.count, bookFraction: bookFraction(first), color: textColor)
+                .padding(.leading, leftPadding)
+                .padding(.trailing, rightPadding)
+        }
+    }
+
     /// Меню под выделенным, а если внизу не помещается — над ним
     private func selectionMenu(layout: ReaderPageLayout, selected: NSRange, height: CGFloat) -> some View {
         let first = layout.shownRect(of: selected.location)
         let last = layout.shownRect(of: NSMaxRange(selected) - 1)
-        let below = Self.topPadding + last.maxY + 18
-        let above = Self.topPadding + first.minY - 18 - ReaderSelectionMenu.height
+        let below = topPadding + last.maxY + 18
+        let above = topPadding + first.minY - 18 - ReaderSelectionMenu.height
         let top = below + ReaderSelectionMenu.height <= height - bottomInset - 8 ? below : max(8, above)
         return ReaderSelectionMenu(layout: layout, selected: selected, noted: noted, language: language,
                                    onHighlight: onHighlight, onRemoveHighlight: onRemoveHighlight,

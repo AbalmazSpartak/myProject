@@ -6,7 +6,7 @@ extension ReaderPagedText {
     // MARK: - Рисунки
 
     /// Где на странице начинается текст — от этого угла считаются места символов
-    private static let textOrigin = CGPoint(x: horizontalPadding, y: topPadding)
+    private var textOrigin: CGPoint { CGPoint(x: leftPadding, y: topPadding) }
 
     /// Штрихи, которые держатся за символы этой страницы
     private func pageStrokes(_ segments: [ReaderPaginator.Segment]) -> [InkStroke] {
@@ -37,15 +37,15 @@ extension ReaderPagedText {
         let isEditing = isDrawing && index == page
         if let inkController, isEditing || !strokes.isEmpty, let layout = inkLayout(page: index, textWidth: textWidth) {
             let chapter = chapterID
-            InkCanvasView(drawing: InkPlacement.pageDrawing(strokes, layout: layout, origin: Self.textOrigin, fontSize: fontSize),
-                          key: "\(index)-\(pages.count)-\(Int(textWidth))-\(fontSize)-\(lineSpacing)",
+            InkCanvasView(drawing: InkPlacement.pageDrawing(strokes, layout: layout, origin: textOrigin, fontSize: fontSize),
+                          key: "\(index)-\(pages.count)-\(Int(textWidth))-\(fontSize)-\(lineSpacing)-\(paragraphStyle.id)-\(Int(leftPadding))-\(Int(topPadding))",
                           isEditing: isEditing,
                           controller: inkController,
                           onSwipe: { turnWhileDrawing($0) },
                           // Один рисунок выравнивается по колонке текста
-                          alignInsets: UIEdgeInsets(top: Self.topPadding, left: Self.horizontalPadding,
-                                                    bottom: Self.footerHeight, right: Self.horizontalPadding)) { drawing in
-                let placed = InkPlacement.strokes(from: drawing, layout: layout, origin: Self.textOrigin, fontSize: fontSize)
+                          alignInsets: UIEdgeInsets(top: topPadding, left: leftPadding,
+                                                    bottom: footerHeight, right: rightPadding)) { drawing in
+                let placed = InkPlacement.strokes(from: drawing, layout: layout, origin: textOrigin, fontSize: fontSize)
                 onInkChange(chapter, segments, placed)
             }
             .allowsHitTesting(isEditing)
@@ -61,7 +61,7 @@ extension ReaderPagedText {
         return list.compactMap { sketch in
             guard let character = layout.pageIndex(paragraph: sketch.paragraph, location: sketch.location) else { return nil }
             let rect = layout.rect(of: character)
-            return (sketch.id, CGPoint(x: width - 15, y: Self.topPadding + rect.midY))
+            return (sketch.id, CGPoint(x: width - 15, y: topPadding + rect.midY))
         }
     }
 
@@ -115,8 +115,9 @@ extension ReaderPagedText {
     func pageBody(_ segments: [ReaderPaginator.Segment], page index: Int) -> some View {
         pageView(segments, page: index)
             .overlay(alignment: .topLeading) { handles(page: index) }
-            .padding(.horizontal, Self.horizontalPadding)
-            .padding(.top, Self.topPadding)
+            .padding(.leading, leftPadding)
+            .padding(.trailing, rightPadding)
+            .padding(.top, topPadding)
     }
 
     private static let lensSize = CGSize(width: 130, height: 44)
@@ -145,6 +146,7 @@ extension ReaderPagedText {
             ForEach(Array(segments.enumerated()), id: \.element) { number, segment in
                 ReaderPageSegment(segment: segment, text: paragraphs[segment.paragraph], font: readerFont.font(size: fontSize),
                                   textColor: textColor, lineSpacing: lineSpacing, hyphenation: hyphenation,
+                                  paragraphStyle: paragraphStyle,
                                   uiFont: readerFont.uiFont(size: fontSize), speech: speech, mark: mark,
                                   selected: selectedPart(page: index, segment: number),
                                   noted: noted[segment.paragraph] ?? [])
@@ -204,12 +206,14 @@ extension ReaderPagedText {
             ForEach(segments, id: \.self) { segment in
                 ReaderPageSegment(segment: segment, text: paragraphs[segment.paragraph], font: readerFont.font(size: fontSize),
                                   textColor: textColor, lineSpacing: lineSpacing, hyphenation: hyphenation,
+                                  paragraphStyle: paragraphStyle,
                                   uiFont: readerFont.uiFont(size: fontSize), speech: speech, mark: mark,
                                   selected: nil, isPreview: true)
             }
         }
-        .padding(.horizontal, Self.horizontalPadding)
-        .padding(.top, Self.topPadding)
+        .padding(.leading, leftPadding)
+        .padding(.trailing, rightPadding)
+        .padding(.top, topPadding)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(background)
     }

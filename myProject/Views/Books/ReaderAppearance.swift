@@ -150,15 +150,6 @@ enum ReaderSpacing: String, CaseIterable, Identifiable {
         case .loose: return String(localized: "Свободно")
         }
     }
-
-    /// Доля размера шрифта между строками
-    var factor: CGFloat {
-        switch self {
-        case .tight: return 0.12
-        case .normal: return 0.28
-        case .loose: return 0.5
-        }
-    }
 }
 
 /// Как идёт текст: по страницам (листать) или одной лентой (прокручивать)
@@ -267,6 +258,19 @@ struct ReaderStyle: Equatable {
     var sansFamily = ""
     var weight = ReaderFontCatalog.regularWeight
     var monoFamily = ReaderFontCatalog.defaultMono
+    /// Настройки → Макет: интервал строк числом, красная строка (em), межбуквенный интервал, по ширине, поля и колонтитулы
+    var lineHeight = ReaderSpacing.normal.lineHeight
+    var indentEm = 0.0
+    var letterSpacing = 0.0
+    var justified = false
+    var page = ReaderPageSetup()
+
+    /// Расстояние между строками в точках
+    var lineSpacing: CGFloat { fontSize * CGFloat(max(lineHeight - 1, 0)) }
+
+    var paragraph: ReaderParagraphStyle {
+        ReaderParagraphStyle(indent: fontSize * CGFloat(indentEm), kern: CGFloat(letterSpacing), justified: justified)
+    }
 
     /// Чем набирать текст: шрифт книги или выбранный в настройках
     var typeface: ReaderTypeface {
@@ -279,6 +283,7 @@ struct ReaderStyle: Equatable {
     static func current(book: UUID? = nil) -> ReaderStyle {
         let defaults = UserDefaults.standard
         ReaderSettings.migrateGeorgia(defaults)
+        ReaderSettings.migrateLineHeight(defaults)
         let bookFontName = defaults.bool(forKey: ReaderSettings.overridesBookFontKey) ? nil : book.flatMap(BookFontLoader.fontName(book:))
         return ReaderStyle(
             theme: defaults.string(forKey: ReaderSettings.themeKey).flatMap(ReaderTheme.init(rawValue:)) ?? .app,
@@ -296,7 +301,12 @@ struct ReaderStyle: Equatable {
             serifFamily: defaults.string(forKey: ReaderSettings.serifFamilyKey) ?? "",
             sansFamily: defaults.string(forKey: ReaderSettings.sansFamilyKey) ?? "",
             weight: defaults.object(forKey: ReaderSettings.fontWeightKey) as? Int ?? ReaderFontCatalog.regularWeight,
-            monoFamily: defaults.string(forKey: ReaderSettings.monoFamilyKey) ?? ReaderFontCatalog.defaultMono)
+            monoFamily: defaults.string(forKey: ReaderSettings.monoFamilyKey) ?? ReaderFontCatalog.defaultMono,
+            lineHeight: defaults.object(forKey: ReaderSettings.lineHeightKey) as? Double ?? ReaderSpacing.normal.lineHeight,
+            indentEm: defaults.double(forKey: ReaderSettings.paragraphIndentKey),
+            letterSpacing: defaults.double(forKey: ReaderSettings.letterSpacingKey),
+            justified: defaults.bool(forKey: ReaderSettings.justifyKey),
+            page: ReaderPageSetup.current(defaults))
     }
 
     private static func phonics(_ defaults: UserDefaults) -> Set<PhonicsOption>? {
@@ -360,6 +370,8 @@ struct ReaderAppearanceSheet: View {
     @AppStorage(ReaderSettings.fontSizeKey) private var fontSize = ReaderSettings.defaultFontSize
     @AppStorage(ReaderSettings.fontKey) private var font = ReaderFont.serif
     @AppStorage(ReaderSettings.spacingKey) private var spacing = ReaderSpacing.normal
+    /// Интервал числом (Настройки → Макет); кнопки «Плотно / Обычно / Свободно» ставят его
+    @AppStorage(ReaderSettings.lineHeightKey) private var lineHeight = ReaderSpacing.normal.lineHeight
     @AppStorage(ReaderSettings.hyphenationKey) private var hyphenation = false
     @AppStorage(ReaderSettings.overridesBookFontKey) private var overridesBookFont = false
     @AppStorage(AppMode.storageKey) private var mode = AppMode.learning
@@ -381,6 +393,15 @@ struct ReaderAppearanceSheet: View {
 
     private var night: NightPalette {
         NightPalette(brightness: nightBrightness, warmth: nightWarmth, text: nightText)
+    }
+
+    /// Кнопка интервала под число; своё число из Настроек → Макет — ни одна не выбрана
+    private var spacingChoice: Binding<ReaderSpacing?> {
+        Binding(get: { ReaderSpacing.matching(lineHeight) }, set: { choice in
+            guard let choice else { return }
+            spacing = choice
+            lineHeight = choice.lineHeight
+        })
     }
 
     private var phonicsOn: Binding<Bool> {
@@ -448,7 +469,7 @@ struct ReaderAppearanceSheet: View {
 
     /// Всё, что меняет вид книги: читалка перестраивается сразу, не дожидаясь закрытия окна
     private var changeKey: String {
-        [theme.rawValue, "\(fontSize)", font.rawValue, "\(overridesBookFont)", spacing.rawValue, "\(hyphenation)", layout.rawValue,
+        [theme.rawValue, "\(fontSize)", font.rawValue, "\(overridesBookFont)", spacing.rawValue, "\(lineHeight)", "\(hyphenation)", layout.rawValue,
          pageTurn.rawValue, "\(tapTranslation)", phonicsMode, phonicsRules, "\(wordStatus)",
          "\(nightBrightness)", "\(nightWarmth)", "\(nightText)"].joined(separator: "|")
     }
@@ -475,7 +496,10 @@ struct ReaderAppearanceSheet: View {
         // Окно светлое или тёмное, как выбранная тема книги, и меняется сразу: схема окна, заданная при открытии
         // (preferredColorScheme читалки), к уже открытому окну не доходит
         .environment(\.colorScheme, style.colorScheme ?? AppTheme.colorScheme)
-        .onAppear { ReaderSettings.migrateGeorgia() }
+        .onAppear {
+            ReaderSettings.migrateGeorgia()
+            ReaderSettings.migrateLineHeight()
+        }
         .onChange(of: changeKey) { _, _ in onChange() }
         .onChange(of: theme) { _, new in if [.app, .paper, .night].contains(new) { basicTheme = new } }
         .onChange(of: [nightBrightness, nightWarmth, nightText]) { _, _ in
@@ -566,7 +590,12 @@ struct ReaderAppearanceSheet: View {
             .foregroundColor(Color.brandMuted)
 
         section(String(localized: "Интервал между строками"))
-        ChoiceSegments(selection: $spacing) { $0.title }
+        ChoiceSegments(selection: spacingChoice, options: ReaderSpacing.allCases.map { (Optional($0), $0.title) })
+        if ReaderSpacing.matching(lineHeight) == nil {
+            Text("Свой интервал: \(lineHeight.formatted(.number.precision(.fractionLength(1)))) — задан в Настройках → Макет.")
+                .scaledFont(size: 13)
+                .foregroundColor(Color.brandMuted)
+        }
 
         section(String(localized: "Перенос слов"))
         ChoiceSegments(selection: $hyphenation,
@@ -578,6 +607,7 @@ struct ReaderAppearanceSheet: View {
             font = .serif
             overridesBookFont = false
             spacing = .normal
+            lineHeight = ReaderSpacing.normal.lineHeight
             hyphenation = false
             layout = .pages
             pageTurn = .slide

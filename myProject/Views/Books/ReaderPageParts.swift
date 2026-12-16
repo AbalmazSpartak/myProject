@@ -10,6 +10,8 @@ struct ReaderPageSegment: View {
     let textColor: Color
     let lineSpacing: CGFloat
     let hyphenation: Bool
+    /// Красная строка, межбуквенный интервал, выравнивание (Настройки → Макет)
+    var paragraphStyle = ReaderParagraphStyle.standard
     let uiFont: UIFont
     let speech: ReaderSpeech
     let mark: ReaderMark
@@ -24,8 +26,13 @@ struct ReaderPageSegment: View {
         let isReading = !isPreview && speech.paragraph == segment.paragraph
         let sliced = slice(highlighting: isReading, marked: !isPreview && mark.paragraph == segment.paragraph ? mark.range : nil)
         Group {
-            if hyphenation {
-                HyphenatedLabel(text: sliced, font: shownUIFont, color: UIColor(textColor), lineSpacing: lineSpacing)
+            // Переносы, красную строку и выравнивание по ширине текст SwiftUI не умеет — тогда UILabel с той же раскладкой
+            if hyphenation || !paragraphStyle.isStandard {
+                ReaderTextLabel(text: sliced, font: shownUIFont, color: UIColor(textColor),
+                                style: paragraphStyle.paragraphStyle(lineSpacing: lineSpacing, hyphenation: hyphenation ? 1 : 0,
+                                                                     paragraphSpacing: 0, firstLine: segment.range.location == 0,
+                                                                     block: isBlock),
+                                kern: paragraphStyle.kern)
             } else {
                 Text(sliced)
                     .font(isBlock ? Font(shownUIFont as CTFont) : font)
@@ -57,7 +64,8 @@ struct ReaderPageSegment: View {
             GeometryReader { proxy in
                 let layout = ReaderPageLayout(segments: [ReaderPaginator.Segment(paragraph: 0, range: segment.range)],
                                               paragraphs: [String(text.characters)], font: uiFont, lineSpacing: lineSpacing,
-                                              width: proxy.size.width, hyphenationFactor: hyphenation ? 1 : 0)
+                                              width: proxy.size.width, hyphenationFactor: hyphenation ? 1 : 0,
+                                              paragraph: paragraphStyle)
                 let lines = marks.flatMap { mark in
                     layout.pageRanges(paragraph: 0, range: mark.range).flatMap { range in
                         layout.underlines(of: range).map { ($0.from, $0.to, $0.y, mark.lineColor) }
@@ -226,12 +234,14 @@ struct PageCurlView: UIViewControllerRepresentable {
     }
 }
 
-/// Текст с переносами по слогам: SwiftUI Text их не делает, поэтому — UILabel с той же раскладкой, что при делении на страницы
-private struct HyphenatedLabel: UIViewRepresentable {
+/// Текст с переносами по слогам, красной строкой или по ширине: SwiftUI Text их не делает, поэтому — UILabel
+/// с той же раскладкой, что при делении на страницы
+struct ReaderTextLabel: UIViewRepresentable {
     let text: AttributedString
     let font: UIFont
     let color: UIColor
-    let lineSpacing: CGFloat
+    let style: NSParagraphStyle
+    var kern: CGFloat = 0
 
     func makeUIView(context: Context) -> UILabel {
         let label = UILabel()
@@ -244,14 +254,12 @@ private struct HyphenatedLabel: UIViewRepresentable {
     }
 
     func updateUIView(_ label: UILabel, context: Context) {
-        let style = NSMutableParagraphStyle()
-        style.lineSpacing = lineSpacing
-        style.hyphenationFactor = 1
         // Цвета и линии SwiftUI-текста (подсветка слова при озвучке, выделение, правила чтения) при переводе
         // в NSAttributedString теряются — переносим их по кускам сами
         let result = NSMutableAttributedString(string: String(text.characters),
                                                attributes: [.font: font, .paragraphStyle: style, .languageIdentifier: "en",
                                                             .foregroundColor: color])
+        if kern != 0 { result.addAttribute(.kern, value: kern, range: NSRange(location: 0, length: result.length)) }
         for run in text.runs {
             let range = NSRange(run.range, in: text)
             if let value = run.foregroundColor { result.addAttribute(.foregroundColor, value: UIColor(value), range: range) }

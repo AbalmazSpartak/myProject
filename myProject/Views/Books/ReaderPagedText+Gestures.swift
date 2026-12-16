@@ -75,13 +75,13 @@ extension ReaderPagedText {
     }
 
     private func textPoint(_ location: CGPoint) -> CGPoint {
-        CGPoint(x: location.x - Self.horizontalPadding, y: location.y - Self.topPadding)
+        CGPoint(x: location.x - leftPadding, y: location.y - topPadding)
     }
 
     func layout(page index: Int, textWidth: CGFloat) -> ReaderPageLayout? {
         guard let segments = pages[safe: index] else { return nil }
         let layout = ReaderPageLayout(segments: segments, paragraphs: plainParagraphs, font: readerFont.uiFont(size: fontSize),
-                                      lineSpacing: lineSpacing, width: textWidth)
+                                      lineSpacing: lineSpacing, width: textWidth, paragraph: paragraphStyle)
         layout.shownTops = shownTops.tops(page: index, count: segments.count)
         return layout
     }
@@ -224,26 +224,31 @@ extension ReaderPagedText {
     /// (первая страница главы бывает короче обычной)
     private func pages(of paragraphs: [String], size: CGSize, priority: TaskPriority,
                        breakingAt place: ReaderPaginator.Segment? = nil) async -> [[ReaderPaginator.Segment]] {
-        let font = readerFont, fontSize = fontSize, lineSpacing = lineSpacing
+        let font = readerFont, fontSize = fontSize, lineSpacing = lineSpacing, paragraph = paragraphStyle
         let pageSize = CGSize(width: size.width, height: size.height - fontSize * 0.6)
         return await Task.detached(priority: priority) {
             let uiFont = font.uiFont(size: fontSize)
             guard let place, paragraphs.indices.contains(place.paragraph),
                   place.paragraph > 0 || place.range.location > 0 else {
-                return ReaderPaginator.pages(paragraphs: paragraphs, font: uiFont, lineSpacing: lineSpacing, size: pageSize)
+                return ReaderPaginator.pages(paragraphs: paragraphs, font: uiFont, lineSpacing: lineSpacing, size: pageSize,
+                                             paragraph: paragraph)
             }
             let split = place.range.location
             let anchor = paragraphs[place.paragraph] as NSString
             guard split < anchor.length else {
-                return ReaderPaginator.pages(paragraphs: paragraphs, font: uiFont, lineSpacing: lineSpacing, size: pageSize)
+                return ReaderPaginator.pages(paragraphs: paragraphs, font: uiFont, lineSpacing: lineSpacing, size: pageSize,
+                                             paragraph: paragraph)
             }
             // До места: абзацы и начало абзаца с местом; после: остаток этого абзаца и дальше
             var before = Array(paragraphs[..<place.paragraph])
             if split > 0 { before.append(anchor.substring(to: split)) }
             let after = [anchor.substring(from: split)] + paragraphs[(place.paragraph + 1)...]
             // Текст до места делится с конца: неполной выходит первая страница главы, а не страница перед местом
-            let head = before.isEmpty ? [] : ReaderPaginator.pagesFromEnd(paragraphs: before, font: uiFont, lineSpacing: lineSpacing, size: pageSize)
-            let tail = ReaderPaginator.pages(paragraphs: after, font: uiFont, lineSpacing: lineSpacing, size: pageSize)
+            let head = before.isEmpty ? [] : ReaderPaginator.pagesFromEnd(paragraphs: before, font: uiFont, lineSpacing: lineSpacing,
+                                                                                     size: pageSize, paragraph: paragraph)
+            // Остаток абзаца с местом — без красной строки: его начало на странице раньше
+            let tail = ReaderPaginator.pages(paragraphs: after, font: uiFont, lineSpacing: lineSpacing, size: pageSize,
+                                             paragraph: paragraph, firstContinues: split > 0)
             // Куски остатка — снова в символах целого абзаца и в номерах абзацев главы
             let shifted = tail.map { page in
                 page.map { segment in

@@ -148,8 +148,9 @@ extension BookReaderView {
     static let barHeight: CGFloat = 50
 
     /// Шапка спрятана — тонкая строка с названием главы; нажатие возвращает шапку
+    /// Название главы, пока меню спрятано; без него (Настройки → Макет) — пустая полоса, нажатие так же показывает меню
     var compactTitle: some View {
-        Text(chapterHeadline)
+        Text(style.page.showsChapterTitle ? chapterHeadline : "")
             .scaledFont(size: AppDesign.isSketch ? 14 : 12, weight: .medium, design: AppDesign.isSketch ? .rounded : .default)
             .foregroundColor(style.text.opacity(0.5))
             .lineLimit(1)

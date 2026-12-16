@@ -25,6 +25,8 @@ struct ReaderChapterText<Navigation: View>: View, Equatable {
     /// Выделение долгим нажатием, как на страницах: тексты абзацев, шрифт для раскладки и всё для панели выделения
     let plainParagraphs: [String]
     let uiFont: UIFont
+    /// Красная строка, межбуквенный интервал, выравнивание (Настройки → Макет)
+    var paragraphStyle = ReaderParagraphStyle.standard
     let bookTitle: String
     let language: String
     let passage: (Int, NSRange) -> BookPassage?
@@ -67,6 +69,7 @@ struct ReaderChapterText<Navigation: View>: View, Equatable {
             && lhs.font == rhs.font && lhs.textColor == rhs.textColor && lhs.lineSpacing == rhs.lineSpacing
             && lhs.translations.count == rhs.translations.count && lhs.bookmarked == rhs.bookmarked
             && lhs.bottomInset == rhs.bottomInset && lhs.panelInset == rhs.panelInset && lhs.noted == rhs.noted
+            && lhs.paragraphStyle == rhs.paragraphStyle
     }
 
     var body: some View {
@@ -75,7 +78,8 @@ struct ReaderChapterText<Navigation: View>: View, Equatable {
                 LazyVStack(alignment: .leading, spacing: 14) {
                     ForEach(paragraphs.indices, id: \.self) { index in
                         ReaderParagraph(index: index, text: paragraphs[index], font: paragraphFont(index), textColor: textColor,
-                                        lineSpacing: lineSpacing, speech: speech, mark: mark,
+                                        lineSpacing: lineSpacing, paragraphStyle: paragraphStyle, uiFont: paragraphUIFont(index),
+                                        isBlock: isBlock(index), speech: speech, mark: mark,
                                         translation: translations.indices.contains(index) ? translations[index] : nil,
                                         translationFont: translationFont,
                                         selected: selection?.paragraph == index ? selection?.range : nil,
@@ -247,9 +251,15 @@ struct ReaderChapterText<Navigation: View>: View, Equatable {
 
     /// Машинописный абзац (письмо, адрес) — своим шрифтом, как на страницах
     private func paragraphFont(_ index: Int) -> Font {
-        guard plainParagraphs.indices.contains(index), ReaderBlock.isBlock(plainParagraphs[index]) else { return font }
+        guard isBlock(index) else { return font }
         return Font(ReaderBlock.font(base: uiFont) as CTFont)
     }
+
+    private func isBlock(_ index: Int) -> Bool {
+        plainParagraphs.indices.contains(index) && ReaderBlock.isBlock(plainParagraphs[index])
+    }
+
+    private func paragraphUIFont(_ index: Int) -> UIFont { isBlock(index) ? ReaderBlock.font(base: uiFont) : uiFont }
 
     /// Раскладка абзаца — та же TextKit, что и на страницах; без переносов: в прокрутке их нет
     private func layout(paragraph index: Int) -> ReaderPageLayout? {
@@ -257,7 +267,7 @@ struct ReaderChapterText<Navigation: View>: View, Equatable {
         let length = (plainParagraphs[index] as NSString).length
         return ReaderPageLayout(segments: [ReaderPaginator.Segment(paragraph: index, range: NSRange(location: 0, length: length))],
                                 paragraphs: plainParagraphs, font: uiFont, lineSpacing: lineSpacing, width: textWidth,
-                                hyphenationFactor: 0)
+                                hyphenationFactor: 0, paragraph: paragraphStyle)
     }
 
     private func beginSelection(at location: CGPoint, paragraph index: Int) {
@@ -370,6 +380,9 @@ private struct ReaderParagraph: View {
     let font: Font
     let textColor: Color
     let lineSpacing: CGFloat
+    let paragraphStyle: ReaderParagraphStyle
+    let uiFont: UIFont
+    let isBlock: Bool
     let speech: ReaderSpeech
     let mark: ReaderMark
     /// Абзац перевода — под оригиналом, мельче и бледнее
@@ -386,10 +399,7 @@ private struct ReaderParagraph: View {
         let isReading = speech.paragraph == index
         let isMarked = mark.paragraph == index
         VStack(alignment: .leading, spacing: 8) {
-            Text(display)
-                .font(font)
-                .foregroundColor(textColor)
-                .lineSpacing(lineSpacing)
+            original
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background {
                     if isReading {
@@ -407,6 +417,22 @@ private struct ReaderParagraph: View {
                     .contentShape(Rectangle())
                     .lxContextMenu { ShiftTranslationMenu(onShift: onShiftTranslation) }
             }
+        }
+    }
+
+    /// Красную строку и выравнивание по ширине текст SwiftUI не умеет — тогда UILabel с той же раскладкой, что для нажатий
+    @ViewBuilder
+    private var original: some View {
+        if paragraphStyle.isStandard {
+            Text(display)
+                .font(font)
+                .foregroundColor(textColor)
+                .lineSpacing(lineSpacing)
+        } else {
+            ReaderTextLabel(text: display, font: uiFont, color: UIColor(textColor),
+                            style: paragraphStyle.paragraphStyle(lineSpacing: lineSpacing, hyphenation: 0, paragraphSpacing: 0,
+                                                                 block: isBlock),
+                            kern: paragraphStyle.kern)
         }
     }
 

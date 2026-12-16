@@ -1377,6 +1377,22 @@
         }
       }
     },
+    "Абзац" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paragraph"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Абзац"
+          }
+        }
+      }
+    },
     "Аватарка" : {
       "localizations" : {
         "en" : {
@@ -2289,6 +2305,22 @@
         }
       }
     },
+    "Верхнее поле (пт)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Top margin (pt)"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Верхнее поле (пт)"
+          }
+        }
+      }
+    },
     "Взять этот перевод" : {
       "localizations" : {
         "en" : {
@@ -2333,6 +2365,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Вид «Обзора»"
+          }
+        }
+      }
+    },
+    "Вид номера" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Number style"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вид номера"
           }
         }
       }
@@ -4673,6 +4721,22 @@
         }
       }
     },
+    "Заголовок и нижняя строка" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Header and footer"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Заголовок и нижняя строка"
+          }
+        }
+      }
+    },
     "Загружать при запуске" : {
       "localizations" : {
         "en" : {
@@ -5165,6 +5229,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Запись остановилась на главе %lld. Записанное сохранено — нажмите «Продолжить запись», она пойдёт с того же места."
+          }
+        }
+      }
+    },
+    "Заряд" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Battery"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Заряд"
+          }
+        }
+      }
+    },
+    "Заряд %lld процентов" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Battery %lld percent"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Заряд %lld процентов"
+          }
+        }
+      }
+    },
+    "Заряд батареи" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Battery level"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Заряд батареи"
           }
         }
       }
@@ -6625,6 +6737,22 @@
         }
       }
     },
+    "Левое поле (пт)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Left margin (pt)"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Левое поле (пт)"
+          }
+        }
+      }
+    },
     "Легко" : {
       "localizations" : {
         "en" : {
@@ -6721,6 +6849,22 @@
         }
       }
     },
+    "Макет" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Layout"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Макет"
+          }
+        }
+      }
+    },
     "Маркер" : {
       "localizations" : {
         "en" : {
@@ -6749,6 +6893,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Медленно"
+          }
+        }
+      }
+    },
+    "Межбуквенный интервал" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Letter spacing"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Межбуквенный интервал"
+          }
+        }
+      }
+    },
+    "Межстрочный интервал" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Line spacing"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Межстрочный интервал"
           }
         }
       }
@@ -7245,6 +7421,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Название главы в шапке — оглавление."
+          }
+        }
+      }
+    },
+    "Название главы вверху" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chapter title at top"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Название главы вверху"
           }
         }
       }
@@ -8001,6 +8193,22 @@
         }
       }
     },
+    "Нижнее поле (пт)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bottom margin (pt)"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нижнее поле (пт)"
+          }
+        }
+      }
+    },
     "Ничего не найдено" : {
       "localizations" : {
         "en" : {
@@ -8269,6 +8477,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Новых, ещё не начатых: %lld"
+          }
+        }
+      }
+    },
+    "Номер страницы" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Page number"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Номер страницы"
           }
         }
       }
@@ -8769,6 +8993,22 @@
         }
       }
     },
+    "Осталось в главе" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Left in chapter"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Осталось в главе"
+          }
+        }
+      }
+    },
     "Осталось ≈ %@" : {
       "localizations" : {
         "en" : {
@@ -9197,6 +9437,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Отменить"
+          }
+        }
+      }
+    },
+    "Отступ абзаца" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paragraph indent"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отступ абзаца"
+          }
+        }
+      }
+    },
+    "Отступ первой строки — в размерах шрифта, межбуквенный интервал — в точках. Письма и записки в книгах остаются как есть." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "First-line indent is in font sizes, letter spacing in points. Letters and notes in books stay as they are."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отступ первой строки — в размерах шрифта, межбуквенный интервал — в точках. Письма и записки в книгах остаются как есть."
           }
         }
       }
@@ -10641,6 +10913,38 @@
         }
       }
     },
+    "Полное выравнивание" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Justify text"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Полное выравнивание"
+          }
+        }
+      }
+    },
+    "Поля и нижняя строка — для чтения по страницам: «Оформление» → «Листание»." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Margins and footer apply to page reading: Appearance → Page turning."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Поля и нижняя строка — для чтения по страницам: «Оформление» → «Листание»."
+          }
+        }
+      }
+    },
     "Помогать улучшать словарь" : {
       "localizations" : {
         "en" : {
@@ -10877,6 +11181,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Правила чтения"
+          }
+        }
+      }
+    },
+    "Правое поле (пт)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Right margin (pt)"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Правое поле (пт)"
           }
         }
       }
@@ -11585,6 +11905,22 @@
         }
       }
     },
+    "Прочитано: 12%" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Read: 12%"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Прочитано: 12%"
+          }
+        }
+      }
+    },
     "Пусто — блок не показывается" : {
       "localizations" : {
         "en" : {
@@ -12161,6 +12497,22 @@
         }
       }
     },
+    "Сбросить макет" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset layout"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сбросить макет"
+          }
+        }
+      }
+    },
     "Сбросить оформление" : {
       "localizations" : {
         "en" : {
@@ -12317,6 +12669,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Своих шрифтов пока нет."
+          }
+        }
+      }
+    },
+    "Свой интервал: %@ — задан в Настройках → Макет." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Custom spacing: %@ — set in Settings → Layout."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Свой интервал: %@ — задан в Настройках → Макет."
           }
         }
       }
@@ -14497,6 +14865,38 @@
         }
       }
     },
+    "Страница" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Page"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Страница"
+          }
+        }
+      }
+    },
+    "Страница: 5 из 20" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Page: 5 of 20"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Страница: 5 из 20"
+          }
+        }
+      }
+    },
     "Страницы" : {
       "localizations" : {
         "en" : {
@@ -14717,6 +15117,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Текст этой книги ещё не скачан: Project Gutenberg не отвечал."
+          }
+        }
+      }
+    },
+    "Текущее время" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Current time"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Текущее время"
           }
         }
       }
@@ -17201,6 +17617,22 @@
         }
       }
     },
+    "осталось в главе: %lld стр." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld pages left in chapter"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "осталось в главе: %lld стр."
+          }
+        }
+      }
+    },
     "перевод" : {
       "localizations" : {
         "en" : {
@@ -17261,6 +17693,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "последние 6 месяцев"
+          }
+        }
+      }
+    },
+    "последняя страница главы" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "last page of chapter"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "последняя страница главы"
           }
         }
       }

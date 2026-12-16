@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Настройки чтения из шестерёнки внизу читалки: вкладки значками, под ними — настройки выбранной.
-/// Пока одна вкладка — «Шрифт» (в ней же свои шрифты — UserFontsView); остальные добавляются в Tab
+/// Вкладки: «Шрифт» (в ней же свои шрифты — UserFontsView) и «Макет» (абзац, поля, нижняя строка); новые добавляются в Tab
 struct ReaderSettingsSheet: View {
     /// Любая правка — читалка перестраивает страницу сразу
     var onChange: () -> Void = {}
@@ -13,21 +13,40 @@ struct ReaderSettingsSheet: View {
     @AppStorage(ReaderSettings.serifFamilyKey) private var serifFamily = ""
     @AppStorage(ReaderSettings.sansFamilyKey) private var sansFamily = ""
     @AppStorage(ReaderSettings.monoFamilyKey) private var monoFamily = ReaderFontCatalog.defaultMono
+    // Макет
+    @AppStorage(ReaderSettings.spacingKey) private var spacing = ReaderSpacing.normal
+    @AppStorage(ReaderSettings.lineHeightKey) private var lineHeight = ReaderSpacing.normal.lineHeight
+    @AppStorage(ReaderSettings.paragraphIndentKey) private var indentEm = 0.0
+    @AppStorage(ReaderSettings.letterSpacingKey) private var letterSpacing = 0.0
+    @AppStorage(ReaderSettings.justifyKey) private var justified = false
+    @AppStorage(ReaderSettings.hyphenationKey) private var hyphenation = false
+    @AppStorage(ReaderSettings.marginTopKey) private var marginTop = Double(ReaderPageSetup.defaultTop)
+    @AppStorage(ReaderSettings.marginBottomKey) private var marginBottom = Double(ReaderPageSetup.defaultBottom)
+    @AppStorage(ReaderSettings.marginLeftKey) private var marginLeft = Double(ReaderPageSetup.defaultSide)
+    @AppStorage(ReaderSettings.marginRightKey) private var marginRight = Double(ReaderPageSetup.defaultSide)
+    @AppStorage(ReaderSettings.showsChapterTitleKey) private var showsChapterTitle = true
+    @AppStorage(ReaderSettings.showsPageNumberKey) private var showsPageNumber = true
+    @AppStorage(ReaderSettings.pageNumberStyleKey) private var numberStyle = ReaderPageNumberStyle.pages
+    @AppStorage(ReaderSettings.showsClockKey) private var showsClock = false
+    @AppStorage(ReaderSettings.showsBatteryKey) private var showsBattery = false
+    @AppStorage(ReaderSettings.layoutKey) private var readerLayout = ReaderLayout.pages
 
     enum Tab: String, CaseIterable, Identifiable {
-        case font
+        case font, layout
 
         var id: String { rawValue }
 
         var icon: String {
             switch self {
             case .font: "textformat"
+            case .layout: "square.grid.2x2"
             }
         }
 
         var title: String {
             switch self {
             case .font: String(localized: "Шрифт")
+            case .layout: String(localized: "Макет")
             }
         }
     }
@@ -37,7 +56,10 @@ struct ReaderSettingsSheet: View {
     @State private var userFamilies = UserFontStore.families()
 
     private var changeKey: String {
-        ["\(overridesBookFont)", "\(fontSize)", "\(weight)", category.rawValue, serifFamily, sansFamily, monoFamily]
+        ["\(overridesBookFont)", "\(fontSize)", "\(weight)", category.rawValue, serifFamily, sansFamily, monoFamily,
+         "\(lineHeight)", "\(indentEm)", "\(letterSpacing)", "\(justified)", "\(hyphenation)",
+         "\(marginTop)", "\(marginBottom)", "\(marginLeft)", "\(marginRight)",
+         "\(showsChapterTitle)", "\(showsPageNumber)", numberStyle.rawValue, "\(showsClock)", "\(showsBattery)"]
             .joined(separator: "|")
     }
 
@@ -50,6 +72,7 @@ struct ReaderSettingsSheet: View {
                     VStack(alignment: .leading, spacing: 10) {
                         switch tab {
                         case .font: fontTab
+                        case .layout: layoutTab
                         }
                     }
                     .padding(.horizontal, 20)
@@ -62,7 +85,10 @@ struct ReaderSettingsSheet: View {
         }
         // «Назад» с экрана своих шрифтов — в цвет приложения, а не системный синий
         .tint(.brandTint)
-        .onAppear { ReaderSettings.migrateGeorgia() }
+        .onAppear {
+            ReaderSettings.migrateGeorgia()
+            ReaderSettings.migrateLineHeight()
+        }
         .onChange(of: changeKey) { _, _ in onChange() }
     }
 
@@ -81,7 +107,10 @@ struct ReaderSettingsSheet: View {
                 .scaledFont(size: 17, weight: .semibold)
             Spacer()
             Menu {
-                Button("Сбросить шрифт", role: .destructive, action: resetFont)
+                switch tab {
+                case .font: Button("Сбросить шрифт", role: .destructive, action: resetFont)
+                case .layout: Button("Сбросить макет", role: .destructive, action: resetLayout)
+                }
             } label: {
                 Image(systemName: "ellipsis")
                     .rotationEffect(.degrees(90))
@@ -130,14 +159,14 @@ struct ReaderSettingsSheet: View {
 
         sectionTitle(String(localized: "Размер шрифта"))
         card {
-            stepperRow(String(localized: "Размер шрифта"), value: Int(fontSize),
+            stepperRow(String(localized: "Размер шрифта"), value: "\(Int(fontSize))",
                        canDecrease: fontSize > ReaderSettings.fontSizeRange.lowerBound,
                        canIncrease: fontSize < ReaderSettings.fontSizeRange.upperBound) { fontSize += Double($0) }
         }
 
         sectionTitle(String(localized: "Насыщенность шрифта"))
         card {
-            stepperRow(String(localized: "Насыщенность шрифта"), value: weight,
+            stepperRow(String(localized: "Насыщенность шрифта"), value: "\(weight)",
                        canDecrease: weight > ReaderFontCatalog.weightRange.lowerBound,
                        canIncrease: weight < ReaderFontCatalog.weightRange.upperBound) { weight += $0 * 100 }
         }
@@ -244,6 +273,112 @@ struct ReaderSettingsSheet: View {
         monoFamily = ReaderFontCatalog.defaultMono
     }
 
+    // MARK: - Вкладка «Макет»
+
+    @ViewBuilder
+    private var layoutTab: some View {
+        sectionTitle(String(localized: "Абзац"))
+        card {
+            numberRow(String(localized: "Отступ абзаца"), value: $indentEm, range: ReaderSettings.paragraphIndentRange, step: 0.2)
+            Divider()
+            numberRow(String(localized: "Межстрочный интервал"), value: lineHeightValue, range: ReaderSettings.lineHeightRange, step: 0.1)
+            Divider()
+            numberRow(String(localized: "Межбуквенный интервал"), value: $letterSpacing, range: ReaderSettings.letterSpacingRange,
+                      step: 0.5, signed: true)
+            Divider()
+            toggleRow(String(localized: "Полное выравнивание"), isOn: $justified)
+            Divider()
+            toggleRow(String(localized: "Перенос слов"), isOn: $hyphenation)
+        }
+        note(String(localized: "Отступ первой строки — в размерах шрифта, межбуквенный интервал — в точках. Письма и записки в книгах остаются как есть."))
+
+        sectionTitle(String(localized: "Страница"))
+        card {
+            numberRow(String(localized: "Верхнее поле (пт)"), value: $marginTop, range: range(ReaderPageSetup.topRange), step: 4, digits: 0)
+            Divider()
+            numberRow(String(localized: "Нижнее поле (пт)"), value: $marginBottom, range: range(ReaderPageSetup.bottomRange), step: 4, digits: 0)
+            Divider()
+            numberRow(String(localized: "Левое поле (пт)"), value: $marginLeft, range: range(ReaderPageSetup.sideRange), step: 4, digits: 0)
+            Divider()
+            numberRow(String(localized: "Правое поле (пт)"), value: $marginRight, range: range(ReaderPageSetup.sideRange), step: 4, digits: 0)
+        }
+        if readerLayout == .scroll {
+            note(String(localized: "Поля и нижняя строка — для чтения по страницам: «Оформление» → «Листание»."))
+        }
+
+        sectionTitle(String(localized: "Заголовок и нижняя строка"))
+        card {
+            toggleRow(String(localized: "Название главы вверху"), isOn: $showsChapterTitle)
+            Divider()
+            toggleRow(String(localized: "Номер страницы"), isOn: $showsPageNumber)
+            if showsPageNumber {
+                Divider()
+                pickerRow(String(localized: "Вид номера"), value: numberStyle.title, valueFont: nil) {
+                    Picker(String(localized: "Вид номера"), selection: $numberStyle) {
+                        ForEach(ReaderPageNumberStyle.allCases) { Text($0.title).tag($0) }
+                    }
+                }
+            }
+            Divider()
+            toggleRow(String(localized: "Текущее время"), isOn: $showsClock)
+            Divider()
+            toggleRow(String(localized: "Заряд батареи"), isOn: $showsBattery)
+        }
+    }
+
+    /// Интервал числом; кнопки «Плотно / Обычно / Свободно» в «Оформлении» показывают его, если число совпало
+    private var lineHeightValue: Binding<Double> {
+        Binding(get: { lineHeight }, set: { value in
+            lineHeight = value
+            if let matching = ReaderSpacing.matching(value) { spacing = matching }
+        })
+    }
+
+    private func range(_ points: ClosedRange<CGFloat>) -> ClosedRange<Double> {
+        Double(points.lowerBound)...Double(points.upperBound)
+    }
+
+    /// Число с кнопками «−» «+» шагом step в пределах range; signed — «+0,5» со знаком
+    private func numberRow(_ title: String, value: Binding<Double>, range: ClosedRange<Double>, step: Double,
+                           digits: Int = 1, signed: Bool = false) -> some View {
+        let current = value.wrappedValue
+        let format = FloatingPointFormatStyle<Double>.number.precision(.fractionLength(digits))
+        let text = signed ? current.formatted(format.sign(strategy: .always(includingZero: false))) : current.formatted(format)
+        return stepperRow(title, value: text,
+                          canDecrease: current > range.lowerBound + step / 100,
+                          canIncrease: current < range.upperBound - step / 100) { direction in
+            // Округление до сотых: шаг 0,1 не набегает в 1,4000000001
+            let next = ((current + Double(direction) * step) * 100).rounded() / 100
+            value.wrappedValue = min(max(next, range.lowerBound), range.upperBound)
+        }
+    }
+
+    private func toggleRow(_ title: String, isOn: Binding<Bool>) -> some View {
+        Toggle(title, isOn: isOn)
+            .scaledFont(size: 16)
+            .foregroundColor(.brandDark)
+            .tint(Color.brandTint)
+            .padding(.vertical, 12)
+    }
+
+    private func resetLayout() {
+        spacing = .normal
+        lineHeight = ReaderSpacing.normal.lineHeight
+        indentEm = 0
+        letterSpacing = 0
+        justified = false
+        hyphenation = false
+        marginTop = Double(ReaderPageSetup.defaultTop)
+        marginBottom = Double(ReaderPageSetup.defaultBottom)
+        marginLeft = Double(ReaderPageSetup.defaultSide)
+        marginRight = Double(ReaderPageSetup.defaultSide)
+        showsChapterTitle = true
+        showsPageNumber = true
+        numberStyle = .pages
+        showsClock = false
+        showsBattery = false
+    }
+
     // MARK: - Строки и карточки
 
     private func card<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
@@ -268,14 +403,14 @@ struct ReaderSettingsSheet: View {
     }
 
     /// Название, число и кнопки «−» «+»; step — −1 или +1
-    private func stepperRow(_ title: String, value: Int, canDecrease: Bool, canIncrease: Bool,
+    private func stepperRow(_ title: String, value: String, canDecrease: Bool, canIncrease: Bool,
                             step: @escaping (Int) -> Void) -> some View {
         HStack(spacing: 12) {
             Text(title)
                 .scaledFont(size: 16)
                 .foregroundColor(.brandDark)
             Spacer(minLength: 8)
-            Text("\(value)")
+            Text(value)
                 .scaledFont(size: 17, weight: .medium)
                 .monospacedDigit()
                 .foregroundColor(.brandDark)
