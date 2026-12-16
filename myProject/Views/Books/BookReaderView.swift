@@ -127,6 +127,7 @@ struct BookReaderView: View {
     @State var pendingMenuAction: (() -> Void)?
     @State var isShowingDictionary = false
     @State var isShowingAppearance = false
+    @State var isShowingSettings = false
     @State var isShowingSearch = false
     /// «Герои и места»: имена по всей книге считаются один раз при первом открытии
     @State var isShowingNames = false
@@ -571,6 +572,15 @@ struct BookReaderView: View {
                 .presentationDetents([.fraction(0.36), .large])
                 .presentationBackgroundInteraction(.enabled(upThrough: .fraction(0.36)))
                 .presentationContentInteraction(.scrolls)
+                .appThemedColorScheme()
+        }
+        .sheet(isPresented: $isShowingSettings, onDismiss: { style = .current(book: book.id) }) {
+            // Половина экрана: правки шрифта видны на странице сразу; потянуть вверх — во весь экран
+            ReaderSettingsSheet(onChange: { style = .current(book: book.id) })
+                .presentationDetents([.medium, .large])
+                .presentationBackgroundInteraction(.enabled(upThrough: .medium))
+                .presentationContentInteraction(.scrolls)
+                .presentationDragIndicator(.visible)
                 .appThemedColorScheme()
         }
         .sheet(isPresented: $isShowingDictionary) {

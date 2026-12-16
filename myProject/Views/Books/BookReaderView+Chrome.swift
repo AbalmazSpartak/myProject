@@ -362,12 +362,16 @@ extension BookReaderView {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Оформление")
-                // Настройки — пока без действия, что откроют, решим позже
-                Image(systemName: "gearshape")
-                    .scaledFont(size: 24)
-                    .foregroundColor(style.text.opacity(0.85))
-                    .frame(maxWidth: .infinity, minHeight: 44)
-                    .accessibilityLabel("Настройки")
+                // Настройки чтения по вкладкам; пока одна — «Шрифт»
+                Button { isShowingSettings = true } label: {
+                    Image(systemName: "gearshape")
+                        .scaledFont(size: 24)
+                        .foregroundColor(style.text.opacity(0.85))
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Настройки")
             }
         }
         .padding(.horizontal, 20)

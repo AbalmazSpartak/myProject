@@ -369,6 +369,22 @@
         }
       }
     },
+    "400 — обычный, 700 — жирный. Если в шрифте нет нужного начертания, берётся ближайшее." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "400 is regular, 700 is bold. If the font lacks that weight, the closest one is used."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "400 — обычный, 700 — жирный. Если в шрифте нет нужного начертания, берётся ближайшее."
+          }
+        }
+      }
+    },
     "7 дней" : {
       "localizations" : {
         "en" : {
@@ -1633,6 +1649,22 @@
         }
       }
     },
+    "Больше: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Increase: %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Больше: %@"
+          }
+        }
+      }
+    },
     "Большие карточки вверху «Обзора» — листаются свайпом, до трёх. При запуске видна средняя карточка, остальные — свайпом в стороны. Порядок — перетаскиванием, убрать — «−» (одна карточка остаётся всегда). «Интервальное повторение» — «Карточки для запоминания»: слова, которым пора на повторение, и новые по дневной норме." : {
       "localizations" : {
         "en" : {
@@ -1757,6 +1789,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "В ваших книгах нет «%@». Проверьте написание: ищем по названию и автору."
+          }
+        }
+      }
+    },
+    "В выбранном шрифте нет русских букв — в русских книгах их покажет системный шрифт." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The selected font has no Cyrillic letters — in Russian books they will be shown in the system font."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В выбранном шрифте нет русских букв — в русских книгах их покажет системный шрифт."
           }
         }
       }
@@ -2621,6 +2669,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Все книги — шрифтом, выбранным выше."
+          }
+        }
+      }
+    },
+    "Все книги — шрифтом, выбранным ниже." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All books use the font chosen below."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Все книги — шрифтом, выбранным ниже."
           }
         }
       }
@@ -5969,6 +6033,22 @@
         }
       }
     },
+    "Категория шрифта" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Font category"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Категория шрифта"
+          }
+        }
+      }
+    },
     "Классика на английском — бесплатно" : {
       "localizations" : {
         "en" : {
@@ -6141,6 +6221,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Книга, в которую издатель вложил свой шрифт, идёт им. Остальные — шрифтом, выбранным выше."
+          }
+        }
+      }
+    },
+    "Книга, в которую издатель вложил свой шрифт, идёт им. Остальные — шрифтом, выбранным ниже." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Books with a font embedded by the publisher use it. Others use the font chosen below."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Книга, в которую издатель вложил свой шрифт, идёт им. Остальные — шрифтом, выбранным ниже."
           }
         }
       }
@@ -6641,6 +6737,22 @@
         }
       }
     },
+    "Меньше: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Decrease: %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Меньше: %@"
+          }
+        }
+      }
+    },
     "Меню" : {
       "localizations" : {
         "en" : {
@@ -6845,6 +6957,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Мой уровень"
+          }
+        }
+      }
+    },
+    "Моноширинный шрифт" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monospaced font"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Моноширинный шрифт"
+          }
+        }
+      }
+    },
+    "Моноширинный шрифт — для писем, записок и адресов в книгах." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The monospaced font is used for letters, notes and addresses in books."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Моноширинный шрифт — для писем, записок и адресов в книгах."
           }
         }
       }
@@ -7229,6 +7373,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Настройки ⚙️"
+          }
+        }
+      }
+    },
+    "Насыщенность шрифта" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Font weight"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Насыщенность шрифта"
           }
         }
       }
@@ -10721,6 +10881,22 @@
         }
       }
     },
+    "Предпочитаемый шрифт" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preferred font"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Предпочитаемый шрифт"
+          }
+        }
+      }
+    },
     "Предыдущая глава" : {
       "localizations" : {
         "en" : {
@@ -11981,6 +12157,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Сбросить цвета?"
+          }
+        }
+      }
+    },
+    "Сбросить шрифт" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset font"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сбросить шрифт"
           }
         }
       }
@@ -15965,6 +16157,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Шрифт"
+          }
+        }
+      }
+    },
+    "Шрифт без засечек" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sans-serif font"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Шрифт без засечек"
+          }
+        }
+      }
+    },
+    "Шрифт с засечками" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Serif font"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Шрифт с засечками"
           }
         }
       }

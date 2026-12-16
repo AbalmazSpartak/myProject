@@ -270,13 +270,13 @@ nonisolated final class ReaderPageLayout {
 }
 
 /// Машинописный абзац книги (письмо, адрес — <pre> и pgmonospaced в EPUB): строки через HTMLText.lineBreak,
-/// пробелы как в книге. Показывается машинописным курсивом чуть мельче текста — так его рисуют браузеры
+/// пробелы как в книге. Показывается машинописным курсивом (шрифт — в Настройках → Шрифт) чуть мельче текста — так его рисуют браузеры
 nonisolated enum ReaderBlock {
     static func isBlock(_ paragraph: String) -> Bool { paragraph.contains(HTMLText.lineBreak) }
 
     static func font(base: UIFont) -> UIFont {
         let size = (base.pointSize * 0.9).rounded()
-        return UIFont(name: "Courier-Oblique", size: size) ?? .monospacedSystemFont(ofSize: size, weight: .regular)
+        return ReaderFontCatalog.mono(size: size)
     }
 
     /// Шрифт машинописных абзацев в тексте, где абзацы идут через «\n» (страница, глава)

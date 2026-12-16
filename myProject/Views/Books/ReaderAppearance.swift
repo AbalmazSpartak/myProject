@@ -118,6 +118,9 @@ enum ReaderFont: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
+    /// Что выбирают: категория. Georgia осталась только для старых настроек (ReaderSettings.migrateGeorgia)
+    static let categories: [ReaderFont] = [.serif, .sans]
+
     var title: String {
         switch self {
         case .serif: return String(localized: "С засечками")
@@ -195,6 +198,18 @@ enum ReaderSettings {
     static let spacingKey = "reader_spacing"
     /// true — всегда шрифт из «Оформления»; false — у книги со своим шрифтом (EPUB) текст идёт им
     static let overridesBookFontKey = "reader_overrides_book_font"
+    /// Настройки → Шрифт: шрифт каждой категории (пусто — системный), насыщенность (300…700), моноширинный шрифт
+    static let serifFamilyKey = "reader_serif_family"
+    static let sansFamilyKey = "reader_sans_family"
+    static let fontWeightKey = "reader_font_weight"
+    nonisolated static let monoFamilyKey = "reader_mono_family"
+
+    /// Раньше Georgia была третьим вариантом рядом с «С засечками» и «Без засечек» — теперь это шрифт категории «С засечками»
+    static func migrateGeorgia(_ defaults: UserDefaults = .standard) {
+        guard defaults.string(forKey: fontKey) == ReaderFont.georgia.rawValue else { return }
+        defaults.set(ReaderFont.serif.rawValue, forKey: fontKey)
+        defaults.set("Georgia", forKey: serifFamilyKey)
+    }
     /// Переносы слов по слогам; выключено — слово переносится на следующую строку целиком
     nonisolated static let hyphenationKey = "reader_hyphenation"
     nonisolated static var hyphenationFactor: Float { UserDefaults.standard.bool(forKey: hyphenationKey) ? 1 : 0 }
@@ -248,14 +263,22 @@ struct ReaderStyle: Equatable {
     var showsStatus = false
     /// Шрифт самой книги (PostScript-имя), если он есть и не переопределён в «Оформлении»
     var bookFontName: String?
+    var serifFamily = ""
+    var sansFamily = ""
+    var weight = ReaderFontCatalog.regularWeight
+    var monoFamily = ReaderFontCatalog.defaultMono
 
-    /// Чем набирать текст: шрифт книги или выбранный в «Оформлении»
-    var typeface: ReaderTypeface { ReaderTypeface(choice: font, bookFontName: bookFontName) }
+    /// Чем набирать текст: шрифт книги или выбранный в настройках
+    var typeface: ReaderTypeface {
+        ReaderTypeface(choice: font, serifFamily: serifFamily, sansFamily: sansFamily, weight: weight,
+                       monoFamily: monoFamily, bookFontName: bookFontName)
+    }
 
     /// Снимок настроек. Читалка берёт его при открытии и после шторки «Оформление», а не на каждый кадр:
     /// чтение и разбор настроек для каждого абзаца делали прокрутку в 4 раза рывистее (замер Instruments)
     static func current(book: UUID? = nil) -> ReaderStyle {
         let defaults = UserDefaults.standard
+        ReaderSettings.migrateGeorgia(defaults)
         let bookFontName = defaults.bool(forKey: ReaderSettings.overridesBookFontKey) ? nil : book.flatMap(BookFontLoader.fontName(book:))
         return ReaderStyle(
             theme: defaults.string(forKey: ReaderSettings.themeKey).flatMap(ReaderTheme.init(rawValue:)) ?? .app,
@@ -269,7 +292,11 @@ struct ReaderStyle: Equatable {
                                 warmth: defaults.object(forKey: ReaderSettings.nightWarmthKey) as? Double ?? NightPalette.standard.warmth,
                                 text: defaults.object(forKey: ReaderSettings.nightTextKey) as? Double ?? NightPalette.standard.text),
             showsStatus: defaults.bool(forKey: ReaderSettings.wordStatusKey) && !AppMode.isReaderOnly,
-            bookFontName: bookFontName)
+            bookFontName: bookFontName,
+            serifFamily: defaults.string(forKey: ReaderSettings.serifFamilyKey) ?? "",
+            sansFamily: defaults.string(forKey: ReaderSettings.sansFamilyKey) ?? "",
+            weight: defaults.object(forKey: ReaderSettings.fontWeightKey) as? Int ?? ReaderFontCatalog.regularWeight,
+            monoFamily: defaults.string(forKey: ReaderSettings.monoFamilyKey) ?? ReaderFontCatalog.defaultMono)
     }
 
     private static func phonics(_ defaults: UserDefaults) -> Set<PhonicsOption>? {
@@ -448,6 +475,7 @@ struct ReaderAppearanceSheet: View {
         // Окно светлое или тёмное, как выбранная тема книги, и меняется сразу: схема окна, заданная при открытии
         // (preferredColorScheme читалки), к уже открытому окну не доходит
         .environment(\.colorScheme, style.colorScheme ?? AppTheme.colorScheme)
+        .onAppear { ReaderSettings.migrateGeorgia() }
         .onChange(of: changeKey) { _, _ in onChange() }
         .onChange(of: theme) { _, new in if [.app, .paper, .night].contains(new) { basicTheme = new } }
         .onChange(of: [nightBrightness, nightWarmth, nightText]) { _, _ in
@@ -526,7 +554,8 @@ struct ReaderAppearanceSheet: View {
             .frame(maxWidth: .infinity)
 
         section(String(localized: "Шрифт"))
-        ChoiceSegments(selection: $font) { $0.title }
+        // Какой именно шрифт с засечками и без, насыщенность — в Настройках (шестерёнка внизу) → Шрифт
+        ChoiceSegments(selection: $font, options: ReaderFont.categories.map { ($0, $0.title) })
         Toggle("Переопределить шрифт книги", isOn: $overridesBookFont)
             .scaledFont(size: 16, weight: .semibold)
             .tint(Color.brandTint)
