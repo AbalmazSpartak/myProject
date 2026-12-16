@@ -92,8 +92,15 @@ struct ProfileAccountTab: View {
                 .card()
             }
             // В Stream блока «Читалка» в профиле нет (решение пользователя 2026-12-13): шрифт, размер и страница
-            // настраиваются в самой читалке, а озвучки в Stream нет
-            if !AppScope.isReaderApp {
+            // настраиваются в самой читалке. Озвучка в Stream есть (с 2026-12-16) — только строка «Озвучка и голос»
+            if AppScope.isReaderApp {
+                header(String(localized: "Озвучка"))
+                VStack(spacing: 0) {
+                    NavigationLink { SpeechSettingsView(mode: .reading) } label: { row("speaker.wave.2", String(localized: "Озвучка и голос")) }
+                }
+                .buttonStyle(.plain)
+                .card()
+            } else {
                 header(AppScope.hasVoice ? String(localized: "Читалка и озвучка") : String(localized: "Читалка"))
                 VStack(spacing: 0) {
                     if AppScope.hasVoice {

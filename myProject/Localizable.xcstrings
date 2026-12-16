@@ -1281,6 +1281,22 @@
         }
       }
     },
+    "«…» в шапке — всё остальное: плеер, герои и места, закладки и заметки, рукописные заметки, перевод книги и скорость чтения вслух." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“…” in the header — everything else: the player, characters and places, bookmarks and notes, handwritten notes, book translation and read-aloud speed."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«…» в шапке — всё остальное: плеер, герои и места, закладки и заметки, рукописные заметки, перевод книги и скорость чтения вслух."
+          }
+        }
+      }
+    },
     "«…» → «Добавить закладку» — отметить открытое место, можно с заметкой. На странице появится ленточка в углу, в прокрутке — у абзаца." : {
       "localizations" : {
         "en" : {
@@ -18429,6 +18445,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "≈ %lld ч %lld мин"
+          }
+        }
+      }
+    },
+    "⏸ — пауза, снова ▶️ — продолжение с того же слова." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⏸ pauses, ▶️ again continues from the same word."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⏸ — пауза, снова ▶️ — продолжение с того же слова."
           }
         }
       }

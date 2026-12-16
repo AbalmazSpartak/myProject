@@ -4,8 +4,8 @@ import SwiftData
 // Команды Siri и приложения «Команды»: «Продолжи книгу», «Открой книгу», «Повтори слова».
 // Сами они только открывают приложение и оставляют ссылку в AppRoute — дальше как при нажатии на виджет.
 // Фразы на русском — в AppShortcuts.xcstrings (без русской строки Siri с русским языком их не узнаёт).
-// Stream — только читалка (AppScope, метка сборки READER_APP): чтения вслух и повторения слов нет — остаются
-// «Продолжи книгу» и «Открой книгу», обе просто открывают книгу. Список команд и подписи меняются при сборке, а не на лету
+// Stream (AppScope, метка сборки READER_APP): повторения слов нет — команды «Повтори слова» в ней не видно;
+// чтение вслух есть, как в LexiStream (с 2026-12-16). Список команд меняется при сборке, а не на лету
 
 /// Книга библиотеки — для «Открой книгу» (Siri спросит, какую, и покажет список)
 nonisolated struct BookEntity: AppEntity {
@@ -63,11 +63,7 @@ enum LibraryLookup {
 
 struct ContinueBookIntent: AppIntent {
     static let title: LocalizedStringResource = "Продолжить книгу"
-    #if READER_APP
-    static let description = IntentDescription("Открывает последнюю книгу на месте, где вы остановились.")
-    #else
     static let description = IntentDescription("Открывает последнюю книгу и читает вслух с места, где вы остановились.")
-    #endif
     static let openAppWhenRun = true
 
     @MainActor
@@ -88,7 +84,6 @@ struct OpenBookIntent: AppIntent {
     @Parameter(title: "Книга", requestValueDialog: "Какую книгу открыть?")
     var book: BookEntity
 
-    #if !READER_APP
     @Parameter(title: "Сразу читать вслух", default: false)
     var listens: Bool
 
@@ -97,19 +92,10 @@ struct OpenBookIntent: AppIntent {
             \.$listens
         }
     }
-    #else
-    static var parameterSummary: some ParameterSummary {
-        Summary("Открыть \(\.$book)")
-    }
-    #endif
 
     @MainActor
     func perform() async throws -> some IntentResult {
-        #if READER_APP
-        AppRoute.shared.pending = AppRoute.read(book.id)
-        #else
         AppRoute.shared.pending = listens ? AppRoute.listen(book.id) : AppRoute.read(book.id)
-        #endif
         return .result()
     }
 }
@@ -133,20 +119,12 @@ struct ReviewWordsIntent: AppIntent {
 /// Готовые команды: появляются в Siri, Spotlight и приложении «Команды» сами, без настройки
 struct LexiStreamShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
-        #if READER_APP
-        AppShortcut(intent: ContinueBookIntent(),
-                    phrases: ["Продолжи книгу в \(.applicationName)",
-                              "Продолжить чтение в \(.applicationName)"],
-                    shortTitle: "Продолжить книгу",
-                    systemImageName: "book")
-        #else
         AppShortcut(intent: ContinueBookIntent(),
                     phrases: ["Продолжи книгу в \(.applicationName)",
                               "Читай вслух в \(.applicationName)",
                               "Продолжить чтение в \(.applicationName)"],
                     shortTitle: "Продолжить книгу",
                     systemImageName: "headphones")
-        #endif
         AppShortcut(intent: OpenBookIntent(),
                     phrases: ["Открой книгу в \(.applicationName)",
                               "Открой \(\.$book) в \(.applicationName)"],

@@ -208,8 +208,9 @@ struct SettingsView: View {
                 Group {
                     // Оформление сверху; дальше в каждом режиме свой порядок: «Изучение» — озвучка, «Чтение» — режим
                     appearanceLink
-                    // Выпуск-читалка (AppScope): режим всегда «Читаю», озвучки книг нет — обоих разделов нет
+                    // Stream (AppScope): режим всегда «Читаю» — раздела режима нет; озвучка есть (с 2026-12-16)
                     if AppScope.isReaderApp {
+                        speechLink
                     } else if mode == .learning {
                         speechLink
                         modeSection
