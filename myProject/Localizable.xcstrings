@@ -15729,6 +15729,22 @@
         }
       }
     },
+    "Файлы .ttf, .otf, .ttc, .woff и .woff2 из «Файлов». Шрифты хранятся только на этом устройстве и появляются в списках «Шрифт с засечками» и «Шрифт без засечек»." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : ".ttf, .otf, .ttc, .woff and .woff2 files from Files. Fonts are stored only on this device and appear in the Serif font and Sans-serif font lists."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Файлы .ttf, .otf, .ttc, .woff и .woff2 из «Файлов». Шрифты хранятся только на этом устройстве и появляются в списках «Шрифт с засечками» и «Шрифт без засечек»."
+          }
+        }
+      }
+    },
     "Фокус дня" : {
       "localizations" : {
         "en" : {

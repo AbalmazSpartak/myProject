@@ -15,7 +15,7 @@ struct UserFontsView: View {
                         .foregroundColor(.brandTint)
                 }
             } footer: {
-                Text("Файлы .ttf, .otf и .ttc из «Файлов». Шрифты хранятся только на этом устройстве и появляются в списках «Шрифт с засечками» и «Шрифт без засечек».")
+                Text("Файлы .ttf, .otf, .ttc, .woff и .woff2 из «Файлов». Шрифты хранятся только на этом устройстве и появляются в списках «Шрифт с засечками» и «Шрифт без засечек».")
             }
             Section(String(localized: "Добавленные")) {
                 if families.isEmpty {

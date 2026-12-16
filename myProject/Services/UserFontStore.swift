@@ -17,13 +17,16 @@ enum UserFontStore {
         var id: String { name }
     }
 
-    static let contentTypes: [UTType] = [.font] + ["ttf", "otf", "ttc"].compactMap { UTType(filenameExtension: $0) }
+    /// Какие файлы берём: обычные шрифты и веб-шрифты WOFF/WOFF2 (их система читает так же)
+    static let extensions = ["ttf", "otf", "ttc", "woff", "woff2"]
+
+    static let contentTypes: [UTType] = [.font] + extensions.compactMap { UTType(filenameExtension: $0) }
 
     static var folder: URL { URL.applicationSupportDirectory.appending(path: "UserFonts", directoryHint: .isDirectory) }
 
     static var fileURLs: [URL] {
         ((try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.fileSizeKey])) ?? [])
-            .filter { ["ttf", "otf", "ttc"].contains($0.pathExtension.lowercased()) }
+            .filter { extensions.contains($0.pathExtension.lowercased()) }
             .sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending }
     }
 
