@@ -176,7 +176,7 @@ enum Backup {
         DailyReminder.enabledKey, DailyReminder.timeKey, CloudContext.enabledKey, CloudContext.qualityKey, BookWordsAI.choiceKey,
         SpeechSettings.accentKey, SpeechSettings.rateKey, SpeechSettings.bookRateKey, NeuralVoice.wordHighlightKey, SpeechSettings.autoSpeakKey, SpeechSettings.voiceKey,
         DailyNewWords.limitKey, "new_words_day", "new_words_count", SessionLength.key, StudyScope.storageKey,
-    ] + [ReaderSettings.hyphenationKey] + ReaderSettings.layoutKeys
+    ] + [ReaderSettings.hyphenationKey, ReaderSettings.savedThemesKey] + ReaderSettings.layoutKeys
         + NeuralVoice.PiperVoice.languages.map { NeuralVoice.bookChoiceKey($0.code) } + RaceGhost.allKeys
     /// Общие с виджетом: оценки по дням, серия дней
     private static let sharedKeys = ["daily_study_ratings", "daily_study_totals", "streak_days", "streak_best", StudyScope.storageKey]

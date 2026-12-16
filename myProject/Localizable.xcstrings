@@ -4257,6 +4257,22 @@
         }
       }
     },
+    "Долгое нажатие на сохранённую тему — переименовать или удалить." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Long-press a saved theme to rename or delete it."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Долгое нажатие на сохранённую тему — переименовать или удалить."
+          }
+        }
+      }
+    },
     "Доля" : {
       "localizations" : {
         "en" : {
@@ -7217,6 +7233,22 @@
         }
       }
     },
+    "Моя тема %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "My theme %lld"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Моя тема %lld"
+          }
+        }
+      }
+    },
     "На других устройствах после смены пароля придётся войти заново." : {
       "localizations" : {
         "en" : {
@@ -7453,6 +7485,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Название или автор (англ.)"
+          }
+        }
+      }
+    },
+    "Название новой темы" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New theme name"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Название новой темы"
+          }
+        }
+      }
+    },
+    "Название темы" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Theme name"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Название темы"
           }
         }
       }
@@ -8269,6 +8333,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Новая рукописная заметка"
+          }
+        }
+      }
+    },
+    "Новое название темы" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New name for the theme"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Новое название темы"
           }
         }
       }
@@ -10093,6 +10173,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Перезапустите приложение"
+          }
+        }
+      }
+    },
+    "Переименовать" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rename"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Переименовать"
           }
         }
       }
@@ -14637,6 +14733,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Сохранить копию данных"
+          }
+        }
+      }
+    },
+    "Сохранить тему" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save theme"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сохранить тему"
           }
         }
       }

@@ -702,49 +702,9 @@ struct ReaderAppearanceSheet: View {
             .foregroundColor(Color.brandMuted)
     }
 
-    /// Заготовки и ползунки «Своей»; книга за окном меняется сразу
-    @ViewBuilder
+    /// Заготовки, сохранённые темы и ползунки «Своей» (Stream: кнопки шагом 10, «Сохранить тему»)
     private var nightSettings: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    ForEach(NightPalette.presets, id: \.title) { preset in
-                        Button(preset.title) {
-                            nightBrightness = preset.palette.brightness
-                            nightWarmth = preset.palette.warmth
-                            nightText = preset.palette.text
-                        }
-                        .scaledFont(size: 14, weight: .semibold)
-                        .foregroundColor(preset.palette.textColor)
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 8)
-                        .background(Capsule().fill(preset.palette.backgroundColor))
-                        .overlay(Capsule().stroke(Color.brandBorder, lineWidth: 1))
-                    }
-                }
-            }
-            nightSlider(String(localized: "Яркость фона"), value: $nightBrightness, range: NightPalette.brightnessRange)
-            nightSlider(String(localized: "Тёплость оттенка"), value: $nightWarmth, range: 0...1)
-            nightSlider(String(localized: "Яркость текста"), value: $nightText, range: NightPalette.textRange)
-            if night.contrast < 3 {
-                Label("Текст почти сливается с фоном — измените яркость текста или фона", systemImage: "exclamationmark.triangle.fill")
-                    .scaledFont(size: 13)
-                    .foregroundColor(Color.brandTint)
-            }
-        }
-        .padding(14)
-        .background(Color.cardBackground)
-        .cornerRadius(14)
-    }
-
-    private func nightSlider(_ title: String, value: Binding<Double>, range: ClosedRange<Double>) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(title)
-                .scaledFont(size: 14)
-                .foregroundColor(Color.brandMuted)
-            Slider(value: value, in: range)
-                .tint(.brandTint)
-        }
+        CustomThemeEditor(brightness: $nightBrightness, warmth: $nightWarmth, text: $nightText)
     }
 
     private func stepButton(_ icon: String, delta: Double) -> some View {
