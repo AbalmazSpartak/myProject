@@ -17313,6 +17313,22 @@
         }
       }
     },
+    "своих шрифтов: %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "custom fonts: %lld"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "своих шрифтов: %lld"
+          }
+        }
+      }
+    },
     "свёрнут" : {
       "localizations" : {
         "en" : {

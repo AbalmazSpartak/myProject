@@ -23,6 +23,14 @@ nonisolated struct BackupFile: Codable, Sendable {
     /// Настройки приложения и общие с виджетом (статистика, серия) — как есть, в формате plist
     var settings: Data
     var sharedSettings: Data
+    /// Свои шрифты (Настройки → Шрифт → Управление шрифтами) — всегда, без переключателя. В копиях до 2026-12-16 поля нет
+    var userFonts: [FontFileRecord]?
+
+    /// Файл шрифта как есть
+    struct FontFileRecord: Codable, Sendable {
+        var name: String
+        var data: Data
+    }
 
     struct WordRecord: Codable, Sendable {
         var english: String
@@ -127,6 +135,9 @@ nonisolated struct BackupFile: Codable, Sendable {
         var format: String?
         /// Рисунки и рукописные заметки (BookInk) — в копиях до 2026-12-04 их нет
         var inkData: Data?
+        /// Шрифт, вшитый в книгу (EPUB, BookFontStore): имя из CSS и файлы. В копиях до 2026-12-16 их нет
+        var fontFamily: String?
+        var fontFiles: [FontFileRecord]?
     }
 
     /// Что в копии — для подтверждения перед восстановлением
@@ -135,6 +146,7 @@ nonisolated struct BackupFile: Codable, Sendable {
         var parts = [String(localized: "слов с прогрессом: \(learned)"), String(localized: "своих слов: \(words.filter(\.isCustom).count)"),
                      String(localized: "словарей: \(lists.count)"), String(localized: "тем: \(topics.count)")]
         if includesMedia { parts.append(String(localized: "книг: \(books.count)")) }
+        if let userFonts, !userFonts.isEmpty { parts.append(String(localized: "своих шрифтов: \(userFonts.count)")) }
         return parts.joined(separator: ", ")
     }
 }
@@ -209,18 +221,25 @@ enum Backup {
                 createdAt: topic.createdAt, blocksData: topic.blocksData, savedAt: topic.savedAt,
                 clips: includeMedia ? topic.audioClips.map { .init(id: $0.id, data: $0.data, fileExtension: $0.fileExtension) } : [])
         }
-        let books = includeMedia ? ((try? context.fetch(FetchDescriptor<Book>())) ?? []).map { book in
-            BackupFile.BookRecord(id: book.id, title: book.title, author: book.author, addedAt: book.addedAt,
+        let books: [BackupFile.BookRecord] = includeMedia ? ((try? context.fetch(FetchDescriptor<Book>())) ?? []).map { book -> BackupFile.BookRecord in
+            let font = BookFontStore.load(book: book.id)
+            return BackupFile.BookRecord(id: book.id, title: book.title, author: book.author, addedAt: book.addedAt,
                                   lastOpenedAt: book.lastOpenedAt, gutenbergID: book.gutenbergID, cover: book.coverData,
                                   chaptersData: book.chaptersData, position: book.position, furthest: book.furthest,
                                   translationData: book.translationData, alignmentData: book.alignmentData,
                                   bookmarksData: book.bookmarksData, notesData: book.notesData, format: book.format,
-                                  inkData: book.inkData)
+                                  inkData: book.inkData, fontFamily: font?.family,
+                                  fontFiles: font.map { $0.files.compactMap(fontRecord) })
         } : []
         return BackupFile(includesMedia: includeMedia, words: words, lists: lists, categories: categories, profile: profile,
                           topics: topics, topicRatings: topicRatings, topicComments: topicComments, books: books,
                           settings: plist(from: .standard, keys: settingsKeys),
-                          sharedSettings: plist(from: AppGroup.defaults, keys: sharedKeys))
+                          sharedSettings: plist(from: AppGroup.defaults, keys: sharedKeys),
+                          userFonts: UserFontStore.fileURLs.compactMap(fontRecord))
+    }
+
+    private static func fontRecord(_ url: URL) -> BackupFile.FontFileRecord? {
+        (try? Data(contentsOf: url)).map { BackupFile.FontFileRecord(name: url.lastPathComponent, data: $0) }
     }
 
     private static func record(_ word: Word) -> BackupFile.WordRecord {
@@ -299,7 +318,12 @@ enum Backup {
             for comment in (try? context.fetch(FetchDescriptor<TopicComment>())) ?? [] { context.delete(comment) }
         }
         if backup.includesMedia {
-            for book in (try? context.fetch(FetchDescriptor<Book>())) ?? [] { context.delete(book) }
+            let restored = Set(backup.books.map(\.id))
+            for book in (try? context.fetch(FetchDescriptor<Book>())) ?? [] {
+                // Шрифт книги, которой нет в копии, больше не нужен; у той, что вернётся, — заменится из копии
+                if !restored.contains(book.id) { BookFontStore.delete(book: book.id) }
+                context.delete(book)
+            }
         }
 
         // 2. Темы-папки: недостающие создаём
@@ -421,6 +445,10 @@ enum Backup {
             book.inkData = record.inkData
             book.hasInk = record.inkData != nil
             context.insert(book)
+            if let family = record.fontFamily {
+                let files = (record.fontFiles ?? []).map { BookFont.File(name: $0.name, data: $0.data) }
+                BookFontStore.save(BookFont(family: family, files: files), book: record.id)
+            }
         }
 
         do {
@@ -433,6 +461,12 @@ enum Backup {
         // 8. Настройки и статистика — после того как данные сохранены
         apply(backup.settings, to: .standard)
         apply(backup.sharedSettings, to: AppGroup.defaults)
+
+        // 9. Свои шрифты — как в копии (в старых копиях их нет — свои шрифты не трогаем); шрифты книг читалка подхватит заново
+        if let fonts = backup.userFonts {
+            UserFontStore.replaceAll(with: fonts.map { ($0.name, $0.data) })
+        }
+        BookFontLoader.forgetAll()
     }
 
     private static func apply(_ record: BackupFile.ProfileRecord, to profile: UserProfile) {

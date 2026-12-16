@@ -116,6 +116,9 @@ enum BookFontLoader {
     /// Уже подключённые: номер книги → имя шрифта (nil — у книги своего шрифта нет или он не открылся)
     private static var names: [UUID: String?] = [:]
 
+    /// После восстановления из копии: шрифты книг могли смениться — искать заново
+    static func forgetAll() { names.removeAll() }
+
     static func fontName(book: UUID) -> String? {
         if let cached = names[book] { return cached }
         let name = load(book)

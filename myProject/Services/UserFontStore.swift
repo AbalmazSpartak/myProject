@@ -21,7 +21,7 @@ enum UserFontStore {
 
     static var folder: URL { URL.applicationSupportDirectory.appending(path: "UserFonts", directoryHint: .isDirectory) }
 
-    private static var fileURLs: [URL] {
+    static var fileURLs: [URL] {
         ((try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.fileSizeKey])) ?? [])
             .filter { ["ttf", "otf", "ttc"].contains($0.pathExtension.lowercased()) }
             .sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending }
@@ -84,6 +84,21 @@ enum UserFontStore {
         }
         if defaults.string(forKey: ReaderSettings.monoFamilyKey) == family.name {
             defaults.set(ReaderFontCatalog.defaultMono, forKey: ReaderSettings.monoFamilyKey)
+        }
+    }
+
+    /// Восстановление из резервной копии: свои шрифты — ровно те, что в копии
+    static func replaceAll(with files: [(name: String, data: Data)]) {
+        for url in fileURLs {
+            CTFontManagerUnregisterFontsForURL(url as CFURL, .process, nil)
+            try? FileManager.default.removeItem(at: url)
+        }
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        for file in files {
+            // Имя только последней частью: путь из копии не выводит за папку шрифтов
+            let target = freeURL(for: (file.name as NSString).lastPathComponent)
+            guard (try? file.data.write(to: target)) != nil else { continue }
+            CTFontManagerRegisterFontsForURL(target as CFURL, .process, nil)
         }
     }
 
