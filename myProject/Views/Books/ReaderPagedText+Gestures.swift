@@ -41,7 +41,9 @@ extension ReaderPagedText {
                 }
                 guard let current = press else { return }
                 if current.long {
-                    // Долгое нажатие без протягивания — слово остаётся выделенным, под ним панель с действиями
+                    // Долгое нажатие без протягивания — слово остаётся выделенным, под ним панель с действиями;
+                    // выбрано быстрое действие (кнопка в шапке) — сразу оно, без панели
+                    runQuickAction()
                     return
                 }
                 guard dragMode == nil else { return }
@@ -117,6 +119,15 @@ extension ReaderPagedText {
             current.range = NSRange(location: current.range.location, length: end - current.range.location)
         }
         if !NSEqualRanges(current.range, selection?.range ?? NSRange()) { selection = current }
+    }
+
+    /// Быстрое действие для только что выделенного; не вышло (или не выбрано) — остаётся обычное меню
+    private func runQuickAction() {
+        guard let action = ReaderQuickAction.current, let selection, let layout = selectionLayout else { return }
+        _ = action.run(text: layout.string(selection.range), part: layout.firstParagraphPart(of: selection.range),
+                       language: language, onHighlight: onHighlight, onSearch: onSearch, onSketch: onSketch,
+                       onTranslate: { withAnimation(.easeOut(duration: 0.2)) { selectionPanelOpen = true } },
+                       clear: { clearSelection() })
     }
 
     func clearSelection() {

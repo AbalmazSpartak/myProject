@@ -238,7 +238,9 @@ struct ReaderChapterText<Navigation: View>: View, Equatable {
                 let current = (moved: touch.moved, long: touch.long)
                 touch.isDown = false
                 dragMode = nil
-                // Долгое нажатие и протягивание края — выделение остаётся, под ним панель; свайп — это прокрутка
+                // Долгое нажатие и протягивание края — выделение остаётся, под ним панель; свайп — это прокрутка.
+                // Выбрано быстрое действие (кнопка в шапке) — после долгого нажатия сразу оно, без панели
+                if current.long { runQuickAction() }
                 guard !wasDragging, !current.long, !current.moved else { return }
                 // Нажатие мимо выделения — снять его
                 if selection != nil {
@@ -326,6 +328,14 @@ struct ReaderChapterText<Navigation: View>: View, Equatable {
                 .offset(x: -10, y: last.maxY + 18)
                 .transition(.opacity)
         }
+    }
+
+    private func runQuickAction() {
+        guard let action = ReaderQuickAction.current, let selection, let layout = selectionLayout else { return }
+        _ = action.run(text: layout.string(selection.range), part: layout.firstParagraphPart(of: selection.range),
+                       language: language, onHighlight: onHighlight, onSearch: onSearch, onSketch: onSketch,
+                       onTranslate: { withAnimation(.easeOut(duration: 0.2)) { selectionPanelOpen = true } },
+                       clear: { clearSelection() })
     }
 
     private func clearSelection() {

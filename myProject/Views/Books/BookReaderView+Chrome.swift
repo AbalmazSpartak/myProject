@@ -46,6 +46,8 @@ extension BookReaderView {
                 .accessibilityLabel(listeningIsPlaying ? "Пауза" : "Слушать")
             }
             Spacer()
+            // Выделил и отпустил палец — сразу выбранное действие, без меню выделения
+            ReaderQuickActionButton(color: style.text)
             // Рисование — только на страницах: в прокрутке нет постоянных мест для рисунков
             if style.layout == .pages {
                 Button(action: startDrawing) {

@@ -98,7 +98,7 @@ struct ReaderSelectionMenu: View {
         .shadow(color: .black.opacity(0.15), radius: 10, y: 3)
     }
 
-    /// «Ещё»: Google Переводчик (фраза), рукописная заметка
+    /// «Ещё»: Google Переводчик (фраза), рукописная заметка, «Поделиться»
     private var more: some View {
         Menu {
             if isEnglish, TranslationTarget.canTranslateEnglish {
@@ -115,6 +115,12 @@ struct ReaderSelectionMenu: View {
                 } label: {
                     Label("Нарисовать", systemImage: "pencil.and.scribble")
                 }
+            }
+            Button {
+                ReaderSelectionActions.share(text)
+                onClose()
+            } label: {
+                Label("Поделиться", systemImage: "square.and.arrow.up")
             }
         } label: {
             icon("wrench.adjustable")
@@ -217,11 +223,7 @@ struct ReaderSelectionMenu: View {
     }
 
     private func speak() {
-        if isEnglish {
-            TextToSpeechManager.shared.speak(text)
-        } else if let voice = SpeechSettings.bestVoice(language: language) {
-            TextToSpeechManager.shared.preview(text, voice: voice)
-        }
+        ReaderSelectionActions.speak(text, language: language)
     }
 }
 
