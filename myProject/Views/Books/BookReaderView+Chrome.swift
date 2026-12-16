@@ -146,9 +146,12 @@ extension BookReaderView {
 
     /// Высота места под шапку
     static let barHeight: CGFloat = 50
+    /// «Оформление» и «Настройки»: открываются на треть экрана, тянутся до 70% и во весь экран
+    static let panelDetents: Set<PresentationDetent> = [.fraction(0.36), panelBrowseDetent, .large]
+    /// До этой высоты книга над окном видна и листается — правки сразу на странице
+    static let panelBrowseDetent = PresentationDetent.fraction(0.7)
 
-    /// Шапка спрятана — тонкая строка с названием главы; нажатие возвращает шапку
-    /// Название главы, пока меню спрятано; без него (Настройки → Макет) — пустая полоса, нажатие так же показывает меню
+    /// Шапка спрятана — тонкая строка с названием главы (выключается в Настройках → Макет); нажатие возвращает шапку
     var compactTitle: some View {
         Text(style.page.showsChapterTitle ? chapterHeadline : "")
             .scaledFont(size: AppDesign.isSketch ? 14 : 12, weight: .medium, design: AppDesign.isSketch ? .rounded : .default)

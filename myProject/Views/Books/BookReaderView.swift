@@ -574,18 +574,16 @@ struct BookReaderView: View {
                 .appThemedColorScheme()
         }
         .sheet(isPresented: $isShowingAppearance, onDismiss: { style = .current(book: book.id) }) {
-            // Окно на треть экрана: книга над ним видна, её можно листать, правки сразу на странице
             ReaderAppearanceSheet(onChange: { style = .current(book: book.id) })
-                .presentationDetents([.fraction(0.36), .large])
-                .presentationBackgroundInteraction(.enabled(upThrough: .fraction(0.36)))
+                .presentationDetents(Self.panelDetents)
+                .presentationBackgroundInteraction(.enabled(upThrough: Self.panelBrowseDetent))
                 .presentationContentInteraction(.scrolls)
                 .appThemedColorScheme()
         }
         .sheet(isPresented: $isShowingSettings, onDismiss: { style = .current(book: book.id) }) {
-            // Половина экрана: правки шрифта видны на странице сразу; потянуть вверх — во весь экран
             ReaderSettingsSheet(onChange: { style = .current(book: book.id) })
-                .presentationDetents([.medium, .large])
-                .presentationBackgroundInteraction(.enabled(upThrough: .medium))
+                .presentationDetents(Self.panelDetents)
+                .presentationBackgroundInteraction(.enabled(upThrough: Self.panelBrowseDetent))
                 .presentationContentInteraction(.scrolls)
                 .presentationDragIndicator(.visible)
                 .appThemedColorScheme()
