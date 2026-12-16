@@ -89,6 +89,15 @@ extension BookReaderView {
         warmUpSpeech()
     }
 
+    /// Голос Kokoro из «Главы → Озвучка» (Stream): голос по умолчанию — нейросетевой, книга читается дальше
+    /// с того же слова уже этим голосом (если читалась — продолжает сама)
+    func chooseKokoroVoice(_ id: Int) {
+        let wasPlaying = speech.isPlaying || speech.isPreparing
+        LiveAudioStore.setPrefersLive(false, book: book.id)
+        switchNeuralVoice("kokoro:\(id)")
+        if wasPlaying { speech.resume() }
+    }
+
     /// Живой голос LibriVox: нейроголос — на паузу, плеер записи — с той же главы
     func switchToLive(_ audiobook: LibriVox.Audiobook) {
         let saved = LiveAudioStore.audiobook(book: book.id)

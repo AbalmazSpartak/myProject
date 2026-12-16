@@ -10,6 +10,7 @@ struct NeuralVoiceSettingsView: View {
     @AppStorage(KokoroML.preloadKey) private var preloadKokoro = true
     @State private var isConfirmingRemove = false
     @State private var isConfirmingMLRemove = false
+    @State private var preview = VoicePreview()
 
     private static let sample = "Hello! This is how English words will sound."
 
@@ -27,55 +28,14 @@ struct NeuralVoiceSettingsView: View {
                         .textSelection(.enabled)
                 }
 
-                // Один раздел: выбор голоса, прослушать, удалить — или «Скачать голос», пока не скачан
-                Section {
-                    if voice.phase == .ready {
-                        // Слова часто читает Kokoro на процессоре — здесь только голоса, которые есть у него
-                        Picker("Голос", selection: $voiceID) {
-                            ForEach(NeuralVoice.cpuVoices) { item in
-                                Text(item.title).tag(item.id)
-                            }
-                        }
-                        Button {
-                            TextToSpeechManager.shared.speak(Self.sample)
-                        } label: {
-                            HStack {
-                                Label("Прослушать", systemImage: "speaker.wave.2.fill")
-                                if voice.isPreparing {
-                                    Spacer()
-                                    ProgressView()
-                                    Text("Готовлю голос…")
-                                        .font(.footnote)
-                                        .foregroundColor(Color.brandMuted)
-                                }
-                            }
-                        }
-                        if voice.kokoroTooSlow {
-                            Button("Проверить скорость снова") { voice.resetKokoroCheck() }
-                        }
-                    }
-                    status
-                    if voice.phase == .ready {
-                        Button("Удалить голос", role: .destructive) { isConfirmingRemove = true }
-                    }
-                } header: {
-                    SettingsView.header("Голос Kokoro")
-                } footer: {
-                    Text("Звучит живее системного")
-                        .textSelection(.enabled)
+                // Stream: главный голос — на нейроядре (чище, без звона), процессорный — запасной, ниже
+                if neuralFirst {
+                    kokoroMLSection
+                    cpuSection
+                } else {
+                    cpuSection
+                    if KokoroML.isSupported { kokoroMLSection }
                 }
-
-                if KokoroML.isSupported {
-                    Section {
-                        kokoroMLStatus
-                    } header: {
-                        SettingsView.header("Нейроядро Kokoro — для озвучки книг")
-                    } footer: {
-                        Text("Английские книги без пауз, подсвечивается каждое слово. Скачивается отдельно (\(KokoroML.downloadSize)).")
-                            .textSelection(.enabled)
-                    }
-                }
-
             }
             .listRowBackground(Color.cardBackground)
         }
@@ -93,6 +53,7 @@ struct NeuralVoiceSettingsView: View {
             NeuralVoice.alignWithAccent()
             voice.warmUp()
         }
+        .onDisappear { preview.stop() }
         // Выбрали голос Kokoro — слова снова говорит он, а не системный
         .onChange(of: voiceID) { _, id in
             wordsEngine = ""
@@ -115,6 +76,107 @@ struct NeuralVoiceSettingsView: View {
         }
     }
 
+    /// Stream (книги, без карточек слов) на iPhone с рабочим нейроядром: «Скачать голос» — сразу Kokoro на нейроядре.
+    /// Kokoro на процессоре (int8) звучит со звоном и медленный — он ниже, как «лёгкая версия»
+    private var neuralFirst: Bool { AppScope.isReaderApp && KokoroML.isSupported }
+
+    /// Kokoro на процессоре: выбор голоса, прослушать, удалить — или «Скачать голос», пока не скачан
+    private var cpuSection: some View {
+        Section {
+            if voice.phase == .ready {
+                // Слова часто читает Kokoro на процессоре — здесь только голоса, которые есть у него
+                Picker("Голос", selection: $voiceID) {
+                    ForEach(NeuralVoice.cpuVoices) { item in
+                        Text(item.title).tag(item.id)
+                    }
+                }
+                Button {
+                    TextToSpeechManager.shared.speak(Self.sample)
+                } label: {
+                    HStack {
+                        Label("Прослушать", systemImage: "speaker.wave.2.fill")
+                        if voice.isPreparing {
+                            Spacer()
+                            ProgressView()
+                            Text("Готовлю голос…")
+                                .font(.footnote)
+                                .foregroundColor(Color.brandMuted)
+                        }
+                    }
+                }
+                if voice.kokoroTooSlow {
+                    Button("Проверить скорость снова") { voice.resetKokoroCheck() }
+                }
+            }
+            status
+            if voice.phase == .ready {
+                Button("Удалить голос", role: .destructive) { isConfirmingRemove = true }
+            }
+        } header: {
+            SettingsView.header(neuralFirst ? String(localized: "Лёгкая версия Kokoro") : String(localized: "Голос Kokoro"))
+        } footer: {
+            cpuFooter
+                .textSelection(.enabled)
+        }
+    }
+
+    @ViewBuilder
+    private var cpuFooter: some View {
+        if !neuralFirst {
+            Text("Звучит живее системного")
+        } else if kokoroML.isReady && voice.phase == .ready {
+            Text("Книги читает голос на нейроядре, а эта версия — только «Озвучить» в выделенном тексте. Можно удалить: освободится \(NeuralVoice.downloadSize), а выделенное прочитает голос iPhone.")
+        } else if kokoroML.isReady {
+            Text("Книги читает голос на нейроядре. Эта версия нужна только для «Озвучить» в выделенном тексте — без неё его читает голос iPhone.")
+        } else {
+            Text("Меньше места (\(NeuralVoice.downloadSize)), но звук хуже — бывает звон — и голосов всего \(NeuralVoice.cpuVoiceCount). Нужна, только если на iPhone мало места.")
+        }
+    }
+
+    /// Kokoro на нейроядре: в Stream — главный голос, в LexiStream — дополнительный, для книг
+    private var kokoroMLSection: some View {
+        Section {
+            kokoroMLStatus
+        } header: {
+            SettingsView.header(neuralFirst ? String(localized: "Голос Kokoro") : String(localized: "Нейроядро Kokoro — для озвучки книг"))
+        } footer: {
+            Group {
+                if neuralFirst {
+                    Text("Чистый звук и \(NeuralVoice.voices.count) голосов, читает и при заблокированном экране. Скачивается несколько минут (\(KokoroML.downloadSize)) — лучше по Wi-Fi.")
+                } else {
+                    Text("Английские книги без пауз, подсвечивается каждое слово. Скачивается отдельно (\(KokoroML.downloadSize)).")
+                }
+            }
+            .textSelection(.enabled)
+        }
+    }
+
+    /// Голос, которым читаются английские книги, — его и слушаем
+    private var bookVoiceID: Int {
+        let choice = voice.bookChoice(BookLanguage.english)
+        return choice.hasPrefix("kokoro:") ? Int(choice.dropFirst(7)) ?? voice.selectedVoice : voice.selectedVoice
+    }
+
+    /// «Прослушать» голос книг на нейроядре — своим проигрывателем, как во вкладке «Озвучка» плеера
+    private var mlPreviewButton: some View {
+        let id = bookVoiceID
+        return Button {
+            if preview.active == id { preview.stop() } else { preview.play(id) }
+        } label: {
+            HStack {
+                Label(preview.playing == id ? "Остановить" : "Прослушать",
+                      systemImage: preview.playing == id ? "stop.fill" : "speaker.wave.2.fill")
+                if preview.preparing == id {
+                    Spacer()
+                    ProgressView()
+                    Text("Готовлю голос…")
+                        .font(.footnote)
+                        .foregroundColor(Color.brandMuted)
+                }
+            }
+        }
+    }
+
     @ViewBuilder
     private var status: some View {
         switch voice.phase {
@@ -122,7 +184,8 @@ struct NeuralVoiceSettingsView: View {
             Button {
                 voice.download()
             } label: {
-                Label("Скачать голос (\(NeuralVoice.downloadSize))", systemImage: "arrow.down.circle.fill")
+                Label(neuralFirst ? "Скачать лёгкую версию (\(NeuralVoice.downloadSize))" : "Скачать голос (\(NeuralVoice.downloadSize))",
+                      systemImage: "arrow.down.circle.fill")
             }
             // Идёт загрузка голоса Piper — по одной за раз
             .disabled(voice.isDownloading)
@@ -149,7 +212,8 @@ struct NeuralVoiceSettingsView: View {
             Button {
                 kokoroML.download()
             } label: {
-                Label("Скачать (\(KokoroML.downloadSize))", systemImage: "arrow.down.circle.fill")
+                Label(neuralFirst ? "Скачать голос (\(KokoroML.downloadSize))" : "Скачать (\(KokoroML.downloadSize))",
+                      systemImage: "arrow.down.circle.fill")
             }
         case .downloading:
             HStack(spacing: 10) {
@@ -158,6 +222,7 @@ struct NeuralVoiceSettingsView: View {
                     .foregroundColor(Color.brandMuted)
             }
         case .ready:
+            if neuralFirst { mlPreviewButton }
             Toggle("Загружать при запуске", isOn: $preloadKokoro)
                 .onChange(of: preloadKokoro) { _, isOn in if isOn { kokoroML.preloadIfReading() } }
             Button("Удалить", role: .destructive) { isConfirmingMLRemove = true }

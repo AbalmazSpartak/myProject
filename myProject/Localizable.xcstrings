@@ -65,6 +65,22 @@
         }
       }
     },
+    "%@ · скачано глав: %lld из %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · chapters downloaded: %lld of %lld"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · скачано глав: %lld из %lld"
+          }
+        }
+      }
+    },
     "%@ на повторение" : {
       "localizations" : {
         "en" : {
@@ -493,6 +509,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kokoro · ещё голоса"
+          }
+        }
+      }
+    },
+    "LibriVox не ответил. Попробовать снова" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "LibriVox didn't respond. Try again"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "LibriVox не ответил. Попробовать снова"
           }
         }
       }
@@ -3777,6 +3809,22 @@
         }
       }
     },
+    "Голос Kokoro" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kokoro voice"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Голос Kokoro"
+          }
+        }
+      }
+    },
     "Голос · %@" : {
       "localizations" : {
         "en" : {
@@ -3921,6 +3969,38 @@
         }
       }
     },
+    "Голоса Kokoro" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kokoro voices"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Голоса Kokoro"
+          }
+        }
+      }
+    },
+    "Голоса Kokoro читают только английские книги." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kokoro voices read English books only."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Голоса Kokoro читают только английские книги."
+          }
+        }
+      }
+    },
     "Голоса по героям (тест): размечены %@ (номера с нуля). " : {
       "localizations" : {
         "en" : {
@@ -3933,6 +4013,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Голоса по героям (тест): размечены %@ (номера с нуля). "
+          }
+        }
+      }
+    },
+    "Голоса появятся, когда вы скачаете голос: Настройки → «Озвучка» → «Нейросетевой голос»." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voices will appear once you download a voice: Settings → “Narration” → “Neural voice”."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Голоса появятся, когда вы скачаете голос: Настройки → «Озвучка» → «Нейросетевой голос»."
           }
         }
       }
@@ -4189,6 +4285,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Для вас: "
+          }
+        }
+      }
+    },
+    "Для этой книги записи нет." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There's no recording of this book."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Для этой книги записи нет."
           }
         }
       }
@@ -4593,6 +4705,22 @@
         }
       }
     },
+    "Ещё %lld голосов и чистый звук, без звона — скачайте «Голос Kokoro»: Настройки → «Озвучка» → «Нейросетевой голос»." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld more voices and clean sound without ringing — download “Kokoro voice”: Settings → “Narration” → “Neural voice”."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ещё %lld голосов и чистый звук, без звона — скачайте «Голос Kokoro»: Настройки → «Озвучка» → «Нейросетевой голос»."
+          }
+        }
+      }
+    },
     "Ещё %lld мин" : {
       "localizations" : {
         "en" : {
@@ -4689,6 +4817,22 @@
         }
       }
     },
+    "Женский" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Female"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Женский"
+          }
+        }
+      }
+    },
     "Живой голос" : {
       "localizations" : {
         "en" : {
@@ -4733,6 +4877,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Живой голос · %@"
+          }
+        }
+      }
+    },
+    "Живой голос есть только у книг из каталога." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Human narration is available only for books from the catalog."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Живой голос есть только у книг из каталога."
           }
         }
       }
@@ -5345,6 +5505,22 @@
         }
       }
     },
+    "Записи чтецов LibriVox. Скачанные главы слушаются без интернета." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recordings by LibriVox readers. Downloaded chapters play offline."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Записи чтецов LibriVox. Скачанные главы слушаются без интернета."
+          }
+        }
+      }
+    },
     "Записываю озвучку: %@" : {
       "localizations" : {
         "en" : {
@@ -5373,6 +5549,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Записываю: %@ · %lld%%"
+          }
+        }
+      }
+    },
+    "Запись LibriVox" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "LibriVox recording"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Запись LibriVox"
           }
         }
       }
@@ -5841,6 +6033,22 @@
         }
       }
     },
+    "Им книга читается по ▶ — и в следующий раз тоже. Скачанный «Живой голос» тоже можно выбрать." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This voice reads the book when you tap ▶, next time too. You can also pick a downloaded “Human narration”."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Им книга читается по ▶ — и в следующий раз тоже. Скачанный «Живой голос» тоже можно выбрать."
+          }
+        }
+      }
+    },
     "Имена появятся по мере чтения." : {
       "localizations" : {
         "en" : {
@@ -5981,6 +6189,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ищу живую озвучку в LibriVox…"
+          }
+        }
+      }
+    },
+    "Ищу записи LibriVox…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Looking for LibriVox recordings…"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ищу записи LibriVox…"
           }
         }
       }
@@ -6657,6 +6881,38 @@
         }
       }
     },
+    "Книги читает голос на нейроядре, а эта версия — только «Озвучить» в выделенном тексте. Можно удалить: освободится %@, а выделенное прочитает голос iPhone." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Books are read by the Neural Engine voice; this version only does “Pronounce” for selected text. You can delete it to free %@ — selected text will then be read by the iPhone voice."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Книги читает голос на нейроядре, а эта версия — только «Озвучить» в выделенном тексте. Можно удалить: освободится %@, а выделенное прочитает голос iPhone."
+          }
+        }
+      }
+    },
+    "Книги читает голос на нейроядре. Эта версия нужна только для «Озвучить» в выделенном тексте — без неё его читает голос iPhone." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Books are read by the Neural Engine voice. This version is only for “Pronounce” on selected text — without it, the iPhone voice reads it."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Книги читает голос на нейроядре. Эта версия нужна только для «Озвучить» в выделенном тексте — без неё его читает голос iPhone."
+          }
+        }
+      }
+    },
     "Кнопка «Значение в этом предложении» в карточке слова в читалке. Слово и предложение уходят на наш сервер (ИИ Claude), без имени и почты. Обычная — быстрая; более точная — точнее подбирает значение и тратит 3 подсказки из дневного запаса вместо одной. Где есть Apple Intelligence, значение показывается сразу и бесплатно." : {
       "localizations" : {
         "en" : {
@@ -7025,6 +7281,22 @@
         }
       }
     },
+    "Лёгкая версия Kokoro" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kokoro Lite"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Лёгкая версия Kokoro"
+          }
+        }
+      }
+    },
     "Лёгкие голоса Piper для книг на английском, русском, польском, немецком и других языках. Если голоса нет, книгу читает голос iPhone." : {
       "localizations" : {
         "en" : {
@@ -7149,6 +7421,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Меньше"
+          }
+        }
+      }
+    },
+    "Меньше места (%@), но звук хуже — бывает звон — и голосов всего %lld. Нужна, только если на iPhone мало места." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Takes less space (%@), but sounds worse — there can be a ringing — and has only %lld voices. Only needed if your iPhone is low on storage."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Меньше места (%@), но звук хуже — бывает звон — и голосов всего %lld. Нужна, только если на iPhone мало места."
           }
         }
       }
@@ -7421,6 +7709,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Моя тема %lld"
+          }
+        }
+      }
+    },
+    "Мужской" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Male"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Мужской"
           }
         }
       }
@@ -8349,6 +8653,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Нейросетевые · Kokoro"
+          }
+        }
+      }
+    },
+    "Нейроядро Kokoro — для озвучки книг" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kokoro on the Neural Engine — for reading books"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нейроядро Kokoro — для озвучки книг"
           }
         }
       }
@@ -12065,6 +12385,22 @@
         }
       }
     },
+    "Прослушать %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Listen to %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Прослушать %@"
+          }
+        }
+      }
+    },
     "Прослушать выбранный голос" : {
       "localizations" : {
         "en" : {
@@ -13581,6 +13917,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Скачать книгу"
+          }
+        }
+      }
+    },
+    "Скачать лёгкую версию (%@)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Download lite version (%@)"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скачать лёгкую версию (%@)"
           }
         }
       }
@@ -16657,6 +17009,22 @@
         }
       }
     },
+    "Чистый звук и %lld голосов, читает и при заблокированном экране. Скачивается несколько минут (%@) — лучше по Wi-Fi." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clean sound and %lld voices, reads with the screen locked too. Takes a few minutes to download (%@) — Wi-Fi is best."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чистый звук и %lld голосов, читает и при заблокированном экране. Скачивается несколько минут (%@) — лучше по Wi-Fi."
+          }
+        }
+      }
+    },
     "Читаем" : {
       "localizations" : {
         "en" : {
@@ -17393,6 +17761,22 @@
         }
       }
     },
+    "американский" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "American"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "американский"
+          }
+        }
+      }
+    },
     "без русских букв" : {
       "localizations" : {
         "en" : {
@@ -17405,6 +17789,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "без русских букв"
+          }
+        }
+      }
+    },
+    "британский" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "British"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "британский"
           }
         }
       }
@@ -17665,6 +18065,22 @@
         }
       }
     },
+    "женский" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "female"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "женский"
+          }
+        }
+      }
+    },
     "запись не удалась" : {
       "localizations" : {
         "en" : {
@@ -17857,6 +18273,22 @@
         }
       }
     },
+    "мужской" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "male"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "мужской"
+          }
+        }
+      }
+    },
     "на iPhone мало места" : {
       "localizations" : {
         "en" : {
@@ -17933,6 +18365,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "неизвестная ошибка"
+          }
+        }
+      }
+    },
+    "нейросетевой голос" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "neural voice"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "нейросетевой голос"
           }
         }
       }
@@ -18141,6 +18589,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "сегодня"
+          }
+        }
+      }
+    },
+    "скачано глав: %lld из %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "chapters downloaded: %lld of %lld"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "скачано глав: %lld из %lld"
           }
         }
       }

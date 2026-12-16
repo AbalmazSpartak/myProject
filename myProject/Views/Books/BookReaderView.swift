@@ -97,6 +97,11 @@ struct BookReaderView: View {
     /// Язык книги — определяется при открытии
     @State var language = BookLanguage.english
     @State var isShowingContents = false
+    /// Окно «Главы» открыли из плеера — в нём переключатель «Главы | Озвучка» (PlayerVoicesView)
+    @State var contentsFromPlayer = false
+    @State var contentsTab = ReaderContentsTab.chapters
+    /// Что сделать, когда окно «Главы» закроется (живой голос: плеер записи и вопрос «Сменить чтеца?» — после окна)
+    @State var pendingContentsAction: (() -> Void)?
     /// Заметка к выделенному месту: фраза уже выбрана, ждём описание
     struct NoteDraft { let text: String; let paragraph: Int; let range: NSRange }
     /// Рукописная заметка: новая (id новый) или сохранённая; абзац — от начала книги
@@ -453,7 +458,13 @@ struct BookReaderView: View {
             SystemDefinitionView(term: defined.term)
                 .ignoresSafeArea()
         }
-        .sheet(isPresented: $isShowingContents) { contents }
+        .sheet(isPresented: $isShowingContents, onDismiss: {
+            contentsFromPlayer = false
+            contentsTab = .chapters
+            let action = pendingContentsAction
+            pendingContentsAction = nil
+            action?()
+        }) { contents }
         .sheet(isPresented: $isShowingMenu, onDismiss: {
             let action = pendingMenuAction
             pendingMenuAction = nil
@@ -484,7 +495,10 @@ struct BookReaderView: View {
                                          paragraphs: chapter.paragraphs, speech: speech, speed: $speechSpeed,
                                          sleep: sleep, sleepEndsAt: sleepEndsAt, onSleep: setSleep, onToggle: toggleReading,
                                          onSeek: { speech.start(from: $0) }, onChapter: playerChapter(_:),
-                                         onChapters: { isShowingContents = true }, onClose: closePlayer, onText: showText,
+                                         onChapters: {
+                                             contentsFromPlayer = true
+                                             isShowingContents = true
+                                         }, onClose: closePlayer, onText: showText,
                                          language: language, onNeuralVoice: switchNeuralVoice, onLiveVoice: switchToLive)
                             .transition(.identity)
                     }

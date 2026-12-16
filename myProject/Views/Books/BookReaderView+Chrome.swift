@@ -249,10 +249,34 @@ extension BookReaderView {
 
     var contents: some View {
         NavigationStack {
-            Group {
-                if AppDesign.isSketch { sketchContents } else { classicContents }
+            VStack(spacing: 0) {
+                // Из плеера — ещё и «Озвучка»: голос по умолчанию, голоса Kokoro, живой голос (Stream)
+                if contentsFromPlayer, AppScope.hasVoice {
+                    Picker("Раздел", selection: $contentsTab) {
+                        Text("Главы").tag(ReaderContentsTab.chapters)
+                        Text("Озвучка").tag(ReaderContentsTab.voices)
+                    }
+                    .pickerStyle(.segmented)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 8)
+                }
+                if contentsFromPlayer, contentsTab == .voices {
+                    PlayerVoicesView(book: book, language: language,
+                                     onKokoro: chooseKokoroVoice,
+                                     onPreferNeural: { LiveAudioStore.setPrefersLive(false, book: book.id) },
+                                     onLive: { audiobook in
+                                         pendingContentsAction = { switchToLive(audiobook) }
+                                         isShowingContents = false
+                                     },
+                                     onPreview: { if speech.isPlaying { speech.pause() } })
+                } else if AppDesign.isSketch {
+                    sketchContents
+                } else {
+                    classicContents
+                }
             }
-            .navigationTitle("Оглавление")
+            .background(Color.brandBackground.ignoresSafeArea())
+            .navigationTitle(contentsFromPlayer && contentsTab == .voices ? "Озвучка" : "Оглавление")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
