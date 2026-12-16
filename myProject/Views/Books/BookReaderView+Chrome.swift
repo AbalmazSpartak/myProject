@@ -227,7 +227,7 @@ extension BookReaderView {
             currentChapter: chapterIndex,
             isNight: isNight,
             hasBookmark: currentBookmark != nil,
-            onStyleChange: { style = .current() },
+            onStyleChange: { style = .current(book: book.id) },
             onSearch: { query in
                 pendingMenuAction = { searchQuery = query; isShowingSearch = true }
                 isShowingMenu = false
@@ -465,6 +465,6 @@ extension BookReaderView {
     private func toggleDayNight() {
         let next: ReaderTheme = isNight ? .paper : .night
         UserDefaults.standard.set(next.rawValue, forKey: ReaderSettings.themeKey)
-        style = .current()
+        style = .current(book: book.id)
     }
 }

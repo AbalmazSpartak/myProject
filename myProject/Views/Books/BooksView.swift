@@ -146,6 +146,7 @@ struct BooksView: View {
                     if LiveAudioPlayer.shared.isCurrent(bookToDelete.id) { LiveAudioPlayer.shared.stop() }
                     if LiveAudioDownloader.shared.isDownloading(bookToDelete.id) { LiveAudioDownloader.shared.cancel() }
                     LiveAudioStore.delete(book: bookToDelete.id)
+                    BookFontStore.delete(book: bookToDelete.id)
                     modelContext.delete(bookToDelete)
                 }
                 modelContext.saveReporting()

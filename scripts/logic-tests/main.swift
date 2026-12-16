@@ -1314,6 +1314,61 @@ do {
     expect(early == burst, "слово в самом начале — места для всплеска нет, как есть")
 }
 
+// MARK: - Шрифт книги из EPUB: CSS издателя, вшитые файлы, «шифровка» шрифтов
+do {
+    expectEqual(EPUBDocument.resolve("../Fonts/a.ttf", relativeTo: "OEBPS/Styles/main.css"), "OEBPS/Fonts/a.ttf", "шрифт: путь из CSS с ../")
+    expectEqual(EPUBDocument.resolve("a.ttf", relativeTo: "main.css"), "a.ttf", "шрифт: путь рядом с CSS в корне")
+    expectEqual(EPUBFonts.firstFamily(" \"Charis SIL\", Georgia, serif"), "Charis SIL", "шрифт: первое имя из списка")
+    expectEqual(EPUBFonts.firstFamily("serif"), nil, "шрифт: общее имя (serif) — не шрифт книги")
+    expectEqual(EPUBFonts.mainFamily(css: ["body { font-family: Georgia } p { font-family: 'Book Font' } h1 { font-family: Title }"],
+                                     bodyClasses: [], paragraphClasses: []), "Book Font", "шрифт: правило для p важнее body, заголовки не в счёт")
+    expectEqual(EPUBFonts.mainFamily(css: [".calibre { font-family: \"Charis\" } .title { font-family: Fancy }"],
+                                     bodyClasses: ["calibre"], paragraphClasses: []), "Charis", "шрифт: класс у <body> (Calibre)")
+    expectEqual(EPUBFonts.mainFamily(css: ["p:first-child { font-family: Drop } div.x span { font-family: Other }"],
+                                     bodyClasses: [], paragraphClasses: []), nil, "шрифт: буквица и чужие блоки — не основной текст")
+    expectEqual(EPUBFonts.fontFaces(in: "/* c */ @font-face { font-family: \"Book Font\"; src: url(../Fonts/b.otf) format('opentype'); }"),
+                [EPUBFonts.FontFace(family: "Book Font", urls: ["../Fonts/b.otf"])], "шрифт: @font-face — имя и файл")
+
+    let fontPath = "/System/Library/Fonts/Supplemental/Georgia.ttf"
+    if let font = FileManager.default.contents(atPath: fontPath) {
+        let identifier = "urn:uuid:12345678-90ab-cdef-1234-567890abcdef"
+        let idpf = EPUBFonts.deobfuscated(font, algorithm: .idpf, identifier: identifier)!
+        let adobe = EPUBFonts.deobfuscated(font, algorithm: .adobe, identifier: identifier)!
+        expect(idpf != font && EPUBFonts.deobfuscated(idpf, algorithm: .idpf, identifier: " " + identifier + "\n") == font,
+               "шрифт: IDPF-«шифровка» снимается тем же ключом (пробелы в номере не считаются)")
+        expect(adobe != font && EPUBFonts.deobfuscated(adobe, algorithm: .adobe, identifier: identifier) == font, "шрифт: Adobe-«шифровка» снимается")
+        expect(!EPUBFonts.isFont(idpf) && EPUBFonts.isFont(font), "шрифт: «зашифрованный» файл — не шрифт, расшифрованный — шрифт")
+
+        func epub(font file: Data, encrypted: Bool) -> Data {
+            let container = #"<container><rootfiles><rootfile full-path="OEBPS/content.opf"/></rootfiles></container>"#
+            let opf = """
+            <package unique-identifier="BookId"><metadata><dc:title>Fonts</dc:title>\
+            <dc:identifier id="isbn">978</dc:identifier><dc:identifier id="BookId">\(identifier)</dc:identifier></metadata>
+            <manifest><item id="c1" href="Text/ch1.xhtml"/></manifest><spine><itemref idref="c1"/></spine></package>
+            """
+            let css = "@font-face { font-family: 'Book Serif'; src: url(\"../Fonts/serif.ttf\"); } p.text { font-family: 'Book Serif', serif; }"
+            let html = #"<html><head><link rel="stylesheet" href="../Styles/main.css"/></head><body><h1>One</h1><p class="text">Hello there, reader.</p></body></html>"#
+            let encryption = #"<encryption><EncryptedData><EncryptionMethod Algorithm="http://www.idpf.org/2008/embedding"/><CipherData><CipherReference URI="OEBPS/Fonts/serif.ttf"/></CipherData></EncryptedData></encryption>"#
+            var files: [(name: String, data: Data)] = [("META-INF/container.xml", Data(container.utf8)), ("OEBPS/content.opf", Data(opf.utf8)),
+                                                       ("OEBPS/Styles/main.css", Data(css.utf8)), ("OEBPS/Text/ch1.xhtml", Data(html.utf8)),
+                                                       ("OEBPS/Fonts/serif.ttf", file)]
+            if encrypted { files.append(("META-INF/encryption.xml", Data(encryption.utf8))) }
+            return makeZip(files)
+        }
+        let plain = try BookParser.parseEPUB(epub(font: font, encrypted: false), fallbackTitle: "x")
+        expectEqual(plain.font?.family, "Book Serif", "шрифт: EPUB — имя основного шрифта")
+        expect(plain.font?.files.count == 1 && plain.font?.files.first?.data == font, "шрифт: EPUB — вшитый файл взят")
+        let obfuscated = try BookParser.parseEPUB(epub(font: idpf, encrypted: true), fallbackTitle: "x")
+        expect(obfuscated.font?.files.first?.data == font, "шрифт: EPUB — «зашифрованный» файл расшифрован по номеру книги")
+        let broken = try BookParser.parseEPUB(epub(font: idpf, encrypted: false), fallbackTitle: "x")
+        expect(broken.font?.family == "Book Serif" && broken.font?.files.isEmpty == true, "шрифт: нечитаемый файл пропущен, имя осталось")
+    } else {
+        print("  (шрифт Georgia на Mac не найден — проверки EPUB со шрифтом пропущены)")
+    }
+} catch {
+    expect(false, "шрифт: EPUB не разобрался — \(error)")
+}
+
 // MARK: - Итог
 
 if failures.isEmpty {

@@ -230,7 +230,7 @@ struct BookReaderView: View {
                     chapterID: chapterIndex,
                     paragraphs: linkedParagraphs,
                     plainParagraphs: chapter.paragraphs,
-                    readerFont: style.font,
+                    readerFont: style.typeface,
                     fontSize: style.fontSize,
                     textColor: style.text,
                     lineSpacing: style.fontSize * style.spacing.factor,
@@ -284,21 +284,21 @@ struct BookReaderView: View {
                 ReaderChapterText(
                     chapterID: chapterIndex,
                     paragraphs: linkedParagraphs,
-                    font: style.font.font(size: style.fontSize),
+                    font: style.typeface.font(size: style.fontSize),
                     textColor: style.text,
                     lineSpacing: style.fontSize * style.spacing.factor,
                     startParagraph: startParagraph,
                     speech: speech,
                     mark: mark,
                     translations: showsParallel ? chapterTranslations : [],
-                    translationFont: style.font.font(size: style.fontSize * 0.86),
+                    translationFont: style.typeface.font(size: style.fontSize * 0.86),
                     onShiftTranslation: shiftTranslation,
                     bookmarked: chapterBookmarks,
                     onScrollDirection: { setChromeHidden($0) },
                     onVisible: rememberVisiblePlace,
                     onTap: handleTap,
                     plainParagraphs: chapter?.paragraphs ?? [],
-                    uiFont: style.font.uiFont(size: style.fontSize),
+                    uiFont: style.typeface.uiFont(size: style.fontSize),
                     bookTitle: book.title,
                     language: language,
                     passage: bookPassage,
@@ -338,6 +338,8 @@ struct BookReaderView: View {
         .preferredColorScheme(isLeaving ? AppTheme.colorScheme : style.colorScheme)
         .background(BackSwipeWatcher(onBegin: { isLeaving = true }, onCancel: { isLeaving = false }))
         .readableColumn(PadLayout.readerWidth)
+        // Шрифт книги (EPUB) знает только читалка этой книги — подставляем его до первой разбивки на страницы
+        .onAppear { style = .current(book: book.id) }
         .onAppear(perform: setUpListening)
         .task {
             // Выражения базы для окна слова разбираются заранее, в фоне: первое нажатие на слово их уже не ждёт
@@ -547,7 +549,7 @@ struct BookReaderView: View {
                            onPageSearch: { mark.pageQuery = $0 })
                 .appThemedColorScheme()
         }
-        .sheet(isPresented: $isShowingAppearance, onDismiss: { style = .current() }) {
+        .sheet(isPresented: $isShowingAppearance, onDismiss: { style = .current(book: book.id) }) {
             ReaderAppearanceSheet()
                 .presentationDetents([.medium, .large])
                 .appThemedColorScheme()
