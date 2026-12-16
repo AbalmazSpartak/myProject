@@ -81,6 +81,22 @@
         }
       }
     },
+    "%@ — это не файл шрифта или он повреждён." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ is not a font file or it is damaged."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ — это не файл шрифта или он повреждён."
+          }
+        }
+      }
+    },
     "%lld %@, без нормы" : {
       "localizations" : {
         "en" : {
@@ -4093,6 +4109,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Добавить раздел"
+          }
+        }
+      }
+    },
+    "Добавить шрифт" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add Font"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Добавить шрифт"
+          }
+        }
+      }
+    },
+    "Добавленные" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Added"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Добавленные"
           }
         }
       }
@@ -12241,6 +12289,38 @@
         }
       }
     },
+    "Свои шрифты" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Custom Fonts"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Свои шрифты"
+          }
+        }
+      }
+    },
+    "Своих шрифтов пока нет." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No custom fonts yet."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Своих шрифтов пока нет."
+          }
+        }
+      }
+    },
     "Своя" : {
       "localizations" : {
         "en" : {
@@ -15441,6 +15521,22 @@
         }
       }
     },
+    "Управление шрифтами" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manage Fonts"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Управление шрифтами"
+          }
+        }
+      }
+    },
     "Уровень" : {
       "localizations" : {
         "en" : {
@@ -15613,6 +15709,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Учу"
+          }
+        }
+      }
+    },
+    "Файлы .ttf, .otf и .ttc из «Файлов». Шрифты хранятся только на этом устройстве и появляются в списках «Шрифт с засечками» и «Шрифт без засечек»." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : ".ttf, .otf and .ttc files from Files. Fonts are stored only on this device and appear in the Serif font and Sans-serif font lists."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Файлы .ttf, .otf и .ttc из «Файлов». Шрифты хранятся только на этом устройстве и появляются в списках «Шрифт с засечками» и «Шрифт без засечек»."
           }
         }
       }
@@ -16177,6 +16289,22 @@
         }
       }
     },
+    "Шрифт не добавлен" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Font Not Added"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Шрифт не добавлен"
+          }
+        }
+      }
+    },
     "Шрифт с засечками" : {
       "localizations" : {
         "en" : {
@@ -16509,6 +16637,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Яркость экрана"
+          }
+        }
+      }
+    },
+    "без русских букв" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "no Cyrillic"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "без русских букв"
           }
         }
       }
@@ -16925,6 +17069,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "многоголосая"
+          }
+        }
+      }
+    },
+    "моноширинный" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "monospaced"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "моноширинный"
           }
         }
       }

@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Настройки чтения из шестерёнки внизу читалки: вкладки значками, под ними — настройки выбранной.
-/// Пока одна вкладка — «Шрифт»; остальные добавляются в Tab
+/// Пока одна вкладка — «Шрифт» (в ней же свои шрифты — UserFontsView); остальные добавляются в Tab
 struct ReaderSettingsSheet: View {
     /// Любая правка — читалка перестраивает страницу сразу
     var onChange: () -> Void = {}
@@ -33,6 +33,8 @@ struct ReaderSettingsSheet: View {
     }
 
     @State private var tab = Tab.font
+    /// Свои шрифты (Управление шрифтами) — в меню шрифтов первым блоком
+    @State private var userFamilies = UserFontStore.families()
 
     private var changeKey: String {
         ["\(overridesBookFont)", "\(fontSize)", "\(weight)", category.rawValue, serifFamily, sansFamily, monoFamily]
@@ -40,21 +42,26 @@ struct ReaderSettingsSheet: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            header
-            tabBar
-            ScrollView {
-                VStack(alignment: .leading, spacing: 10) {
-                    switch tab {
-                    case .font: fontTab
+        NavigationStack {
+            VStack(spacing: 0) {
+                header
+                tabBar
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 10) {
+                        switch tab {
+                        case .font: fontTab
+                        }
                     }
+                    .padding(.horizontal, 20)
+                    .padding(.bottom, 30)
                 }
-                .padding(.horizontal, 20)
-                .padding(.bottom, 30)
             }
+            .padding(.top, 14)
+            .background(Color.brandBackground.ignoresSafeArea())
+            .toolbar(.hidden, for: .navigationBar)
         }
-        .padding(.top, 14)
-        .background(Color.brandBackground.ignoresSafeArea())
+        // «Назад» с экрана своих шрифтов — в цвет приложения, а не системный синий
+        .tint(.brandTint)
         .onAppear { ReaderSettings.migrateGeorgia() }
         .onChange(of: changeKey) { _, _ in onChange() }
     }
@@ -144,15 +151,25 @@ struct ReaderSettingsSheet: View {
                 }
             }
             Divider()
-            fontRow(String(localized: "Шрифт с засечками"), selection: $serifFamily, families: ReaderFontCatalog.serif, serif: true)
+            fontRow(String(localized: "Шрифт с засечками"), selection: $serifFamily, families: ReaderFontCatalog.serif,
+                    own: userFamilies.map(\.name), serif: true)
             Divider()
-            fontRow(String(localized: "Шрифт без засечек"), selection: $sansFamily, families: ReaderFontCatalog.sans, serif: false)
+            fontRow(String(localized: "Шрифт без засечек"), selection: $sansFamily, families: ReaderFontCatalog.sans,
+                    own: userFamilies.map(\.name), serif: false)
             Divider()
             pickerRow(String(localized: "Моноширинный шрифт"), value: ReaderFontCatalog.monoTitle(monoFamily),
                       valueFont: monoPreview(monoFamily)) {
                 Picker(String(localized: "Моноширинный шрифт"), selection: $monoFamily) {
-                    ForEach(ReaderFontCatalog.available(ReaderFontCatalog.mono), id: \.self) {
-                        Text(ReaderFontCatalog.monoTitle($0)).tag($0)
+                    let own = userFamilies.filter(\.isMonospaced).map(\.name)
+                    if !own.isEmpty {
+                        Section(String(localized: "Свои шрифты")) {
+                            ForEach(own, id: \.self) { Text($0).tag($0) }
+                        }
+                    }
+                    Section {
+                        ForEach(ReaderFontCatalog.available(ReaderFontCatalog.mono), id: \.self) {
+                            Text(ReaderFontCatalog.monoTitle($0)).tag($0)
+                        }
                     }
                 }
             }
@@ -165,15 +182,47 @@ struct ReaderSettingsSheet: View {
                 .foregroundColor(.brandMuted)
                 .padding(.horizontal, 4)
         }
+
+        sectionTitle(String(localized: "Свои шрифты"))
+        card {
+            NavigationLink {
+                UserFontsView(families: $userFamilies)
+            } label: {
+                HStack {
+                    Text("Управление шрифтами")
+                        .scaledFont(size: 16)
+                    Spacer()
+                    if !userFamilies.isEmpty {
+                        Text("\(userFamilies.count)")
+                            .scaledFont(size: 16)
+                            .foregroundColor(.brandMuted)
+                    }
+                    Image(systemName: "chevron.right")
+                        .scaledFont(size: 14, weight: .semibold)
+                        .foregroundColor(.brandMuted)
+                }
+                .foregroundColor(.brandDark)
+                .padding(.vertical, 14)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        }
     }
 
-    private func fontRow(_ title: String, selection: Binding<String>, families: [String], serif: Bool) -> some View {
+    private func fontRow(_ title: String, selection: Binding<String>, families: [String], own: [String], serif: Bool) -> some View {
         pickerRow(title, value: ReaderFontCatalog.title(selection.wrappedValue, serif: serif),
                   valueFont: Font(ReaderFontCatalog.font(family: selection.wrappedValue, serif: serif,
                                                          weight: ReaderFontCatalog.regularWeight, size: 16) as CTFont)) {
             Picker(title, selection: selection) {
-                ForEach(ReaderFontCatalog.available(families), id: \.self) {
-                    Text(ReaderFontCatalog.title($0, serif: serif)).tag($0)
+                if !own.isEmpty {
+                    Section(String(localized: "Свои шрифты")) {
+                        ForEach(own, id: \.self) { Text($0).tag($0) }
+                    }
+                }
+                Section {
+                    ForEach(ReaderFontCatalog.available(families), id: \.self) {
+                        Text(ReaderFontCatalog.title($0, serif: serif)).tag($0)
+                    }
                 }
             }
         }

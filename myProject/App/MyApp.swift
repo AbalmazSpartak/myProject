@@ -34,6 +34,8 @@ struct MyApp: App {
         AppScope.applyAtLaunch()
         AppLanguage.applyAtLaunch()
         AppFonts.register()
+        // Свои шрифты из Настроек → Шрифт → Управление шрифтами
+        UserFontStore.registerAll()
         SketchChrome.apply(AppDesign.isSketch)
         do {
             // База — в общей с виджетом папке: виджет «Повторение» оценивает слова прямо в ней
