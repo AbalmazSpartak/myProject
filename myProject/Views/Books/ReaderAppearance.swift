@@ -193,6 +193,8 @@ enum ReaderSettings {
     static let fontSizeKey = "reader_font_size"
     static let fontKey = "reader_font"
     static let spacingKey = "reader_spacing"
+    /// true — всегда шрифт из «Оформления»; false — у книги со своим шрифтом (EPUB) текст идёт им
+    static let overridesBookFontKey = "reader_overrides_book_font"
     /// Переносы слов по слогам; выключено — слово переносится на следующую строку целиком
     nonisolated static let hyphenationKey = "reader_hyphenation"
     nonisolated static var hyphenationFactor: Float { UserDefaults.standard.bool(forKey: hyphenationKey) ? 1 : 0 }
@@ -244,11 +246,17 @@ struct ReaderStyle: Equatable {
     var night = NightPalette.standard
     /// Статусы слов из словаря в тексте
     var showsStatus = false
+    /// Шрифт самой книги (PostScript-имя), если он есть и не переопределён в «Оформлении»
+    var bookFontName: String?
+
+    /// Чем набирать текст: шрифт книги или выбранный в «Оформлении»
+    var typeface: ReaderTypeface { ReaderTypeface(choice: font, bookFontName: bookFontName) }
 
     /// Снимок настроек. Читалка берёт его при открытии и после шторки «Оформление», а не на каждый кадр:
     /// чтение и разбор настроек для каждого абзаца делали прокрутку в 4 раза рывистее (замер Instruments)
-    static func current() -> ReaderStyle {
+    static func current(book: UUID? = nil) -> ReaderStyle {
         let defaults = UserDefaults.standard
+        let bookFontName = defaults.bool(forKey: ReaderSettings.overridesBookFontKey) ? nil : book.flatMap(BookFontLoader.fontName(book:))
         return ReaderStyle(
             theme: defaults.string(forKey: ReaderSettings.themeKey).flatMap(ReaderTheme.init(rawValue:)) ?? .app,
             fontSize: defaults.object(forKey: ReaderSettings.fontSizeKey) as? Double ?? ReaderSettings.defaultFontSize,
@@ -260,7 +268,8 @@ struct ReaderStyle: Equatable {
             night: NightPalette(brightness: defaults.object(forKey: ReaderSettings.nightBrightnessKey) as? Double ?? NightPalette.standard.brightness,
                                 warmth: defaults.object(forKey: ReaderSettings.nightWarmthKey) as? Double ?? NightPalette.standard.warmth,
                                 text: defaults.object(forKey: ReaderSettings.nightTextKey) as? Double ?? NightPalette.standard.text),
-            showsStatus: defaults.bool(forKey: ReaderSettings.wordStatusKey) && !AppMode.isReaderOnly)
+            showsStatus: defaults.bool(forKey: ReaderSettings.wordStatusKey) && !AppMode.isReaderOnly,
+            bookFontName: bookFontName)
     }
 
     private static func phonics(_ defaults: UserDefaults) -> Set<PhonicsOption>? {
@@ -325,6 +334,7 @@ struct ReaderAppearanceSheet: View {
     @AppStorage(ReaderSettings.fontKey) private var font = ReaderFont.serif
     @AppStorage(ReaderSettings.spacingKey) private var spacing = ReaderSpacing.normal
     @AppStorage(ReaderSettings.hyphenationKey) private var hyphenation = false
+    @AppStorage(ReaderSettings.overridesBookFontKey) private var overridesBookFont = false
     @AppStorage(AppMode.storageKey) private var mode = AppMode.learning
     @AppStorage(ReaderSettings.layoutKey) private var layout = ReaderLayout.pages
     @AppStorage(ReaderSettings.pageTurnKey) private var pageTurn = ReaderPageTurn.slide
@@ -411,7 +421,7 @@ struct ReaderAppearanceSheet: View {
 
     /// Всё, что меняет вид книги: читалка перестраивается сразу, не дожидаясь закрытия окна
     private var changeKey: String {
-        [theme.rawValue, "\(fontSize)", font.rawValue, spacing.rawValue, "\(hyphenation)", layout.rawValue,
+        [theme.rawValue, "\(fontSize)", font.rawValue, "\(overridesBookFont)", spacing.rawValue, "\(hyphenation)", layout.rawValue,
          pageTurn.rawValue, "\(tapTranslation)", phonicsMode, phonicsRules, "\(wordStatus)",
          "\(nightBrightness)", "\(nightWarmth)", "\(nightText)"].joined(separator: "|")
     }
@@ -517,6 +527,14 @@ struct ReaderAppearanceSheet: View {
 
         section(String(localized: "Шрифт"))
         ChoiceSegments(selection: $font) { $0.title }
+        Toggle("Переопределить шрифт книги", isOn: $overridesBookFont)
+            .scaledFont(size: 16, weight: .semibold)
+            .tint(Color.brandTint)
+        Text(overridesBookFont
+             ? "Все книги — шрифтом, выбранным выше."
+             : "Книга, в которую издатель вложил свой шрифт, идёт им. Остальные — шрифтом, выбранным выше.")
+            .scaledFont(size: 13)
+            .foregroundColor(Color.brandMuted)
 
         section(String(localized: "Интервал между строками"))
         ChoiceSegments(selection: $spacing) { $0.title }
@@ -529,6 +547,7 @@ struct ReaderAppearanceSheet: View {
             theme = .app
             fontSize = ReaderSettings.defaultFontSize
             font = .serif
+            overridesBookFont = false
             spacing = .normal
             hyphenation = false
             layout = .pages

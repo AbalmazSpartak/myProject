@@ -159,7 +159,7 @@ enum Backup {
     /// после восстановления приложение пересчитает их само
     private static let settingsKeys = [
         "app_theme", AppMode.storageKey, AppMode.askKey, "translation_mode", "show_word_images", Haptics.enabledKey, OverviewLayout.storageKey, PolyglotProgress.storageKey, RaceBotLevel.storageKey, RaceWordSource.storageKey, RaceAnswerMode.storageKey,
-        ReaderSettings.themeKey, ReaderSettings.fontSizeKey, ReaderSettings.fontKey, ReaderSettings.spacingKey,
+        ReaderSettings.themeKey, ReaderSettings.fontSizeKey, ReaderSettings.fontKey, ReaderSettings.overridesBookFontKey, ReaderSettings.spacingKey,
         ReaderSettings.nightBrightnessKey, ReaderSettings.nightWarmthKey, ReaderSettings.nightTextKey, "scan_hide_learning",
         DailyReminder.enabledKey, DailyReminder.timeKey, CloudContext.enabledKey, CloudContext.qualityKey, BookWordsAI.choiceKey,
         SpeechSettings.accentKey, SpeechSettings.rateKey, SpeechSettings.bookRateKey, NeuralVoice.wordHighlightKey, SpeechSettings.autoSpeakKey, SpeechSettings.voiceKey,

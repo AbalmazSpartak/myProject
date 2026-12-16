@@ -44,7 +44,13 @@ final class Book {
     /// Книга из разобранного текста; главы кодируются в фоне, главный поток не ждёт
     static func make(_ parsed: ParsedBook, gutenbergID: Int? = nil) async -> Book {
         let data = await Task.detached(priority: .userInitiated) { encodeChapters(parsed.chapters) }.value
-        return Book(parsed, chaptersData: data, gutenbergID: gutenbergID)
+        let book = Book(parsed, chaptersData: data, gutenbergID: gutenbergID)
+        // Шрифт книги — файлами рядом с базой (BookFontStore), по номеру книги
+        if let font = parsed.font {
+            let id = book.id
+            await Task.detached(priority: .userInitiated) { BookFontStore.save(font, book: id) }.value
+        }
+        return book
     }
 
     convenience init(_ parsed: ParsedBook, gutenbergID: Int? = nil) {

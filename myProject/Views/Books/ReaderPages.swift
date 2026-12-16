@@ -9,7 +9,7 @@ struct ReaderPagedText: View, Equatable {
     let chapterID: Int
     let paragraphs: [AttributedString]
     let plainParagraphs: [String]
-    let readerFont: ReaderFont
+    let readerFont: ReaderTypeface
     let fontSize: CGFloat
     let textColor: Color
     let lineSpacing: CGFloat
@@ -130,7 +130,7 @@ struct ReaderPagedText: View, Equatable {
 
     /// Размер и шрифт, под которые делят страницы: сменились — делить заново
     func pageKey(_ size: CGSize) -> String {
-        "\(Int(size.width))x\(Int(size.height))-\(readerFont.rawValue)-\(fontSize)-\(lineSpacing)-\(hyphenation)"
+        "\(Int(size.width))x\(Int(size.height))-\(readerFont.id)-\(fontSize)-\(lineSpacing)-\(hyphenation)"
     }
 
     var body: some View {

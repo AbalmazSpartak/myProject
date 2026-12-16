@@ -34,6 +34,8 @@ nonisolated struct ParsedBook: Sendable {
     var chapters: [BookChapter]
     /// Формат файла для страницы книги: «EPUB», «FB2», «PDF», «TXT»; пусто — неизвестен
     var format = ""
+    /// Основной шрифт текста из CSS книги (EPUB); nil — книга шрифт не задаёт, читаем шрифтом из «Оформления»
+    var font: BookFont?
 }
 
 /// EPUB: ZIP с главами в XHTML; порядок глав, название, автор и обложка — в файле .opf
@@ -43,6 +45,8 @@ nonisolated struct EPUBDocument {
     let chapterPaths: [String]
     let title: String?
     let author: String?
+    /// Уникальный номер книги из .opf (<dc:identifier>, на который указывает unique-identifier) — ключ к шрифтам, «зашифрованным» по стандарту EPUB
+    let uniqueIdentifier: String?
     private let coverPath: String?
 
     init?(data: Data) {
@@ -58,6 +62,7 @@ nonisolated struct EPUBDocument {
             chapterPaths = fallback
             title = nil
             author = nil
+            uniqueIdentifier = nil
             coverPath = nil
             return
         }
@@ -83,6 +88,14 @@ nonisolated struct EPUBDocument {
         chapterPaths = spine.isEmpty ? fallback : spine
         title = Self.element("dc:title", in: opf)
         author = Self.element("dc:creator", in: opf)
+        uniqueIdentifier = Self.allMatches("<package\\b[^>]*>", in: opf).first
+            .flatMap { Self.firstMatch("<package\\b[^>]*\\bunique-identifier\\s*=\\s*[\"']([^\"']+)[\"']", in: $0) }
+            .flatMap { id in
+                Self.allMatches("<dc:identifier\\b[^>]*>[\\s\\S]*?</dc:identifier>", in: opf)
+                    .first { Self.attribute("id", in: $0) == id }
+            }
+            .flatMap { Self.firstMatch(">([\\s\\S]*?)</dc:identifier>", in: $0) }
+            .map { HTMLText.decoded($0).trimmingCharacters(in: .whitespacesAndNewlines) }
         coverPath = cover
     }
 
@@ -534,7 +547,8 @@ nonisolated enum BookParser {
         }
         let cleaned = BookCleanup.clean(splitByHeadings(chapters), title: epub.title ?? fallbackTitle, author: epub.author ?? "")
         guard !cleaned.isEmpty else { throw ParseError.empty }
-        return ParsedBook(title: epub.title ?? fallbackTitle, author: epub.author ?? "", cover: epub.cover, chapters: cleaned, format: "EPUB")
+        return ParsedBook(title: epub.title ?? fallbackTitle, author: epub.author ?? "", cover: epub.cover, chapters: cleaned, format: "EPUB",
+                          font: EPUBFonts.mainFont(in: epub))
     }
 
     /// FB2 — XML: разделы <section> с заголовком и абзацами <p>, стихи — строками <v>; обложка — картинкой в <binary>.

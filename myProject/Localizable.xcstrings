@@ -2609,6 +2609,22 @@
         }
       }
     },
+    "Все книги — шрифтом, выбранным выше." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All books use the font chosen above."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Все книги — шрифтом, выбранным выше."
+          }
+        }
+      }
+    },
     "Все места, где встречается «%@»" : {
       "localizations" : {
         "en" : {
@@ -6109,6 +6125,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Книга — лучший отдых"
+          }
+        }
+      }
+    },
+    "Книга, в которую издатель вложил свой шрифт, идёт им. Остальные — шрифтом, выбранным выше." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Books with a font embedded by the publisher use it. Others use the font chosen above."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Книга, в которую издатель вложил свой шрифт, идёт им. Остальные — шрифтом, выбранным выше."
           }
         }
       }
@@ -9629,6 +9661,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Перенос слов"
+          }
+        }
+      }
+    },
+    "Переопределить шрифт книги" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Override book font"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Переопределить шрифт книги"
           }
         }
       }
