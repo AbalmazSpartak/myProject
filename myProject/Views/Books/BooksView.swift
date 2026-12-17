@@ -20,6 +20,7 @@ struct BooksView: View {
     @State private var listenBook: Book?
     @State private var isImporting = false
     @State private var isShowingCatalog = false
+    @State private var isShowingTextImport = false
     @State private var isParsing = false
     @State private var importProgress = BookImportProgress()
     @State private var errorMessage: String?
@@ -133,6 +134,10 @@ struct BooksView: View {
             GutenbergCatalogView()
                 .appThemedColorScheme()
         }
+        .sheet(isPresented: $isShowingTextImport) {
+            TextImportView()
+                .appThemedColorScheme()
+        }
         .lxAlert(String(localized: "Не получилось"), isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
             Button("OK", role: .cancel) {}
         } message: {
@@ -184,7 +189,7 @@ struct BooksView: View {
             search: searchField,
             onRead: { openedBook = $0 },
             onListen: { listenBook = $0 },
-            onAdd: { isImporting = true },
+            onAdd: { open($0) },
             onDelete: { bookToDelete = $0 },
             onSearchAudio: { tab = .audio },
             // На главной поле поиска — под шапкой, по кружку с лупой
@@ -429,6 +434,15 @@ struct BooksView: View {
                     .padding(.top, 8)
                     .allowsHitTesting(false)
             }
+        }
+    }
+
+    /// Пункт меню «＋ Добавить книгу»
+    private func open(_ source: BookSource) {
+        switch source {
+        case .file: isImporting = true
+        case .catalog: isShowingCatalog = true
+        case .text: isShowingTextImport = true
         }
     }
 
