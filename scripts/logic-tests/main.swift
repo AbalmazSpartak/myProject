@@ -430,6 +430,56 @@ do {
     }() { passed += 1 } else { failures.append("cbz без картинок: нет ошибки emptyComic") }
 } catch { failures.append("комикс упал: \(error)") }
 
+// MARK: - Каталоги OPDS
+
+let opdsFeed = """
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/terms/">
+<title>Домашняя библиотека</title>
+<link rel="next" type="application/atom+xml;profile=opds-catalog" href="?page=2"/>
+<link rel="search" type="application/opensearchdescription+xml" href="/opds/search.xml"/>
+<entry><title>По авторам</title><id>authors</id><content type="text">Все авторы</content>
+<link rel="subsection" type="application/atom+xml;profile=opds-catalog;kind=navigation" href="/opds/authors"/></entry>
+<entry><title>Война и мир</title><id>book-1</id><dc:creator>Лев Толстой</dc:creator>
+<content type="html">&lt;p&gt;Роман-эпопея&lt;/p&gt;</content>
+<link rel="http://opds-spec.org/acquisition/buy" type="application/epub+zip" href="/buy/1"/>
+<link rel="http://opds-spec.org/acquisition" type="application/pdf" href="/get/1.pdf"/>
+<link rel="http://opds-spec.org/acquisition" type="application/x-fictionbook+xml" href="/get/1.fb2"/>
+<link rel="http://opds-spec.org/acquisition" type="application/x-cbr" href="/get/1.cbr"/>
+<link rel="http://opds-spec.org/image/thumbnail" type="image/jpeg" href="/covers/1.jpg"/></entry>
+</feed>
+"""
+if let feed = OPDS.parse(Data(opdsFeed.utf8), base: URL(string: "http://192.168.1.5:8080/opds")!) {
+    expectEqual(feed.title, "Домашняя библиотека", "opds: название ленты")
+    expectEqual(feed.next?.absoluteString ?? "", "http://192.168.1.5:8080/opds?page=2", "opds: следующая страница — относительная ссылка")
+    expectEqual(feed.searchDescription?.absoluteString ?? "", "http://192.168.1.5:8080/opds/search.xml", "opds: описание поиска")
+    expectEqual(feed.entries.count, 2, "opds: две записи")
+    expectEqual(feed.entries.first?.navigation?.absoluteString ?? "", "http://192.168.1.5:8080/opds/authors", "opds: раздел ведёт на ленту")
+    expect(feed.entries.first?.isPublication == false, "opds: раздел — не книга")
+    let book = feed.entries.last
+    expectEqual(book?.author ?? "", "Лев Толстой", "opds: автор из dc:creator")
+    expectEqual(book?.summary ?? "", "Роман-эпопея", "opds: описание из HTML без тегов")
+    expectEqual(book?.acquisitions.map { OPDS.fileExtension(forType: $0.type) ?? "?" } ?? [], ["fb2", "pdf"],
+                "opds: файлы — FB2 раньше PDF, без «купить» и без CBR, которого приложение не открывает")
+    expectEqual(book?.thumbnail?.absoluteString ?? "", "http://192.168.1.5:8080/covers/1.jpg", "opds: обложка")
+} else { failures.append("opds: лента не разобралась") }
+expect(OPDS.parse(Data("<html><body>не каталог</body></html>".utf8), base: URL(string: "https://example.com")!) == nil, "opds: страница сайта — не лента")
+let osd = """
+<OpenSearchDescription xmlns="http://a9.com/-/spec/opensearch/1.1/">
+<Url type="text/html" template="https://example.com/search?q={searchTerms}"/>
+<Url type="application/atom+xml;profile=opds-catalog" template="https://example.com/opds/search?q={searchTerms}&amp;page={startPage?}"/>
+</OpenSearchDescription>
+"""
+let template = OPDS.searchTemplate(fromDescription: Data(osd.utf8)) ?? ""
+expectEqual(template, "https://example.com/opds/search?q={searchTerms}&page={startPage?}", "opds: шаблон поиска — тот, что для Atom")
+expectEqual(OPDS.searchURL(template: template, query: "war & peace")?.absoluteString ?? "", "https://example.com/opds/search?q=war%20%26%20peace&page=",
+            "opds: запрос в адресе, необязательное — пусто")
+expectEqual(OPDS.fileExtension(forType: "application/epub+zip; charset=binary"), "epub", "opds: тип с параметрами")
+expectEqual(OPDS.fileExtension(forType: "application/x-mobi8-ebook"), "azw3", "opds: AZW3")
+let htmlWithCatalog = Data("<html><head><link rel=\"alternate\" type=\"application/atom+xml;profile=opds-catalog\" href=\"/opds\"></head></html>".utf8)
+expectEqual(OPDS.catalogLink(inHTML: htmlWithCatalog, base: URL(string: "https://lib.example.org/")!)?.absoluteString ?? "", "https://lib.example.org/opds",
+            "opds: ссылка на каталог со страницы сайта")
+
 // MARK: - Закладки и заметки в книге
 
 let parsed = ParsedBook(title: "T", author: "A", cover: nil, chapters: [BookChapter(title: "C", paragraphs: ["p"])])

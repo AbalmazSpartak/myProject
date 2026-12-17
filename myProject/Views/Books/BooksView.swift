@@ -21,6 +21,7 @@ struct BooksView: View {
     @State private var isImporting = false
     @State private var isShowingCatalog = false
     @State private var isShowingTextImport = false
+    @State private var isShowingOPDS = false
     @State private var isParsing = false
     @State private var importProgress = BookImportProgress()
     @State private var errorMessage: String?
@@ -136,6 +137,10 @@ struct BooksView: View {
         }
         .sheet(isPresented: $isShowingTextImport) {
             TextImportView()
+                .appThemedColorScheme()
+        }
+        .sheet(isPresented: $isShowingOPDS) {
+            OPDSCatalogsView()
                 .appThemedColorScheme()
         }
         .lxAlert(String(localized: "Не получилось"), isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
@@ -443,6 +448,7 @@ struct BooksView: View {
         case .file: isImporting = true
         case .catalog: isShowingCatalog = true
         case .text: isShowingTextImport = true
+        case .opds: isShowingOPDS = true
         }
     }
 

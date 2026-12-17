@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Откуда добавить книгу: меню «＋ Добавить книгу» в библиотеке
 enum BookSource: String, CaseIterable, Identifiable {
-    case file, catalog, text
+    case file, catalog, text, opds
 
     var id: Self { self }
 
@@ -11,6 +11,7 @@ enum BookSource: String, CaseIterable, Identifiable {
         case .file: String(localized: "Из файла")
         case .catalog: String(localized: "Из каталога Gutenberg")
         case .text: String(localized: "Из вставленного текста")
+        case .opds: String(localized: "Каталоги OPDS")
         }
     }
 
@@ -19,6 +20,7 @@ enum BookSource: String, CaseIterable, Identifiable {
         case .file: "folder"
         case .catalog: "books.vertical"
         case .text: "doc.on.clipboard"
+        case .opds: "building.columns"
         }
     }
 
