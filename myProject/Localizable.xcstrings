@@ -481,6 +481,22 @@
         }
       }
     },
+    "EPUB, FB2, MOBI, PDF и другие" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "EPUB, FB2, MOBI, PDF and more"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "EPUB, FB2, MOBI, PDF и другие"
+          }
+        }
+      }
+    },
     "It was a bright cold day in April. — Был ясный холодный апрельский день." : {
       "localizations" : {
         "en" : {
@@ -1025,6 +1041,22 @@
         }
       }
     },
+    "«Мои книги» → первая карточка «＋ Добавить книгу» — книга, которую вы скачали сами: EPUB, FB2, MOBI, AZW3, PDF, TXT, Markdown или HTML — в том числе в архиве ZIP. Книги с защитой (например, купленные в Apple Books или Amazon) не открываются." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“My books” → the first card, “＋ Add book” — a book you downloaded yourself: EPUB, FB2, MOBI, AZW3, PDF, TXT, Markdown or HTML, including inside a ZIP archive. Protected books (for example, ones bought in Apple Books or on Amazon) don't open."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Мои книги» → первая карточка «＋ Добавить книгу» — книга, которую вы скачали сами: EPUB, FB2, MOBI, AZW3, PDF, TXT, Markdown или HTML — в том числе в архиве ZIP. Книги с защитой (например, купленные в Apple Books или Amazon) не открываются."
+          }
+        }
+      }
+    },
     "«Мои книги» → первая карточка «＋ Добавить книгу» — книга, которую вы скачали сами: EPUB, FB2, TXT или PDF — в том числе в архиве ZIP. Книги с защитой (например, купленные в Apple Books) не открываются." : {
       "localizations" : {
         "en" : {
@@ -1357,6 +1389,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "«…» → «Добавить перевод книги…» — свой файл с переводом этой книги: EPUB, FB2, FB2 в ZIP или TXT. Абзацы сопоставляются сами: главы — по номерам в заголовках, абзацы — по длине и словам из словаря."
+          }
+        }
+      }
+    },
+    "«…» → «Добавить перевод книги…» — свой файл с переводом этой книги: EPUB, FB2, MOBI, AZW3, TXT, Markdown или HTML (и они же в ZIP). Абзацы сопоставляются сами: главы — по номерам в заголовках, абзацы — по длине и словам из словаря." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“…” → “Add book translation…” — your own file with a translation of this book: EPUB, FB2, MOBI, AZW3, TXT, Markdown or HTML (also inside a ZIP). Paragraphs are matched automatically: chapters by the numbers in their headings, paragraphs by length and dictionary words."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«…» → «Добавить перевод книги…» — свой файл с переводом этой книги: EPUB, FB2, MOBI, AZW3, TXT, Markdown или HTML (и они же в ZIP). Абзацы сопоставляются сами: главы — по номерам в заголовках, абзацы — по длине и словам из словаря."
           }
         }
       }
@@ -1969,6 +2017,22 @@
         }
       }
     },
+    "В архиве нет книги, которую можно открыть: внутри только %@. Из архивов открываются книги EPUB, FB2, MOBI, AZW3, PDF, HTML, MD и TXT, а ещё комиксы — картинки страниц." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There's no book in the archive that can be opened: it only contains %@. Books in EPUB, FB2, MOBI, AZW3, PDF, HTML, MD and TXT open from archives, and so do comics made of page images."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В архиве нет книги, которую можно открыть: внутри только %@. Из архивов открываются книги EPUB, FB2, MOBI, AZW3, PDF, HTML, MD и TXT, а ещё комиксы — картинки страниц."
+          }
+        }
+      }
+    },
     "В архиве нет книги, которую можно открыть: внутри только %@. Из архивов открываются книги EPUB, FB2, TXT и PDF." : {
       "localizations" : {
         "en" : {
@@ -2141,6 +2205,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "В книге: «%@»"
+          }
+        }
+      }
+    },
+    "В комиксе нет страниц: в архиве не нашлось картинок." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The comic has no pages: there are no images in the archive."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В комиксе нет страниц: в архиве не нашлось картинок."
           }
         }
       }
@@ -6705,6 +6785,22 @@
         }
       }
     },
+    "Книга защищена от копирования (DRM) — так Amazon продаёт книги для Kindle. Её откроет только приложение Kindle. Книги MOBI, AZW и AZW3 без защиты (например, из Project Gutenberg) открываются." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The book is copy-protected (DRM) — that's how Amazon sells Kindle books. Only the Kindle app can open it. MOBI, AZW and AZW3 books without protection (for example, from Project Gutenberg) do open."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Книга защищена от копирования (DRM) — так Amazon продаёт книги для Kindle. Её откроет только приложение Kindle. Книги MOBI, AZW и AZW3 без защиты (например, из Project Gutenberg) открываются."
+          }
+        }
+      }
+    },
     "Книга останется, исчезнет только перевод. Его можно добавить снова." : {
       "localizations" : {
         "en" : {
@@ -6957,6 +7053,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Код из письма"
+          }
+        }
+      }
+    },
+    "Комиксы — файлы CBZ или ZIP с картинками: страницы листаются вбок, щипок или двойное касание — увеличить, одно касание — спрятать или показать панели. Ползунок внизу — переход к любой странице." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comics — CBZ files or ZIPs with images: swipe sideways to turn pages, pinch or double-tap to zoom, tap once to hide or show the controls. The slider at the bottom jumps to any page."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Комиксы — файлы CBZ или ZIP с картинками: страницы листаются вбок, щипок или двойное касание — увеличить, одно касание — спрятать или показать панели. Ползунок внизу — переход к любой странице."
           }
         }
       }
@@ -8321,6 +8433,22 @@
         }
       }
     },
+    "Не получилось открыть книгу. Подходят .epub без защиты (например, не из Apple Books), .fb2, .mobi, .azw3, .txt, .md, .html, .pdf с текстом и комиксы .cbz — и они же в архиве .zip." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't open the book. Supported: unprotected .epub (for example, not from Apple Books), .fb2, .mobi, .azw3, .txt, .md, .html, .pdf with text and .cbz comics — and the same inside a .zip archive."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не получилось открыть книгу. Подходят .epub без защиты (например, не из Apple Books), .fb2, .mobi, .azw3, .txt, .md, .html, .pdf с текстом и комиксы .cbz — и они же в архиве .zip."
+          }
+        }
+      }
+    },
     "Не получилось открыть книгу. Подходят .epub без защиты (например, не из Apple Books), .fb2, .txt и .pdf с текстом — и они же в архиве .zip." : {
       "localizations" : {
         "en" : {
@@ -8365,6 +8493,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Не получилось открыть файл. Подходят .epub без защиты, .fb2 и .txt."
+          }
+        }
+      }
+    },
+    "Не получилось открыть файл. Подходят .epub без защиты, .fb2, .mobi, .azw3, .txt, .md и .html." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't open the file. Supported: unprotected .epub, .fb2, .mobi, .azw3, .txt, .md and .html."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не получилось открыть файл. Подходят .epub без защиты, .fb2, .mobi, .azw3, .txt, .md и .html."
           }
         }
       }
@@ -10733,6 +10877,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Перейти в Чтение"
+          }
+        }
+      }
+    },
+    "Перейти к странице" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Go to page"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перейти к странице"
           }
         }
       }
@@ -15537,6 +15697,22 @@
         }
       }
     },
+    "Страниц" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pages"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Страниц"
+          }
+        }
+      }
+    },
     "Страница" : {
       "localizations" : {
         "en" : {
@@ -15549,6 +15725,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Страница"
+          }
+        }
+      }
+    },
+    "Страница %lld из %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Page %lld of %lld"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Страница %lld из %lld"
+          }
+        }
+      }
+    },
+    "Страница не открылась" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The page didn't open"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Страница не открылась"
           }
         }
       }
@@ -15581,6 +15789,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Страницы"
+          }
+        }
+      }
+    },
+    "Страницы комикса не найдены" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comic pages not found"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Страницы комикса не найдены"
           }
         }
       }
@@ -16797,6 +17021,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Учу"
+          }
+        }
+      }
+    },
+    "Файл комикса пропал — например, книгу восстановили из резервной копии. Добавьте комикс заново." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The comic file is missing — for example, the book was restored from a backup. Add the comic again."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Файл комикса пропал — например, книгу восстановили из резервной копии. Добавьте комикс заново."
           }
         }
       }
