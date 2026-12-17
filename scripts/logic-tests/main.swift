@@ -277,6 +277,159 @@ if case .brokenArchive? = archiveError(Data("это не архив".utf8)) { pa
 if case .lockedArchive? = archiveError(makeZip([("a.fb2", Data(fb2.utf8))], flags: 1)) { passed += 1 } else { failures.append("zip с паролем: нет ошибки lockedArchive") }
 if case .lockedArchive? = archiveError(makeZip([("a.fb2", Data(fb2.utf8))], method: 9)) { passed += 1 } else { failures.append("zip с Deflate64: нет ошибки lockedArchive") }
 
+// MARK: - HTML и Markdown одним файлом
+
+let htmlBook = """
+<html><head><meta charset="utf-8"><title>The Project Gutenberg eBook of Alice's Adventures, by Lewis Carroll</title>
+<style>p { color: red }</style></head><body>
+<h1>Alice's Adventures</h1><p>Front matter text.</p>
+<h2>CHAPTER I. Down the Rabbit-Hole</h2><p>Alice was beginning to get very tired &mdash; of sitting.</p><p>She peeped into the book.</p>
+<h2>CHAPTER II. The Pool of Tears</h2><p>Curiouser and curiouser!</p>
+<h2>CHAPTER III. A Caucus-Race</h2><p>They were indeed a queer-looking party.</p>
+</body></html>
+"""
+do {
+    let book = try BookParser.parse(Data(htmlBook.utf8), fileExtension: "html", fileName: "file")
+    expectEqual(book.title, "Alice's Adventures", "html: название из <title> без «The Project Gutenberg eBook of»")
+    expectEqual(book.author, "Lewis Carroll", "html: автор из <title> после «, by»")
+    expectEqual(book.format, "HTML", "html: формат")
+    expectEqual(book.chapters.map(\.title).suffix(3), ["CHAPTER I. Down the Rabbit-Hole", "CHAPTER II. The Pool of Tears", "CHAPTER III. A Caucus-Race"],
+                "html: главы по <h2>")
+    expect(book.chapters.contains { $0.paragraphs.contains("Alice was beginning to get very tired — of sitting.") }, "html: текст с сущностями")
+    expect(!book.chapters.flatMap(\.paragraphs).contains { $0.contains("color") }, "html: стили не попали в текст")
+    let koi = Data([0x3C, 0x6D, 0x65, 0x74, 0x61, 0x20]) + Data("charset=koi8-r><p>".utf8) + Data([0xF0, 0xD2, 0xC9, 0xD7, 0xC5, 0xD4]) + Data("</p>".utf8)
+    expect(BookParser.htmlString(koi).contains("Привет"), "html: кодировка KOI8-R из <meta charset> (lib.ru)")
+} catch { failures.append("parseHTML упал: \(error)") }
+
+let markdownBook = """
+---
+title: "Моя книга"
+author: Автор Авторов
+---
+# Лишний заголовок
+
+## Глава первая
+
+Это **жирный** и _курсив_, а вот [ссылка](https://example.com) и ![картинка](a.png).
+Вторая строка того же абзаца.
+
+- Пункт один
+- Пункт `два`
+
+## Глава вторая
+
+> Цитата из книги.
+
+***
+
+Последний абзац.
+"""
+do {
+    let book = try BookParser.parse(Data(markdownBook.utf8), fileExtension: "md", fileName: "file")
+    expectEqual(book.title, "Моя книга", "md: название из шапки YAML")
+    expectEqual(book.author, "Автор Авторов", "md: автор из шапки YAML")
+    expectEqual(book.chapters.map(\.title).suffix(2), ["Глава первая", "Глава вторая"], "md: главы по «##»")
+    let first = book.chapters.first { $0.title == "Глава первая" }?.paragraphs ?? []
+    expectEqual(first.first ?? "", "Это жирный и курсив, а вот ссылка и . Вторая строка того же абзаца.", "md: разметка убрана, строки абзаца склеены")
+    expectEqual(Array(first.dropFirst()), ["Пункт один", "Пункт два"], "md: пункты списка — свои абзацы")
+    expectEqual(book.chapters.last?.paragraphs ?? [], ["Цитата из книги.", "Последний абзац."], "md: цитата без «>», черта не абзац")
+    let plain = try BookParser.parse(Data("# Заметки\n\nПервый абзац.\n\nВторой абзац.".utf8), fileExtension: "md", fileName: "Файл")
+    expectEqual(plain.chapters.count, 1, "md: без повторяющихся заголовков — одна часть")
+    expectEqual(MarkdownText.inline("snake_case_name и 2*3*4"), "snake_case_name и 2*3*4", "md: подчёркивания внутри слов и звёздочки в числах не трогаем")
+} catch { failures.append("parseMarkdown упал: \(error)") }
+
+// MARK: - Kindle: MOBI
+
+expectEqual(String(decoding: MOBIBook.palmDOC([0x61, 0x62, 0x63, 0x80, 0x18, 0xF8, 0x02, 0xC3, 0xA9]), as: UTF8.self), "abcabc xé",
+            "palmDOC: ссылка назад, пробел с буквой, байты как есть")
+expectEqual(String(decoding: MOBIBook.palmDOC([0x61, 0x80, 0x0A]), as: UTF8.self), "aaaaaa", "palmDOC: копия, перекрывающая саму себя")
+expectEqual(MOBIBook.trailingSize(Array("hello".utf8 + [0x00, 0x00, 0x83])[...], flags: 2), 3, "mobi: хвост записи с длиной")
+expectEqual(MOBIBook.trailingSize(Array("hi".utf8 + [0x00, 0x00, 0x00, 0x83])[...], flags: 3), 4, "mobi: хвост записи и хвост многобайтной буквы")
+
+/// MOBI из HTML: PalmDOC без ссылок назад (байты 0x80+ — через «1 байт как есть»), к каждой записи — хвост в 1 байт (флаг 2)
+func makeMOBI(_ html: String, title: String, author: String, encryption: UInt16 = 0) -> Data {
+    func be16(_ value: Int) -> [UInt8] { [UInt8(value >> 8 & 0xFF), UInt8(value & 0xFF)] }
+    func be32(_ value: Int) -> [UInt8] { be16(value >> 16 & 0xFFFF) + be16(value & 0xFFFF) }
+    let text = [UInt8](html.utf8)
+    let chunks = stride(from: 0, to: text.count, by: 4096).map { Array(text[$0..<min($0 + 4096, text.count)]) }
+    let textRecords: [[UInt8]] = chunks.map { chunk in chunk.flatMap { byte -> [UInt8] in byte >= 0x80 || (0x01...0x08).contains(byte) ? [0x01, byte] : [byte] } + [0x81] }
+    let exthRecords = [(100, author), (503, title)].map { be32($0.0) + be32(8 + $0.1.utf8.count) + [UInt8]($0.1.utf8) }
+    let exth = Array("EXTH".utf8) + be32(12 + exthRecords.joined().count) + be32(exthRecords.count) + exthRecords.joined()
+    var mobi = [UInt8](repeating: 0, count: 232)
+    func put(_ bytes: [UInt8], at offset: Int) { mobi.replaceSubrange((offset - 16)..<(offset - 16 + bytes.count), with: bytes) }
+    put(Array("MOBI".utf8), at: 16); put(be32(232), at: 20); put(be32(2), at: 24); put(be32(65001), at: 28); put(be32(6), at: 36)
+    put(be32(248 + exth.count), at: 84); put(be32(title.utf8.count), at: 88); put(be32(-1 & 0xFFFF_FFFF), at: 108)
+    put(be32(0x40), at: 128); put(be16(2), at: 0xF2)
+    let record0 = be16(2) + be16(0) + be32(text.count) + be16(chunks.count) + be16(4096) + be16(Int(encryption)) + be16(0)
+        + mobi + exth + [UInt8](title.utf8) + [0, 0]
+    let records: [[UInt8]] = [record0] + textRecords
+    var palm = [UInt8](repeating: 0, count: 78)
+    palm.replaceSubrange(60..<68, with: Array("BOOKMOBI".utf8))
+    palm.replaceSubrange(76..<78, with: be16(records.count))
+    var offset = 78 + records.count * 8
+    for (index, record) in records.enumerated() {
+        palm += be32(offset) + [0] + [0, 0, UInt8(index)]
+        offset += record.count
+    }
+    return Data(palm + records.joined())
+}
+
+let mobiHTML = "<html><head><guide></guide></head><body><p align=\"center\"><font size=\"7\">Пример книги</font></p><mbp:pagebreak/>"
+    + "<p><font size=\"7\">Глава 1</font><br></br><font size=\"7\">Начало</font></p><p>Первый абзац главы.</p>"
+    + String(repeating: "<p>Длинный текст, чтобы книга заняла несколько записей по четыре килобайта.</p>", count: 120)
+    + "<mbp:pagebreak/><p><font size=\"7\">Глава 2</font></p><p>Последний абзац.</p></body></html>"
+do {
+    let book = try BookParser.parse(makeMOBI(mobiHTML, title: "Пример книги", author: "Автор"), fileExtension: "mobi", fileName: "file")
+    expectEqual(book.title, "Пример книги", "mobi: название из EXTH")
+    expectEqual(book.author, "Автор", "mobi: автор из EXTH")
+    expectEqual(book.format, "MOBI", "mobi: формат")
+    expectEqual(book.chapters.map(\.title).suffix(2), ["Глава 1. Начало", "Глава 2"], "mobi: главы по <mbp:pagebreak>, заголовок из крупного шрифта")
+    expectEqual(book.chapters.last?.paragraphs.last ?? "", "Последний абзац.", "mobi: текст после нескольких записей цел (хвосты записей отрезаны)")
+} catch { failures.append("parse MOBI упал: \(error)") }
+do {
+    _ = try BookParser.parse(makeMOBI(mobiHTML, title: "T", author: "A", encryption: 2), fileExtension: "azw", fileName: "file")
+    failures.append("mobi с DRM открылся")
+} catch MOBIBook.Failure.drm { passed += 1 } catch { failures.append("mobi с DRM: не та ошибка \(error)") }
+
+// MARK: - Комикс (CBZ)
+
+/// PNG нужного размера — страница комикса для теста
+func makePNG(width: Int, height: Int) -> Data {
+    let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+                            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+    context.setFillColor(CGColor(red: 0.2, green: 0.4, blue: 0.8, alpha: 1))
+    context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+    let output = NSMutableData()
+    let destination = CGImageDestinationCreateWithData(output, "public.png" as CFString, 1, nil)!
+    CGImageDestinationAddImage(destination, context.makeImage()!, nil)
+    CGImageDestinationFinalize(destination)
+    return output as Data
+}
+
+do {
+    let page = makePNG(width: 1200, height: 1800)
+    let comicInfo = "<ComicInfo><Series>Приключения</Series><Number>3</Number><Writer>Автор Комиксов</Writer></ComicInfo>"
+    let cbz = makeZip([("Comic/10.png", page), ("Comic/2.png", page), ("Comic/1.png", page), ("__MACOSX/Comic/._1.png", Data([1])),
+                       ("ComicInfo.xml", Data(comicInfo.utf8)), ("Comic/", Data())])
+    let file = FileManager.default.temporaryDirectory.appending(path: "logic-test-\(UUID().uuidString).cbz")
+    try cbz.write(to: file)
+    defer { try? FileManager.default.removeItem(at: file) }
+    let comic = try ComicBook.parse(archiveAt: file, fileName: "file")
+    expectEqual(comic.format, "CBZ", "cbz: формат")
+    expectEqual(comic.chapters.first?.paragraphs ?? [], ["Comic/1.png", "Comic/2.png", "Comic/10.png"], "cbz: страницы по порядку номеров, без служебных файлов")
+    expectEqual(comic.title, "Приключения #3", "cbz: название — серия и номер из ComicInfo.xml")
+    expectEqual(comic.author, "Автор Комиксов", "cbz: автор из ComicInfo.xml")
+    let cover = comic.cover.flatMap { CGImageSourceCreateWithData($0 as CFData, nil) }.flatMap { CGImageSourceCreateImageAtIndex($0, 0, nil) }
+    expectEqual(cover.map { max($0.width, $0.height) } ?? 0, 900, "cbz: обложка — первая страница, уменьшенная до 900 точек")
+    expectEqual(ComicBook.details(nil, fileName: "Мой комикс").title, "Мой комикс", "cbz: без ComicInfo — имя файла")
+    if case .emptyComic? = { () -> BookParser.ParseError? in
+        let empty = FileManager.default.temporaryDirectory.appending(path: "logic-test-\(UUID().uuidString).cbz")
+        try? makeZip([("readme.txt", Data("нет картинок".utf8))]).write(to: empty)
+        defer { try? FileManager.default.removeItem(at: empty) }
+        do { _ = try ComicBook.parse(archiveAt: empty, fileName: "x"); return nil } catch { return error as? BookParser.ParseError }
+    }() { passed += 1 } else { failures.append("cbz без картинок: нет ошибки emptyComic") }
+} catch { failures.append("комикс упал: \(error)") }
+
 // MARK: - Закладки и заметки в книге
 
 let parsed = ParsedBook(title: "T", author: "A", cover: nil, chapters: [BookChapter(title: "C", paragraphs: ["p"])])

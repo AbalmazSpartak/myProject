@@ -32,7 +32,7 @@ extension BookReaderView {
         isAligning = true
         defer { isAligning = false }
         guard let parsed = try? await Task.detached(priority: .userInitiated, operation: { try BookParser.parse(url) }).value else {
-            translationError = String(localized: "Не получилось открыть файл. Подходят .epub без защиты, .fb2 и .txt.")
+            translationError = String(localized: "Не получилось открыть файл. Подходят .epub без защиты, .fb2, .mobi, .azw3, .txt, .md и .html.")
             return
         }
         let translation = parsed.chapters

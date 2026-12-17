@@ -68,14 +68,19 @@ struct BookDetailView: View {
                     if book.isTextPending { pendingTextCard.padding(.top, 14) }
                     chips.padding(.top, 14)
                     actions.padding(.top, 18)
-                    bookWordsCard.padding(.top, 14)
-                    aboutRows.padding(.top, 14)
-                    // Выпуск-читалка (AppScope): без озвучки и без словаря из книги
-                    if AppScope.hasVoice {
-                        LiveAudioCard(book: book).padding(.top, 18)
-                        audiobookCard.padding(.top, 18)
+                    if book.isComic {
+                        // Комикс — картинки без текста: ни слов, ни озвучки, ни словаря
+                        row(String(localized: "Страниц"), "\(book.paragraphCount)").padding(.top, 14)
+                    } else {
+                        bookWordsCard.padding(.top, 14)
+                        aboutRows.padding(.top, 14)
+                        // Выпуск-читалка (AppScope): без озвучки и без словаря из книги
+                        if AppScope.hasVoice {
+                            LiveAudioCard(book: book).padding(.top, 18)
+                            audiobookCard.padding(.top, 18)
+                        }
+                        if AppScope.hasBookDictionary, AppMode.tapTranslationEnabled { dictionaryButton.padding(.top, 12) }
                     }
-                    if AppScope.hasBookDictionary, AppMode.tapTranslationEnabled { dictionaryButton.padding(.top, 12) }
                 }
                 .padding(.horizontal, 24)
                 .padding(.top, 20)
@@ -91,8 +96,13 @@ struct BookDetailView: View {
         .toolbarBackground(.hidden, for: .navigationBar)
         .navigationBarTitleDisplayMode(.inline)
         .navigationDestination(isPresented: $isReading) {
-            BookReaderView(book: book, listensOnOpen: listensOnOpen, listenFromChapter: listenChapter)
-                .toolbar(.hidden, for: .navigationBar)
+            if book.isComic {
+                ComicReaderView(book: book)
+                    .toolbar(.hidden, for: .navigationBar)
+            } else {
+                BookReaderView(book: book, listensOnOpen: listensOnOpen, listenFromChapter: listenChapter)
+                    .toolbar(.hidden, for: .navigationBar)
+            }
         }
         .fullScreenCover(isPresented: $isReviewingBookWords) {
             if let bookList {
@@ -111,6 +121,8 @@ struct BookDetailView: View {
             }
         }
         .task {
+            // У комикса нет текста: разбирать нечего
+            guard !book.isComic else { return }
             // Книга без текста (Gutenberg не отвечал) — пробуем скачать текст молча
             if book.isTextPending { await loadText(silently: true) }
             await loadDetails()
@@ -237,7 +249,7 @@ struct BookDetailView: View {
             } label: {
                 NewButtonLabel(title: isStarted ? String(localized: "Продолжить") : String(localized: "Читать"), systemImage: "book.closed", isMain: true)
             }
-            if AppScope.hasVoice {
+            if AppScope.hasVoice, !book.isComic {
                 Button {
                     listensOnOpen = true
                     listenChapter = nil
@@ -264,7 +276,7 @@ struct BookDetailView: View {
                     .frame(maxWidth: .infinity, minHeight: 52)
                     .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.brandButton))
             }
-            if AppScope.hasVoice {
+            if AppScope.hasVoice, !book.isComic {
                 Button {
                     listensOnOpen = true
                     listenChapter = nil

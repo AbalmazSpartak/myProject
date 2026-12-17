@@ -128,8 +128,13 @@ struct ContentView: View {
         }
         .fullScreenCover(item: $widgetBook) { book in
             NavigationStack {
-                BookReaderView(book: book, listensOnOpen: widgetListens)
-                    .toolbar(.hidden, for: .navigationBar)
+                if book.isComic {
+                    ComicReaderView(book: book)
+                        .toolbar(.hidden, for: .navigationBar)
+                } else {
+                    BookReaderView(book: book, listensOnOpen: widgetListens)
+                        .toolbar(.hidden, for: .navigationBar)
+                }
             }
             .appThemedColorScheme()
         }

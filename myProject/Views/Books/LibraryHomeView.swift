@@ -112,7 +112,7 @@ struct LibraryHomeView<Search: View>: View {
                 Button { onRead(book) } label: { LibraryButton(title: String(localized: "Читать"), systemImage: "book", isMain: true) }
                     .buttonStyle(.plain)
                 // В Stream озвучки нет (AppScope)
-                if AppScope.hasVoice {
+                if AppScope.hasVoice, !book.isComic {
                     Button { onListen(book) } label: { LibraryButton(title: String(localized: "Слушать"), systemImage: "headphones") }
                         .buttonStyle(.plain)
                 }
@@ -255,7 +255,7 @@ struct LibraryHomeView<Search: View>: View {
         }
         .buttonStyle(.plain)
         .lxContextMenu {
-            if AppScope.hasVoice {
+            if AppScope.hasVoice, !book.isComic {
                 Button { onListen(book) } label: { Label("Слушать", systemImage: "headphones") }
             }
             Button(role: .destructive) { onDelete(book) } label: { Label("Удалить книгу", systemImage: "trash") }
@@ -325,7 +325,7 @@ struct LibraryHomeView<Search: View>: View {
                 HStack(spacing: 10) {
                     Button { onRead(book) } label: { LibraryButton(title: String(localized: "Читать"), isMain: true, compact: true) }
                         .buttonStyle(.plain)
-                    if AppScope.hasVoice {
+                    if AppScope.hasVoice, !book.isComic {
                         Button { onListen(book) } label: { LibraryButton(title: String(localized: "Слушать"), compact: true) }
                             .buttonStyle(.plain)
                     }
@@ -361,7 +361,7 @@ struct LibraryHomeView<Search: View>: View {
             Button(action: onAdd) { LibraryButton(title: String(localized: "Добавить книгу"), systemImage: "plus", isMain: true) }
                 .buttonStyle(.plain)
                 .padding(.top, 8)
-            Text("EPUB, FB2, TXT, PDF")
+            Text("EPUB, FB2, MOBI, PDF и другие")
                 .scaledFont(size: 14, design: isSketch ? .rounded : .default)
                 .foregroundColor(Color.brandMuted)
         }
@@ -481,7 +481,7 @@ private struct ShelfAddCard: View {
                     }
                     .padding(.trailing, 4)
                     .padding(.bottom, 4)
-                Text("EPUB, FB2, TXT, PDF")
+                Text("EPUB, FB2, MOBI, PDF и другие")
                     .scaledFont(size: 12)
                     .foregroundColor(Color.brandMuted)
                     .lineLimit(2)

@@ -17,6 +17,11 @@ enum BookImportCheck {
     /// Добавить книгу или остановиться и спросить, если она похожа на уже имеющуюся. Возвращает добавленную книгу
     static func add(_ parsed: ParsedBook, gutenbergID: Int? = nil, books: [Book], context: ModelContext,
                     pending: Binding<PendingBookImport?>) async -> Book? {
+        // Комиксы не сравниваем: текста нет, а страницы у разных комиксов часто называются одинаково («001.jpg»…)
+        guard parsed.format != "CBZ" else {
+            return await insert(parsed, gutenbergID: gutenbergID, title: nil, author: nil, cover: nil, context: context)
+        }
+        let books = books.filter { !$0.isComic }
         let candidates = books.map {
             BookDuplicates.Candidate(title: $0.title, author: $0.author, paragraphCount: $0.paragraphCount, chaptersData: $0.chaptersData)
         }
