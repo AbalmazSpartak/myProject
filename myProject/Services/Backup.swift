@@ -138,6 +138,9 @@ nonisolated struct BackupFile: Codable, Sendable {
         /// Шрифт, вшитый в книгу (EPUB, BookFontStore): имя из CSS и файлы. В копиях до 2026-12-16 их нет
         var fontFamily: String?
         var fontFiles: [FontFileRecord]?
+        /// Своя группа и теги — в копиях до 2026-12-17 их нет
+        var groupName: String?
+        var tags: [String]?
     }
 
     /// Что в копии — для подтверждения перед восстановлением
@@ -176,6 +179,7 @@ enum Backup {
         DailyReminder.enabledKey, DailyReminder.timeKey, CloudContext.enabledKey, CloudContext.qualityKey, BookWordsAI.choiceKey,
         SpeechSettings.accentKey, SpeechSettings.rateKey, SpeechSettings.bookRateKey, NeuralVoice.wordHighlightKey, SpeechSettings.autoSpeakKey, SpeechSettings.voiceKey,
         DailyNewWords.limitKey, "new_words_day", "new_words_count", SessionLength.key, StudyScope.storageKey,
+        "books_order",
     ] + [ReaderSettings.hyphenationKey, ReaderSettings.savedThemesKey, ReaderQuickAction.storageKey] + ReaderSettings.layoutKeys
         + NeuralVoice.PiperVoice.languages.map { NeuralVoice.bookChoiceKey($0.code) } + RaceGhost.allKeys
     /// Общие с виджетом: оценки по дням, серия дней
@@ -230,7 +234,8 @@ enum Backup {
                                   translationData: book.translationData, alignmentData: book.alignmentData,
                                   bookmarksData: book.bookmarksData, notesData: book.notesData, format: book.format,
                                   inkData: book.inkData, fontFamily: font?.family,
-                                  fontFiles: font.map { $0.files.compactMap(fontRecord) })
+                                  fontFiles: font.map { $0.files.compactMap(fontRecord) },
+                                  groupName: book.groupName, tags: book.tags)
         } : []
         return BackupFile(includesMedia: includeMedia, words: words, lists: lists, categories: categories, profile: profile,
                           topics: topics, topicRatings: topicRatings, topicComments: topicComments, books: books,
@@ -445,6 +450,8 @@ enum Backup {
             book.format = record.format ?? ""
             book.inkData = record.inkData
             book.hasInk = record.inkData != nil
+            book.groupName = record.groupName ?? ""
+            book.tags = record.tags ?? []
             context.insert(book)
             if let family = record.fontFamily {
                 let files = (record.fontFiles ?? []).map { BookFont.File(name: $0.name, data: $0.data) }

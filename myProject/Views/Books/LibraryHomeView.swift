@@ -27,6 +27,8 @@ struct LibraryHomeView<Search: View>: View {
     /// Начало абзаца, на котором остановились в книге из «Продолжить чтение»
     @State private var quote: String?
     @State private var isShowingOrder = false
+    /// Книга, которой ставят группу и теги (окно «Группа и теги»)
+    @State private var labelsBook: Book?
 
     private var isSketch: Bool { design == AppDesign.sketch.rawValue }
 
@@ -69,6 +71,11 @@ struct LibraryHomeView<Search: View>: View {
         .scrollDismissesKeyboard(.interactively)
         .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 16 } action: { _, scrolled in
             isScrolled?.wrappedValue = scrolled
+        }
+        .sheet(item: $labelsBook) { book in
+            BookLabelsView(book: book)
+                .presentationDetents([.medium, .large])
+                .appThemedColorScheme()
         }
     }
 
@@ -303,9 +310,14 @@ struct LibraryHomeView<Search: View>: View {
             if AppScope.hasVoice, !book.isComic {
                 Button { onListen(book) } label: { Label("Слушать", systemImage: "headphones") }
             }
+            labelsButton(book)
             Button(role: .destructive) { onDelete(book) } label: { Label("Удалить книгу", systemImage: "trash") }
         }
         .accessibilityLabel("\(book.title). \(Self.progressLabel(book))")
+    }
+
+    private func labelsButton(_ book: Book) -> some View {
+        Button { labelsBook = book } label: { Label("Группа и теги…", systemImage: "tag") }
     }
 
     /// Есть ли у книги озвучка на устройстве: живой голос или записанная нейроголосом
@@ -325,7 +337,7 @@ struct LibraryHomeView<Search: View>: View {
                 Text("Ничего не найдено")
                     .scaledFont(size: 20, weight: .semibold, design: .serif)
                     .foregroundColor(.brandDark)
-                Text("В ваших книгах нет «\(query)». Проверьте написание: ищем по названию и автору.")
+                Text("В ваших книгах нет «\(query)». Проверьте написание: ищем по названию, автору, группе и тегам.")
                     .scaledFont(size: 15)
                     .foregroundColor(Color.brandMuted)
                     .multilineTextAlignment(.center)
@@ -383,6 +395,7 @@ struct LibraryHomeView<Search: View>: View {
         .libraryCard(isSketch)
         .padding(.trailing, 4)
         .lxContextMenu {
+            labelsButton(book)
             Button(role: .destructive) { onDelete(book) } label: { Label("Удалить книгу", systemImage: "trash") }
         }
     }

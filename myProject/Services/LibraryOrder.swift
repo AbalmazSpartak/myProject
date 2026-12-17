@@ -1,6 +1,6 @@
 import Foundation
 
-/// Порядок книг в «Все книги»: группы (по автору, статусу, формату) и сортировка по нескольким признакам —
+/// Порядок книг в «Все книги»: группы (свои группы, теги, автор, статус, формат) и сортировка по нескольким признакам —
 /// что выше в списке, то главнее, следующие решают, когда первые совпадают; у каждого признака своё направление
 nonisolated struct LibraryOrder: Codable, Equatable, Sendable {
     enum Key: String, Codable, CaseIterable, Sendable, Identifiable {
@@ -54,13 +54,16 @@ nonisolated struct LibraryOrder: Codable, Equatable, Sendable {
     }
 
     enum Grouping: String, Codable, CaseIterable, Sendable, Identifiable {
-        case none, author, status, format
+        // Порядок строк в окне «Порядок книг»; сохраняется по имени, так что строки можно переставлять
+        case none, group, tag, author, status, format
 
         var id: Self { self }
 
         var title: String {
             switch self {
             case .none: String(localized: "Без групп")
+            case .group: String(localized: "Группы")
+            case .tag: String(localized: "Теги")
             case .author: String(localized: "Авторы")
             case .status: String(localized: "Статус")
             case .format: String(localized: "Формат")
@@ -91,6 +94,9 @@ nonisolated struct LibraryOrder: Codable, Equatable, Sendable {
         var length: Int
         /// Прочитано, от 0 до 1
         var progress: Double
+        /// Своя группа книги (пусто — без группы) и теги
+        var group: String = ""
+        var tags: [String] = []
 
         var remaining: Double { Double(length) * (1 - progress) }
 
@@ -200,7 +206,8 @@ nonisolated struct LibraryOrder: Codable, Equatable, Sendable {
     }
 
     /// Группы для «Все книги»; внутри группы — порядок values (уже отсортированных).
-    /// Авторы и форматы — по алфавиту в направлении своего признака, «Без автора» и «Другое» — в конце; статусы — читаю, не начаты, прочитаны
+    /// Авторы и форматы — по алфавиту в направлении своего признака, «Без автора» и «Другое» — в конце; статусы — читаю, не начаты, прочитаны.
+    /// Свои группы и теги — по алфавиту, «Без группы» и «Без тегов» — в конце; книга с тремя тегами — в трёх разделах
     func groups<Value>(_ values: [Value], item: (Value) -> Item) -> [Group<Value>] {
         switch grouping {
         case .none:
@@ -211,22 +218,36 @@ nonisolated struct LibraryOrder: Codable, Equatable, Sendable {
                 let members = zip(values, statuses).filter { $0.1 == status }.map(\.0)
                 return members.isEmpty ? nil : Group(id: "status-\(status.rawValue)", title: status.title, values: members)
             }
-        case .author, .format:
-            let key: Key = grouping == .author ? .author : .format
-            let names = values.map { (grouping == .author ? item($0).author : item($0).format).trimmingCharacters(in: .whitespaces) }
+        case .author, .format, .group, .tag:
+            let names: [[String]] = values.map {
+                let item = item($0)
+                switch grouping {
+                case .author: return [item.author]
+                case .format: return [item.format]
+                case .group: return [item.group]
+                default: return item.tags.isEmpty ? [""] : item.tags
+                }
+            }
             // «Lewis Carroll» и «lewis carroll» — одна группа, подпись — как у первой книги
             var order: [String] = []
             var members: [String: [Value]] = [:]
             var display: [String: String] = [:]
-            for (value, name) in zip(values, names) {
-                let groupKey = grouping == .author ? name.lowercased() : name.uppercased()
-                if members[groupKey] == nil {
-                    order.append(groupKey)
-                    display[groupKey] = name
+            for (value, bookNames) in zip(values, names) {
+                var seen: Set<String> = []
+                for raw in bookNames {
+                    let name = raw.trimmingCharacters(in: .whitespaces)
+                    let groupKey = grouping == .format ? name.uppercased() : name.lowercased()
+                    guard seen.insert(groupKey).inserted else { continue }
+                    if members[groupKey] == nil {
+                        order.append(groupKey)
+                        display[groupKey] = name
+                    }
+                    members[groupKey, default: []].append(value)
                 }
-                members[groupKey, default: []].append(value)
             }
-            let ascending = rules.first { $0.key == key }?.ascending ?? true
+            // Авторы и форматы — в направлении своего признака сортировки; свои группы и теги — всегда А → Я
+            let key: Key? = grouping == .author ? .author : (grouping == .format ? .format : nil)
+            let ascending = key.flatMap { key in rules.first { $0.key == key }?.ascending } ?? true
             order.sort { lhs, rhs in
                 if lhs.isEmpty || rhs.isEmpty { return !lhs.isEmpty }
                 let result = Self.textOrder(display[lhs] ?? lhs, display[rhs] ?? rhs)
@@ -234,9 +255,12 @@ nonisolated struct LibraryOrder: Codable, Equatable, Sendable {
             }
             return order.map { groupKey in
                 let name = display[groupKey] ?? groupKey
-                let title = grouping == .author
-                    ? (name.isEmpty ? String(localized: "Без автора") : name)
-                    : Self.formatTitle(name)
+                let title = switch grouping {
+                case .author: name.isEmpty ? String(localized: "Без автора") : name
+                case .group: name.isEmpty ? String(localized: "Без группы") : name
+                case .tag: name.isEmpty ? String(localized: "Без тегов") : name
+                default: Self.formatTitle(name)
+                }
                 return Group(id: "\(grouping.rawValue)-\(groupKey)", title: title, values: members[groupKey] ?? [])
             }
         }
@@ -258,6 +282,6 @@ nonisolated struct LibraryOrder: Codable, Equatable, Sendable {
 extension LibraryOrder.Item {
     init(_ book: Book) {
         self.init(title: book.title, author: book.author, format: book.format, added: book.addedAt, opened: book.lastOpenedAt,
-                  length: book.paragraphCount, progress: book.progress)
+                  length: book.paragraphCount, progress: book.progress, group: book.groupName, tags: book.tags)
     }
 }

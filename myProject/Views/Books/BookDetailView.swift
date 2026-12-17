@@ -33,6 +33,7 @@ struct BookDetailView: View {
     @State private var audioSize: Int64 = 0
     @State private var isConfirmingDelete = false
     @State private var isShowingChapters = false
+    @State private var isShowingLabels = false
     @AppStorage(NeuralVoice.multiVoiceKey) private var multiVoice = false
     @AppStorage(NeuralVoice.dialogueVoiceKey) private var dialogueVoiceID = -1
     /// Разметка говорящих для этой книги (тест «голоса по героям»); nil — нет
@@ -112,6 +113,11 @@ struct BookDetailView: View {
         }
         .sheet(isPresented: $isShowingDictionary) {
             BookDictionaryView(book: book)
+                .appThemedColorScheme()
+        }
+        .sheet(isPresented: $isShowingLabels) {
+            BookLabelsView(book: book)
+                .presentationDetents([.medium, .large])
                 .appThemedColorScheme()
         }
         .sheet(isPresented: $isShowingLevel) {
@@ -207,25 +213,61 @@ struct BookDetailView: View {
             if let details {
                 chip(remainingText(details), isSoft: false)
             }
+            labelChips
         }
         .frame(maxWidth: .infinity)
     }
 
+    /// Своя группа и теги книги; нажатие — окно «Группа и теги». Нет ни того ни другого — чип «＋ Группа и теги»
     @ViewBuilder
-    private func chip(_ text: String, isSoft: Bool) -> some View {
+    private var labelChips: some View {
+        let group = BookLabels.clean(book.groupName)
+        let tags = BookLabels.all(book.tags)
+        if group.isEmpty && tags.isEmpty {
+            labelChip(String(localized: "Группа и теги"), systemImage: "plus")
+                .accessibilityLabel("Добавить группу и теги")
+        } else {
+            if !group.isEmpty {
+                labelChip(group, systemImage: "folder")
+                    .accessibilityLabel("Группа: \(group)")
+            }
+            ForEach(tags, id: \.self) { tag in
+                labelChip(tag, systemImage: "tag")
+                    .accessibilityLabel("Тег: \(tag)")
+            }
+        }
+    }
+
+    private func labelChip(_ text: String, systemImage: String) -> some View {
+        Button { isShowingLabels = true } label: {
+            chip(text, isSoft: false, systemImage: systemImage)
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint("Поменять группу и теги книги")
+    }
+
+    @ViewBuilder
+    private func chip(_ text: String, isSoft: Bool, systemImage: String? = nil) -> some View {
         if design == AppDesign.sketch.rawValue {
-            Text(text)
+            chipText(text, systemImage: systemImage)
                 .scaledFont(size: 12, weight: .semibold)
                 .foregroundStyle(Color.brandDark)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 5)
                 .background(Capsule().fill(isSoft ? NewStyle.pastels[1] : Color.cardBackground))
                 .overlay(Capsule().stroke(NewStyle.outline, lineWidth: NewStyle.lineWidth))
-        } else { classicChip(text, isSoft: isSoft) }
+        } else { classicChip(text, isSoft: isSoft, systemImage: systemImage) }
     }
 
-    private func classicChip(_ text: String, isSoft: Bool) -> some View {
-        Text(text)
+    private func chipText(_ text: String, systemImage: String?) -> some View {
+        HStack(spacing: 4) {
+            if let systemImage { Image(systemName: systemImage) }
+            Text(text).lineLimit(1)
+        }
+    }
+
+    private func classicChip(_ text: String, isSoft: Bool, systemImage: String? = nil) -> some View {
+        chipText(text, systemImage: systemImage)
             .scaledFont(size: 12, weight: isSoft ? .semibold : .regular)
             .foregroundStyle(isSoft ? Color.brandOnSoft : Color.brandMuted)
             .padding(.horizontal, 12)

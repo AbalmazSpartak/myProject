@@ -238,11 +238,13 @@ struct BooksView: View {
         .sketchFrame(design == AppDesign.sketch.rawValue)
     }
 
-    /// Книги, у которых название или автор содержат запрос
+    /// Книги, у которых название, автор, группа или тег содержат запрос
     private func filtered(_ items: [Book]) -> [Book] {
         let query = Self.normalized(searchText)
         guard !query.isEmpty else { return items }
-        return items.filter { Self.normalized($0.title).contains(query) || Self.normalized($0.author).contains(query) }
+        return items.filter { book in
+            ([book.title, book.author, book.groupName] + book.tags).contains { Self.normalized($0).contains(query) }
+        }
     }
 
     /// Без регистра, ё как е, ’ как '

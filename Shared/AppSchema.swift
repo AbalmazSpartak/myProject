@@ -9,19 +9,33 @@ import SwiftData
 /// - переименовать, поменять тип, разбить поле — шаг `.custom` с переносом данных;
 /// - после правки — `python3 scripts/check_schema.py --update` (проверка в run_tests.sh сверяет поля со снимком).
 ///
-/// Версия 1 (2026-12-13) — база как была до записи версий; сами модели не менялись.
-/// Когда появится версия 2, классы версии 1 копируются сюда внутрь SchemaV1 (как они были), а верхние
-/// классы (Word, Book…) становятся версией 2
+/// Версии:
+/// - 1 (2026-12-13) — база как была до записи версий. Снимок её моделей — AppSchemaV1.swift (не менять);
+/// - 2 (2026-12-17) — у книги группа (`groupName`) и теги (`tags`); у старых книг они пустые.
+///
+/// Верхние классы (Word, Book…) — всегда последняя версия. Новая версия: классы прошлой копируются
+/// в её снимок (AppSchemaV<N>.swift, внутри enum SchemaV<N>), потом правится верхний класс
 nonisolated enum SchemaV1: VersionedSchema {
     static var versionIdentifier: Schema.Version { Schema.Version(1, 0, 0) }
+    static var models: [any PersistentModel.Type] {
+        [SchemaV1.Word.self, SchemaV1.Category.self, SchemaV1.UserProfile.self, SchemaV1.WordList.self,
+         SchemaV1.CommunityTopic.self, SchemaV1.TopicAudioClip.self, SchemaV1.TopicComment.self, SchemaV1.Book.self]
+    }
+}
+
+nonisolated enum SchemaV2: VersionedSchema {
+    static var versionIdentifier: Schema.Version { Schema.Version(2, 0, 0) }
     static var models: [any PersistentModel.Type] {
         [Word.self, Category.self, UserProfile.self, WordList.self,
          CommunityTopic.self, TopicAudioClip.self, TopicComment.self, Book.self]
     }
 }
 
-/// Шаги переноса базы между версиями схемы. Пока версия одна — шагов нет
+/// Шаги переноса базы между версиями схемы
 nonisolated enum AppSchemaMigrationPlan: SchemaMigrationPlan {
-    static var schemas: [any VersionedSchema.Type] { [SchemaV1.self] }
-    static var stages: [MigrationStage] { [] }
+    static var schemas: [any VersionedSchema.Type] { [SchemaV1.self, SchemaV2.self] }
+    static var stages: [MigrationStage] { [v1toV2] }
+
+    /// Группа и теги книг — новые поля со значением по умолчанию, данные переносить не нужно
+    static let v1toV2 = MigrationStage.lightweight(fromVersion: SchemaV1.self, toVersion: SchemaV2.self)
 }

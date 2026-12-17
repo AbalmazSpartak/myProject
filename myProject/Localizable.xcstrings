@@ -961,6 +961,22 @@
         }
       }
     },
+    "«Все книги» → кнопка справа — порядок книг: группы (свои группы, теги, авторы, статус, формат) и сортировка. Признаки сортировки перетаскиваются за ≡ — что выше, то главнее; стрелка меняет направление." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“All Books” → the button on the right: book order — groups (your groups, tags, authors, status, format) and sorting. Drag sort criteria by ≡ — the higher, the more important; the arrow changes the direction."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Все книги» → кнопка справа — порядок книг: группы (свои группы, теги, авторы, статус, формат) и сортировка. Признаки сортировки перетаскиваются за ≡ — что выше, то главнее; стрелка меняет направление."
+          }
+        }
+      }
+    },
     "«Выучено сегодня» (под серией дней) — сколько новых слов вы сегодня начали учить из дневной нормы. Нажмите, чтобы выбрать норму: сколько новых слов добавляется в режим «На повторение» за день. Сначала идут слова из словарей, созданных из файла, — от самых частых в файле, затем остальные — от простых к сложным, от A1 к C2." : {
       "localizations" : {
         "en" : {
@@ -1953,6 +1969,22 @@
         }
       }
     },
+    "Без группы" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No group"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Без группы"
+          }
+        }
+      }
+    },
     "Без засечек" : {
       "localizations" : {
         "en" : {
@@ -1981,6 +2013,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Без названия"
+          }
+        }
+      }
+    },
+    "Без тегов" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No tags"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Без тегов"
           }
         }
       }
@@ -2397,6 +2445,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "В ваших книгах нет «%@». Проверьте написание: ищем по названию и автору."
+          }
+        }
+      }
+    },
+    "В ваших книгах нет «%@». Проверьте написание: ищем по названию, автору, группе и тегам." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There’s no “%@” in your books. Check the spelling: we search by title, author, group and tags."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В ваших книгах нет «%@». Проверьте написание: ищем по названию, автору, группе и тегам."
           }
         }
       }
@@ -4753,6 +4817,70 @@
         }
       }
     },
+    "Группа" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Group"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Группа"
+          }
+        }
+      }
+    },
+    "Группа и теги" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Group and tags"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Группа и теги"
+          }
+        }
+      }
+    },
+    "Группа и теги…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Group and Tags…"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Группа и теги…"
+          }
+        }
+      }
+    },
+    "Группа: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Group: %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Группа: %@"
+          }
+        }
+      }
+    },
     "Группировать по" : {
       "localizations" : {
         "en" : {
@@ -4765,6 +4893,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Группировать по"
+          }
+        }
+      }
+    },
+    "Группы" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Groups"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Группы"
           }
         }
       }
@@ -4973,6 +5117,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Добавить в карусель"
+          }
+        }
+      }
+    },
+    "Добавить группу и теги" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add group and tags"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Добавить группу и теги"
           }
         }
       }
@@ -9073,6 +9233,22 @@
         }
       }
     },
+    "Нажмите на тег, чтобы поставить или снять. В «Все книги» книги можно разложить по тегам: кнопка справа → «Теги»." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap a tag to add or remove it. In “All Books” you can sort books into tags: the button on the right → “Tags”."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нажмите на тег, чтобы поставить или снять. В «Все книги» книги можно разложить по тегам: кнопка справа → «Теги»."
+          }
+        }
+      }
+    },
     "Назад" : {
       "localizations" : {
         "en" : {
@@ -9373,6 +9549,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Например, example.com/feed. Подойдёт и адрес самого сайта — приложение найдёт ленту, если сайт её указывает."
+          }
+        }
+      }
+    },
+    "Например, «Учёба», «Отпуск» или «Любимое»" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For example, “Study”, “Vacation” or “Favorites”"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Например, «Учёба», «Отпуск» или «Любимое»"
           }
         }
       }
@@ -10177,6 +10369,38 @@
         }
       }
     },
+    "Новая группа" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New group"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Новая группа"
+          }
+        }
+      }
+    },
+    "Новая группа…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New group…"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Новая группа…"
+          }
+        }
+      }
+    },
     "Новая рукописная заметка" : {
       "localizations" : {
         "en" : {
@@ -10349,6 +10573,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Новый пароль · не короче %lld символов"
+          }
+        }
+      }
+    },
+    "Новый тег" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New tag"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Новый тег"
           }
         }
       }
@@ -13153,6 +13393,22 @@
         }
       }
     },
+    "Поменять группу и теги книги" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change the book’s group and tags"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Поменять группу и теги книги"
+          }
+        }
+      }
+    },
     "Помогать улучшать словарь" : {
       "localizations" : {
         "en" : {
@@ -15053,6 +15309,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Своя"
+          }
+        }
+      }
+    },
+    "Своя группа и теги книги — долгое нажатие на обложку → «Группа и теги…» или чип на странице книги. Группа у книги одна, как своя полка; тегов сколько угодно. Поиск находит книги и по ним." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A book’s own group and tags — long-press the cover → “Group and Tags…”, or tap the chip on the book page. A book has one group, like your own shelf; tags — as many as you like. Search finds books by them too."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Своя группа и теги книги — долгое нажатие на обложку → «Группа и теги…» или чип на странице книги. Группа у книги одна, как своя полка; тегов сколько угодно. Поиск находит книги и по ним."
           }
         }
       }
@@ -17937,6 +18209,38 @@
         }
       }
     },
+    "Тег: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tag: %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Тег: %@"
+          }
+        }
+      }
+    },
+    "Теги" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tags"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Теги"
+          }
+        }
+      }
+    },
     "Текст" : {
       "localizations" : {
         "en" : {
@@ -18413,6 +18717,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "У вас · слушаете онлайн"
+          }
+        }
+      }
+    },
+    "У книги одна группа — как своя полка. Группа без книг пропадает сама." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A book has one group — like your own shelf. A group with no books disappears by itself."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "У книги одна группа — как своя полка. Группа без книг пропадает сама."
           }
         }
       }
