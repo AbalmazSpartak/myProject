@@ -127,6 +127,9 @@ nonisolated struct BackupFile: Codable, Sendable {
         var format: String?
         /// Рисунки и рукописные заметки (BookInk) — в копиях до 2026-12-04 их нет
         var inkData: Data?
+        /// Своя группа и теги — в копиях до 2026-12-17 их нет
+        var groupName: String?
+        var tags: [String]?
     }
 
     /// Что в копии — для подтверждения перед восстановлением
@@ -164,6 +167,7 @@ enum Backup {
         DailyReminder.enabledKey, DailyReminder.timeKey, CloudContext.enabledKey, CloudContext.qualityKey, BookWordsAI.choiceKey,
         SpeechSettings.accentKey, SpeechSettings.rateKey, SpeechSettings.bookRateKey, NeuralVoice.wordHighlightKey, SpeechSettings.autoSpeakKey, SpeechSettings.voiceKey,
         DailyNewWords.limitKey, "new_words_day", "new_words_count", SessionLength.key, StudyScope.storageKey,
+        "books_order",
     ] + NeuralVoice.PiperVoice.languages.map { NeuralVoice.bookChoiceKey($0.code) } + RaceGhost.allKeys
     /// Общие с виджетом: оценки по дням, серия дней
     private static let sharedKeys = ["daily_study_ratings", "daily_study_totals", "streak_days", "streak_best", StudyScope.storageKey]
@@ -215,7 +219,7 @@ enum Backup {
                                   chaptersData: book.chaptersData, position: book.position, furthest: book.furthest,
                                   translationData: book.translationData, alignmentData: book.alignmentData,
                                   bookmarksData: book.bookmarksData, notesData: book.notesData, format: book.format,
-                                  inkData: book.inkData)
+                                  inkData: book.inkData, groupName: book.groupName, tags: book.tags)
         } : []
         return BackupFile(includesMedia: includeMedia, words: words, lists: lists, categories: categories, profile: profile,
                           topics: topics, topicRatings: topicRatings, topicComments: topicComments, books: books,
@@ -420,6 +424,8 @@ enum Backup {
             book.format = record.format ?? ""
             book.inkData = record.inkData
             book.hasInk = record.inkData != nil
+            book.groupName = record.groupName ?? ""
+            book.tags = record.tags ?? []
             context.insert(book)
         }
 

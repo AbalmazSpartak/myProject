@@ -700,6 +700,35 @@ grouped.grouping = .format
 expectEqual(grouped.groups(shelfItems) { $0 }.map(\.title), ["EPUB", "FB2", "Сайты", "Другое"], "группы: форматы, сайт — «Сайты», пустой — «Другое»")
 expectEqual(LibraryOrder.standard.groups(shelfItems) { $0 }.first?.values.count, 5, "группы: без групп — все книги вместе")
 
+// Свои группы и теги
+var labeled = shelfItems
+labeled[0].group = "Учёба"; labeled[0].tags = ["классика", "перечитать"]
+labeled[1].group = "отпуск"; labeled[1].tags = ["Сказка"]
+labeled[2].group = "учёба"; labeled[2].tags = ["Классика", "классика"]
+labeled[3].tags = ["перечитать"]
+var byGroup = LibraryOrder.make(first: .title, grouping: .group)
+let ownGroups = byGroup.groups(byGroup.sorted(labeled) { $0 }) { $0 }
+expectEqual(ownGroups.map(\.title), ["отпуск", "учёба", "Без группы"], "группы: свои — по алфавиту, «Без группы» в конце; подпись — как у первой книги")
+expectEqual(ownGroups[1].values.map(\.title), ["Анна Каренина", "Бесы"], "группы: «Учёба» и «учёба» — одна группа, книги в порядке сортировки")
+byGroup.grouping = .tag
+let tagGroups = byGroup.groups(byGroup.sorted(labeled) { $0 }) { $0 }
+expectEqual(tagGroups.map(\.title), ["Классика", "перечитать", "Сказка", "Без тегов"], "теги: по алфавиту, «Без тегов» в конце")
+expectEqual(tagGroups[0].values.map(\.title), ["Анна Каренина", "Бесы"], "теги: повтор тега у книги — книга в разделе один раз")
+expectEqual(tagGroups[1].values.map(\.title), ["Бесы", "Война и мир"], "теги: книга с двумя тегами — в двух разделах")
+expectEqual(tagGroups[3].values.map(\.title), ["Без автора"], "теги: книги без тегов — в «Без тегов»")
+byTitle.toggle(.title)
+expectEqual(LibraryOrder(grouping: .group, rules: byTitle.rules).groups(labeled) { $0 }.first?.title, "отпуск",
+            "группы: свои по алфавиту и при названии Я → А")
+expectEqual(BookLabels.clean("  любимое   из детства "), "любимое из детства", "теги: лишние пробелы убраны")
+expectEqual(BookLabels.clean(String(repeating: "а", count: 60)).count, BookLabels.maxLength, "теги: не длиннее \(BookLabels.maxLength) знаков")
+expectEqual(BookLabels.adding("Фэнтези", to: ["фэнтези"]), ["фэнтези"], "теги: тот же тег в другом регистре не добавляется")
+expectEqual(BookLabels.adding("  ", to: ["a"]), ["a"], "теги: пустой не добавляется")
+expectEqual(BookLabels.toggling("B2", in: ["b2", "сказка"]), ["сказка"], "теги: нажатие на поставленный тег снимает его")
+expectEqual(BookLabels.toggling("B2", in: ["сказка"]), ["сказка", "B2"], "теги: нажатие на тег ставит его")
+expectEqual(BookLabels.all(["Учёба", "", "отпуск", "учёба ", "Любимое"]), ["Любимое", "отпуск", "Учёба"], "группы: список без повторов и пустых, по алфавиту")
+expectEqual(BookLabels.spelling("ФЭНТЕЗИ", among: ["Фэнтези"]), "Фэнтези", "теги: новое имя пишется как уже существующее")
+expect(!BookLabels.same("все", "всё"), "теги: «все» и «всё» — разные")
+
 // MARK: - Закладки и заметки в книге
 
 let parsed = ParsedBook(title: "T", author: "A", cover: nil, chapters: [BookChapter(title: "C", paragraphs: ["p"])])
@@ -782,6 +811,45 @@ for _ in 0..<400 {
 }
 expectEqual(pieceMismatches, 0, "быстрый поиск кусков страницы даёт то же, что полный перебор (400 случайных глав)")
 expect(PageSegments.pieces(starts: [], lengths: [], chars: NSRange(location: 0, length: 5)).isEmpty, "нет абзацев — нет кусков")
+
+// MARK: - Перенос базы: версия 1 → 2 (группа и теги книг)
+
+do {
+    let folder = FileManager.default.temporaryDirectory.appending(path: "schema-migration-\(UUID().uuidString)")
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let url = folder.appending(path: "default.store")
+    do {
+        // База, какой её оставила прошлая версия приложения
+        let old = try ModelContainer(for: Schema(versionedSchema: SchemaV1.self), configurations: ModelConfiguration(url: url))
+        let context = ModelContext(old)
+        let book = SchemaV1.Book()
+        book.title = "Old book"
+        book.author = "Author"
+        book.paragraphCount = 7
+        book.position = 3
+        book.format = "EPUB"
+        context.insert(book)
+        let word = SchemaV1.Word()
+        word.english = "old"
+        word.reps = 4
+        context.insert(word)
+        try context.save()
+    }
+    let migrated = try AppGroup.container(url: url)
+    let context = ModelContext(migrated)
+    let books = try context.fetch(FetchDescriptor<Book>())
+    expectEqual(books.map(\.title), ["Old book"], "перенос базы 1 → 2: книга на месте")
+    expectEqual(books.first.map { "\($0.author) \($0.paragraphCount) \($0.position) \($0.format)" } ?? "", "Author 7 3 EPUB",
+                "перенос базы 1 → 2: поля книги сохранились")
+    expect(books.first?.groupName == "" && books.first?.tags == [], "перенос базы 1 → 2: у старой книги нет группы и тегов")
+    expectEqual(try context.fetch(FetchDescriptor<Word>()).first?.reps ?? -1, 4, "перенос базы 1 → 2: прогресс слова сохранился")
+    books.first?.groupName = "Учёба"
+    books.first?.tags = ["классика"]
+    try context.save()
+    let reread = try ModelContext(AppGroup.container(url: url)).fetch(FetchDescriptor<Book>()).first
+    expect(reread?.groupName == "Учёба" && reread?.tags == ["классика"], "перенос базы 1 → 2: группа и теги записываются")
+} catch { failures.append("перенос базы 1 → 2: \(error)") }
 
 // MARK: - Поиск слова запросом по написанию
 

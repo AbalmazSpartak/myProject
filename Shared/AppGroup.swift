@@ -11,8 +11,8 @@ enum AppGroup {
     }
 
     /// Все модели базы. Виджет открывает базу с той же схемой, иначе SwiftData посчитает её другой моделью
-    /// Схема записана версиями (AppSchema.swift): последняя версия — SchemaV1
-    static let schema = Schema(versionedSchema: SchemaV1.self)
+    /// Схема записана версиями (AppSchema.swift): последняя версия — SchemaV2
+    static let schema = Schema(versionedSchema: SchemaV2.self)
 
     /// База с планом переноса между версиями схемы — так её открывают и приложение, и виджет
     static func container(url: URL) throws -> ModelContainer {

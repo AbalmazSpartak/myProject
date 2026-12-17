@@ -35,6 +35,10 @@ final class Book {
     var isTextPending: Bool = false
     /// Формат файла, из которого добавлена книга («EPUB», «PDF»…); у книг, добавленных до 2026-11-28, пусто
     var format: String = ""
+    /// Своя группа книги («Учёба», «Отпуск»…) — одна или никакой (пусто). С версии схемы 2
+    var groupName: String = ""
+    /// Свои теги книги, сколько угодно («фэнтези», «перечитать»…). С версии схемы 2
+    var tags: [String] = []
 
     /// JSON глав — для большой книги тяжёлый, поэтому `make` делает его в фоне
     nonisolated static func encodeChapters(_ chapters: [BookChapter]) -> Data {

@@ -1,5 +1,5 @@
 {
-  "version": "1.0.0",
+  "version": "2.0.0",
   "models": {
     "Book": [
       "id: UUID",
@@ -20,7 +20,9 @@
       "@Attribute(.externalStorage) inkData: Data?",
       "hasInk: Bool",
       "isTextPending: Bool",
-      "format: String"
+      "format: String",
+      "groupName: String",
+      "tags: [String]"
     ],
     "Category": [
       "id: UUID",
@@ -34,7 +36,10 @@
       "text: String",
       "words: [TopicWord]",
       "createdAt: Date",
+      "blocksData = Data()",
       "savedAt: Date?",
+      "isMine = true",
+      "rating = 0",
       "reactions: [String]",
       "@Relationship(deleteRule: .cascade, inverse: \\TopicAudioClip.topic) audioClips: [TopicAudioClip]",
       "@Relationship(deleteRule: .cascade, inverse: \\TopicComment.topic) comments: [TopicComment]"
@@ -52,6 +57,9 @@
       "createdAt: Date",
       "editedAt: Date?",
       "parentID: UUID?",
+      "isMine = true",
+      "isLikedByMe = false",
+      "othersLikeCount = 0",
       "topic: CommunityTopic?"
     ],
     "UserProfile": [

@@ -3,6 +3,7 @@
 у людей в старой базе их нет: нужна новая версия схемы и шаг переноса, иначе обновление может не открыть базу.
 
 Проверка сравнивает хранимые поля всех @Model в Shared/ со снимком scripts/schema.lock.json.
+Снимки старых версий (Shared/AppSchemaV<N>.swift, классы внутри SchemaV<N>) не сверяются: они не меняются.
 - Поля совпадают со снимком и версия в AppSchema.swift та же — всё в порядке.
 - Поля изменились — ошибка. Если изменение намеренное: добавьте SchemaV<N+1> и шаг в AppSchemaMigrationPlan
   (или убедитесь, что хватает лёгкого переноса: новое поле со значением по умолчанию или необязательное),
@@ -17,12 +18,18 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 LOCK = ROOT / "scripts" / "schema.lock.json"
 SCHEMA_FILE = ROOT / "Shared" / "AppSchema.swift"
 
-PROPERTY = re.compile(r"^(?:(?:public|private|internal|fileprivate)(?:\(set\))?\s+)*(var|let)\s+(\w+)\s*:\s*([^={]+?)\s*(=.*)?$")
+# Поле с типом (`var a: Int = 0`) или без него (`var a = 0` — тогда в снимок идёт значение, по нему виден тип)
+PROPERTY = re.compile(r"^(?:(?:public|private|internal|fileprivate)(?:\(set\))?\s+)*(var|let)\s+(\w+)\s*(?::\s*([^={]+?))?\s*(=.*)?$")
+SNAPSHOT = re.compile(r"AppSchemaV\d+\.swift")
 
 
-def models():
+def model_files():
+    return [p for p in sorted((ROOT / "Shared").glob("*.swift")) if not SNAPSHOT.fullmatch(p.name)]
+
+
+def models(paths):
     result = {}
-    for path in sorted((ROOT / "Shared").glob("*.swift")):
+    for path in paths:
         lines = path.read_text(encoding="utf-8").splitlines()
         i = 0
         while i < len(lines):
@@ -40,7 +47,7 @@ def models():
                 raw = lines[k]
                 code = re.sub(r"//.*", "", raw).strip()
                 if depth == 1 and code:
-                    if re.fullmatch(r"@\w+(\(.*\))?", code):
+                    if re.fullmatch(r"@\w+(\([^)]*\))?", code):
                         pending.append(code)
                     else:
                         attrs = re.findall(r"@\w+(?:\([^)]*\))?", code)
@@ -49,8 +56,10 @@ def models():
                         all_attrs = pending + attrs
                         is_computed = body.endswith("{") or (match and match.group(4) is None and "{" in body)
                         if match and not is_computed and not body.startswith("static") \
-                                and not any(a.startswith("@Transient") for a in all_attrs):
-                            fields.append(" ".join(all_attrs + [f"{match.group(2)}: {match.group(3).strip()}"]))
+                                and not any(a.startswith("@Transient") for a in all_attrs) \
+                                and (match.group(3) or match.group(4)):
+                            kind = f": {match.group(3).strip()}" if match.group(3) else f" {match.group(4).strip()}"
+                            fields.append(" ".join(all_attrs + [f"{match.group(2)}{kind}"]))
                         pending = []
                 depth += raw.count("{") - raw.count("}")
                 k += 1
@@ -60,11 +69,16 @@ def models():
 
 
 def schema_version():
-    match = re.search(r"Schema\.Version\((\d+),\s*(\d+),\s*(\d+)\)", SCHEMA_FILE.read_text(encoding="utf-8"))
-    return ".".join(match.groups()) if match else None
+    """Самая новая версия из AppSchema.swift"""
+    found = re.findall(r"Schema\.Version\((\d+),\s*(\d+),\s*(\d+)\)", SCHEMA_FILE.read_text(encoding="utf-8"))
+    return ".".join(max(found, key=lambda v: tuple(map(int, v)))) if found else None
 
 
-current = {"version": schema_version(), "models": models()}
+current = {"version": schema_version(), "models": models(model_files())}
+if "--snapshot" in sys.argv:
+    # Модели снимка старой версии: python3 scripts/check_schema.py --snapshot Shared/AppSchemaV1.swift
+    print(json.dumps(models([ROOT / sys.argv[sys.argv.index("--snapshot") + 1]]), ensure_ascii=False, indent=2))
+    sys.exit(0)
 if "--update" in sys.argv:
     LOCK.write_text(json.dumps(current, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"Снимок схемы обновлён: версия {current['version']}, моделей {len(current['models'])}")
