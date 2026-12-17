@@ -391,6 +391,45 @@ do {
     failures.append("mobi с DRM открылся")
 } catch MOBIBook.Failure.drm { passed += 1 } catch { failures.append("mobi с DRM: не та ошибка \(error)") }
 
+// MARK: - Комикс (CBZ)
+
+/// PNG нужного размера — страница комикса для теста
+func makePNG(width: Int, height: Int) -> Data {
+    let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+                            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+    context.setFillColor(CGColor(red: 0.2, green: 0.4, blue: 0.8, alpha: 1))
+    context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+    let output = NSMutableData()
+    let destination = CGImageDestinationCreateWithData(output, "public.png" as CFString, 1, nil)!
+    CGImageDestinationAddImage(destination, context.makeImage()!, nil)
+    CGImageDestinationFinalize(destination)
+    return output as Data
+}
+
+do {
+    let page = makePNG(width: 1200, height: 1800)
+    let comicInfo = "<ComicInfo><Series>Приключения</Series><Number>3</Number><Writer>Автор Комиксов</Writer></ComicInfo>"
+    let cbz = makeZip([("Comic/10.png", page), ("Comic/2.png", page), ("Comic/1.png", page), ("__MACOSX/Comic/._1.png", Data([1])),
+                       ("ComicInfo.xml", Data(comicInfo.utf8)), ("Comic/", Data())])
+    let file = FileManager.default.temporaryDirectory.appending(path: "logic-test-\(UUID().uuidString).cbz")
+    try cbz.write(to: file)
+    defer { try? FileManager.default.removeItem(at: file) }
+    let comic = try ComicBook.parse(archiveAt: file, fileName: "file")
+    expectEqual(comic.format, "CBZ", "cbz: формат")
+    expectEqual(comic.chapters.first?.paragraphs ?? [], ["Comic/1.png", "Comic/2.png", "Comic/10.png"], "cbz: страницы по порядку номеров, без служебных файлов")
+    expectEqual(comic.title, "Приключения #3", "cbz: название — серия и номер из ComicInfo.xml")
+    expectEqual(comic.author, "Автор Комиксов", "cbz: автор из ComicInfo.xml")
+    let cover = comic.cover.flatMap { CGImageSourceCreateWithData($0 as CFData, nil) }.flatMap { CGImageSourceCreateImageAtIndex($0, 0, nil) }
+    expectEqual(cover.map { max($0.width, $0.height) } ?? 0, 900, "cbz: обложка — первая страница, уменьшенная до 900 точек")
+    expectEqual(ComicBook.details(nil, fileName: "Мой комикс").title, "Мой комикс", "cbz: без ComicInfo — имя файла")
+    if case .emptyComic? = { () -> BookParser.ParseError? in
+        let empty = FileManager.default.temporaryDirectory.appending(path: "logic-test-\(UUID().uuidString).cbz")
+        try? makeZip([("readme.txt", Data("нет картинок".utf8))]).write(to: empty)
+        defer { try? FileManager.default.removeItem(at: empty) }
+        do { _ = try ComicBook.parse(archiveAt: empty, fileName: "x"); return nil } catch { return error as? BookParser.ParseError }
+    }() { passed += 1 } else { failures.append("cbz без картинок: нет ошибки emptyComic") }
+} catch { failures.append("комикс упал: \(error)") }
+
 // MARK: - Закладки и заметки в книге
 
 let parsed = ParsedBook(title: "T", author: "A", cover: nil, chapters: [BookChapter(title: "C", paragraphs: ["p"])])

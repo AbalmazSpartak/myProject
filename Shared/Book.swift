@@ -50,6 +50,11 @@ final class Book {
             let id = book.id
             await Task.detached(priority: .userInitiated) { BookFontStore.save(font, book: id) }.value
         }
+        // Комикс: архив со страницами — к книге (ComicStore)
+        if let archive = parsed.comicArchive {
+            let id = book.id
+            await Task.detached(priority: .userInitiated) { ComicStore.save(archive, book: id) }.value
+        }
         return book
     }
 
@@ -70,6 +75,9 @@ final class Book {
     var chapters: [BookChapter] {
         (try? JSONDecoder().decode([BookChapter].self, from: chaptersData)) ?? []
     }
+
+    /// Комикс (CBZ): «абзацы» — имена картинок страниц в архиве, position — номер страницы; открывается ComicReaderView
+    var isComic: Bool { format == "CBZ" }
 
     /// Прочитано, от 0 до 1
     var progress: Double {

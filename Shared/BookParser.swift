@@ -32,10 +32,12 @@ nonisolated struct ParsedBook: Sendable {
     var author: String
     var cover: Data?
     var chapters: [BookChapter]
-    /// Формат файла для страницы книги: «EPUB», «FB2», «PDF», «TXT»; пусто — неизвестен
+    /// Формат файла для страницы книги: «EPUB», «FB2», «PDF», «TXT», «CBZ» (комикс)…; пусто — неизвестен
     var format = ""
     /// Основной шрифт текста из CSS книги (EPUB); nil — книга шрифт не задаёт, читаем шрифтом из «Оформления»
     var font: BookFont?
+    /// Комикс (CBZ): временная копия архива со страницами; Book.make переносит её в ComicStore
+    var comicArchive: URL?
 }
 
 /// EPUB: ZIP с главами в XHTML; порядок глав, название, автор и обложка — в файле .opf
@@ -451,6 +453,8 @@ nonisolated enum BookParser {
         case archivedBookTooLarge
         /// В архиве PDF: его разбирает PDFBook (в приложении), а не BookParser
         case pdfInArchive
+        /// Комикс (CBZ) без картинок-страниц
+        case emptyComic
     }
 
     /// Абзацев в части, если в тексте нет глав

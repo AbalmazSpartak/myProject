@@ -37,6 +37,7 @@
 				<string>public.html</string>
 				<string>net.daringfireball.markdown</string>
 				<string>com.personalteam.lexistream.mobi</string>
+				<string>com.personalteam.lexistream.cbz</string>
 			</array>
 		</dict>
 	</array>
@@ -50,6 +51,27 @@
 	</array>
 	<key>UTImportedTypeDeclarations</key>
 	<array>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>com.personalteam.lexistream.cbz</string>
+			<key>UTTypeDescription</key>
+			<string>Comic Book Archive (CBZ)</string>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.zip-archive</string>
+			</array>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>cbz</string>
+				</array>
+				<key>public.mime-type</key>
+				<array>
+					<string>application/vnd.comicbook+zip</string>
+				</array>
+			</dict>
+		</dict>
 		<dict>
 			<key>UTTypeIdentifier</key>
 			<string>com.personalteam.lexistream.mobi</string>
