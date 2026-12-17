@@ -652,6 +652,54 @@ expectEqual(WebBook.bookTitle(windowTitle: "1. Good Morning Brother | Mother of 
             "Mother of Learning", "сайт: название книги — без главы (номер в начале)")
 expectEqual(WebBook.bookTitle(windowTitle: "Роман — Глава 1 — Сайт", chapterTitle: "Глава 1"), "Роман", "сайт: название книги — первая часть не про главу")
 
+// MARK: - Порядок книг в «Все книги»
+
+func libraryItem(_ title: String, _ author: String = "", format: String = "EPUB", added: Int = 0, opened: Int? = nil,
+                 length: Int = 100, progress: Double = 0) -> LibraryOrder.Item {
+    LibraryOrder.Item(title: title, author: author, format: format, added: Date(timeIntervalSince1970: Double(added)),
+                      opened: opened.map { Date(timeIntervalSince1970: Double($0)) }, length: length, progress: progress)
+}
+let shelfItems = [
+    libraryItem("Бесы", "Достоевский", added: 1, opened: 10, length: 900, progress: 0.5),
+    libraryItem("alice", "Carroll", format: "FB2", added: 3, length: 200),
+    libraryItem("Анна Каренина", "толстой", added: 2, opened: 30, length: 1000, progress: 1),
+    libraryItem("Война и мир", "Толстой", format: "WEB", added: 4, opened: 20, length: 3000, progress: 0.1),
+    libraryItem("Без автора", "", format: "", added: 5, length: 50),
+]
+func titles(_ order: LibraryOrder) -> [String] { order.sorted(shelfItems) { $0 }.map(\.title) }
+expectEqual(titles(.standard), ["Анна Каренина", "Война и мир", "Бесы", "Без автора", "alice"],
+            "порядок: вначале — последнее чтение, неоткрытые в конце (новые добавленные первыми)")
+var byTitle = LibraryOrder.make(first: .title)
+expectEqual(titles(byTitle), ["alice", "Анна Каренина", "Без автора", "Бесы", "Война и мир"], "порядок: название А → Я")
+byTitle.toggle(.title)
+expectEqual(titles(byTitle), ["Война и мир", "Бесы", "Без автора", "Анна Каренина", "alice"], "порядок: название Я → А")
+let byAuthor = LibraryOrder(grouping: .none, rules: [.init(key: .author, ascending: false), .init(key: .length, ascending: true)])
+expectEqual(titles(byAuthor), ["Анна Каренина", "Война и мир", "Бесы", "alice", "Без автора"],
+            "порядок: второй признак решает при равных первых; без автора — в конце и при Я → А")
+var unopenedLast = LibraryOrder.make(first: .opened)
+unopenedLast.toggle(.opened)
+expectEqual(titles(unopenedLast).suffix(2), ["Без автора", "alice"], "порядок: неоткрытые в конце и при «сначала давние»")
+expectEqual(titles(.make(first: .remaining)).first, "Анна Каренина", "порядок: «осталось читать» — дочитанная первой")
+expectEqual(LibraryOrder.legacy("title").main.key, .title, "порядок: прежняя настройка «По алфавиту» сохраняется")
+expectEqual(LibraryOrder.legacy(nil), .standard, "порядок: без прежней настройки — последнее чтение")
+let saved = #"{"grouping":"author","rules":[{"key":"title","ascending":false},{"key":"title","ascending":true}]}"#
+if let restored = LibraryOrder.decode(saved) {
+    expect(restored.grouping == .author && restored.main == .init(key: .title, ascending: false), "порядок: сохранённый читается")
+    expectEqual(restored.rules.count, LibraryOrder.Key.allCases.count, "порядок: повтор убран, новые признаки дописаны")
+} else {
+    expect(false, "порядок: сохранённый не прочитался")
+}
+expectEqual(LibraryOrder.decode(LibraryOrder.standard.encoded), .standard, "порядок: сохранить и прочитать — то же")
+var grouped = LibraryOrder.make(first: .title, grouping: .author)
+let authorGroups = grouped.groups(grouped.sorted(shelfItems) { $0 }) { $0 }
+expectEqual(authorGroups.map(\.title), ["Carroll", "Достоевский", "толстой", "Без автора"], "группы: авторы по алфавиту, без автора — в конце")
+expectEqual(authorGroups[2].values.map(\.title), ["Анна Каренина", "Война и мир"], "группы: «толстой» и «Толстой» — один автор")
+grouped.grouping = .status
+expectEqual(grouped.groups(shelfItems) { $0 }.map(\.title), ["Читаю", "Не начаты", "Прочитаны"], "группы: статусы по порядку")
+grouped.grouping = .format
+expectEqual(grouped.groups(shelfItems) { $0 }.map(\.title), ["EPUB", "FB2", "Сайты", "Другое"], "группы: форматы, сайт — «Сайты», пустой — «Другое»")
+expectEqual(LibraryOrder.standard.groups(shelfItems) { $0 }.first?.values.count, 5, "группы: без групп — все книги вместе")
+
 // MARK: - Закладки и заметки в книге
 
 let parsed = ParsedBook(title: "T", author: "A", cover: nil, chapters: [BookChapter(title: "C", paragraphs: ["p"])])

@@ -9,7 +9,8 @@ struct LibraryHomeView<Search: View>: View {
     let results: [Book]
     let isSearching: Bool
     let query: String
-    @Binding var sort: BookSort
+    /// Порядок «Все книги»: группы и признаки сортировки (books уже отсортированы по нему)
+    @Binding var order: LibraryOrder
     let search: Search
     let onRead: (Book) -> Void
     let onListen: (Book) -> Void
@@ -25,6 +26,7 @@ struct LibraryHomeView<Search: View>: View {
     @AppStorage(AppDesign.storageKey) private var design = AppDesign.classic.rawValue
     /// Начало абзаца, на котором остановились в книге из «Продолжить чтение»
     @State private var quote: String?
+    @State private var isShowingOrder = false
 
     private var isSketch: Bool { design == AppDesign.sketch.rawValue }
 
@@ -204,23 +206,65 @@ struct LibraryHomeView<Search: View>: View {
             HStack {
                 sectionTitle(String(localized: "Все книги"))
                 Spacer()
-                LXMenu {
-                    LXMenuPicker(title: String(localized: "Порядок"), selection: $sort, options: BookSort.allCases) { Text($0.title) }
-                } label: {
-                    HStack(spacing: 4) {
-                        Text(sort.title)
-                        Image(systemName: "chevron.down")
-                    }
-                    .scaledFont(size: 14, weight: .medium, design: isSketch ? .rounded : .default)
-                    .foregroundColor(.brandDark)
-                    .padding(.horizontal, 12)
-                    .frame(minHeight: 44)
+                orderButton
+            }
+            if order.grouping == .none {
+                booksGrid(books)
+            } else {
+                ForEach(order.groups(books) { LibraryOrder.Item($0) }) { group in
+                    groupSection(group)
                 }
-                .accessibilityLabel("Порядок книг: \(sort.title)")
             }
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 104, maximum: 130), spacing: 18, alignment: .top)], alignment: .leading, spacing: 22) {
-                ForEach(books) { shelfBook($0, width: nil) }
+        }
+        .sheet(isPresented: $isShowingOrder) {
+            LibraryOrderView(order: $order)
+                .presentationDetents([.medium, .large])
+                .appThemedColorScheme()
+        }
+    }
+
+    /// Главный признак со стрелкой (и значок групп, если они включены); нажатие — окно «Порядок книг»
+    private var orderButton: some View {
+        let main = order.main
+        return Button { isShowingOrder = true } label: {
+            HStack(spacing: 4) {
+                if order.grouping != .none {
+                    Image(systemName: "rectangle.3.group")
+                }
+                Text(main.key.title)
+                Image(systemName: main.ascending ? "arrow.up" : "arrow.down")
             }
+            .scaledFont(size: 14, weight: .medium, design: isSketch ? .rounded : .default)
+            .foregroundColor(.brandDark)
+            .padding(.horizontal, 12)
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Порядок книг: \(main.key.title), \(main.key.direction(ascending: main.ascending))")
+    }
+
+    private func groupSection(_ group: LibraryOrder.Group<Book>) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(group.title)
+                    .scaledFont(size: 17, weight: .semibold, design: isSketch ? .rounded : .default)
+                    .foregroundColor(.brandDark)
+                    .lineLimit(2)
+                Text("\(group.values.count)")
+                    .scaledFont(size: 14, weight: .medium)
+                    .foregroundColor(Color.brandMuted)
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isHeader)
+            booksGrid(group.values)
+        }
+        .padding(.top, 6)
+    }
+
+    private func booksGrid(_ books: [Book]) -> some View {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 104, maximum: 130), spacing: 18, alignment: .top)], alignment: .leading, spacing: 22) {
+            ForEach(books) { shelfBook($0, width: nil) }
         }
     }
 
