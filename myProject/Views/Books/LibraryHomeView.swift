@@ -13,7 +13,8 @@ struct LibraryHomeView<Search: View>: View {
     let search: Search
     let onRead: (Book) -> Void
     let onListen: (Book) -> Void
-    let onAdd: () -> Void
+    /// «＋ Добавить книгу»: выбранный в меню источник (файл, каталог, текст…)
+    let onAdd: (BookSource) -> Void
     let onDelete: (Book) -> Void
     let onSearchAudio: () -> Void
     /// Поле поиска над полками; на главной библиотеке оно в шапке
@@ -188,7 +189,7 @@ struct LibraryHomeView<Search: View>: View {
             sectionTitle(String(localized: "Новые"))
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(alignment: .top, spacing: 18) {
-                    ShelfAddCard(isSketch: isSketch, action: onAdd)
+                    ShelfAddCard(isSketch: isSketch, onPick: onAdd)
                     ForEach(fresh) { shelfBook($0, width: 104) }
                 }
                 .padding(.bottom, 6)
@@ -358,8 +359,7 @@ struct LibraryHomeView<Search: View>: View {
                 .scaledFont(size: 16)
                 .foregroundColor(Color.brandMuted)
                 .multilineTextAlignment(.center)
-            Button(action: onAdd) { LibraryButton(title: String(localized: "Добавить книгу"), systemImage: "plus", isMain: true) }
-                .buttonStyle(.plain)
+            AddBookMenu(onPick: onAdd) { LibraryButton(title: String(localized: "Добавить книгу"), systemImage: "plus", isMain: true) }
                 .padding(.top, 8)
             Text("EPUB, FB2, MOBI, PDF и другие")
                 .scaledFont(size: 14, design: isSketch ? .rounded : .default)
@@ -450,10 +450,10 @@ private struct LibraryButton: View {
 /// Первая карточка полки «Новые»: добавить книгу из «Файлов»
 private struct ShelfAddCard: View {
     let isSketch: Bool
-    let action: () -> Void
+    let onPick: (BookSource) -> Void
 
     var body: some View {
-        Button(action: action) {
+        AddBookMenu(onPick: onPick) {
             VStack(alignment: .leading, spacing: 6) {
                 Color.clear
                     .aspectRatio(2.0 / 3.0, contentMode: .fit)
@@ -485,13 +485,12 @@ private struct ShelfAddCard: View {
                     .scaledFont(size: 12)
                     .foregroundColor(Color.brandMuted)
                     .lineLimit(2)
-                Text("Из «Файлов»")
+                Text("Файл, каталог, сайт")
                     .scaledFont(size: 12, weight: .medium)
                     .foregroundColor(Color.brandMuted)
             }
             .frame(width: 104)
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Добавить книгу из «Файлов»")
+        .accessibilityLabel("Добавить книгу")
     }
 }

@@ -430,6 +430,228 @@ do {
     }() { passed += 1 } else { failures.append("cbz без картинок: нет ошибки emptyComic") }
 } catch { failures.append("комикс упал: \(error)") }
 
+// MARK: - Каталоги OPDS
+
+let opdsFeed = """
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/terms/">
+<title>Домашняя библиотека</title>
+<link rel="next" type="application/atom+xml;profile=opds-catalog" href="?page=2"/>
+<link rel="search" type="application/opensearchdescription+xml" href="/opds/search.xml"/>
+<entry><title>По авторам</title><id>authors</id><content type="text">Все авторы</content>
+<link rel="subsection" type="application/atom+xml;profile=opds-catalog;kind=navigation" href="/opds/authors"/></entry>
+<entry><title>Война и мир</title><id>book-1</id><dc:creator>Лев Толстой</dc:creator>
+<content type="html">&lt;p&gt;Роман-эпопея&lt;/p&gt;</content>
+<link rel="http://opds-spec.org/acquisition/buy" type="application/epub+zip" href="/buy/1"/>
+<link rel="http://opds-spec.org/acquisition" type="application/pdf" href="/get/1.pdf"/>
+<link rel="http://opds-spec.org/acquisition" type="application/x-fictionbook+xml" href="/get/1.fb2"/>
+<link rel="http://opds-spec.org/acquisition" type="application/x-cbr" href="/get/1.cbr"/>
+<link rel="http://opds-spec.org/image/thumbnail" type="image/jpeg" href="/covers/1.jpg"/></entry>
+</feed>
+"""
+if let feed = OPDS.parse(Data(opdsFeed.utf8), base: URL(string: "http://192.168.1.5:8080/opds")!) {
+    expectEqual(feed.title, "Домашняя библиотека", "opds: название ленты")
+    expectEqual(feed.next?.absoluteString ?? "", "http://192.168.1.5:8080/opds?page=2", "opds: следующая страница — относительная ссылка")
+    expectEqual(feed.searchDescription?.absoluteString ?? "", "http://192.168.1.5:8080/opds/search.xml", "opds: описание поиска")
+    expectEqual(feed.entries.count, 2, "opds: две записи")
+    expectEqual(feed.entries.first?.navigation?.absoluteString ?? "", "http://192.168.1.5:8080/opds/authors", "opds: раздел ведёт на ленту")
+    expect(feed.entries.first?.isPublication == false, "opds: раздел — не книга")
+    let book = feed.entries.last
+    expectEqual(book?.author ?? "", "Лев Толстой", "opds: автор из dc:creator")
+    expectEqual(book?.summary ?? "", "Роман-эпопея", "opds: описание из HTML без тегов")
+    expectEqual(book?.acquisitions.map { OPDS.fileExtension(forType: $0.type) ?? "?" } ?? [], ["fb2", "pdf"],
+                "opds: файлы — FB2 раньше PDF, без «купить» и без CBR, которого приложение не открывает")
+    expectEqual(book?.thumbnail?.absoluteString ?? "", "http://192.168.1.5:8080/covers/1.jpg", "opds: обложка")
+} else { failures.append("opds: лента не разобралась") }
+expect(OPDS.parse(Data("<html><body>не каталог</body></html>".utf8), base: URL(string: "https://example.com")!) == nil, "opds: страница сайта — не лента")
+let osd = """
+<OpenSearchDescription xmlns="http://a9.com/-/spec/opensearch/1.1/">
+<Url type="text/html" template="https://example.com/search?q={searchTerms}"/>
+<Url type="application/atom+xml;profile=opds-catalog" template="https://example.com/opds/search?q={searchTerms}&amp;page={startPage?}"/>
+</OpenSearchDescription>
+"""
+let template = OPDS.searchTemplate(fromDescription: Data(osd.utf8)) ?? ""
+expectEqual(template, "https://example.com/opds/search?q={searchTerms}&page={startPage?}", "opds: шаблон поиска — тот, что для Atom")
+expectEqual(OPDS.searchURL(template: template, query: "war & peace")?.absoluteString ?? "", "https://example.com/opds/search?q=war%20%26%20peace&page=",
+            "opds: запрос в адресе, необязательное — пусто")
+expectEqual(OPDS.fileExtension(forType: "application/epub+zip; charset=binary"), "epub", "opds: тип с параметрами")
+expectEqual(OPDS.fileExtension(forType: "application/x-mobi8-ebook"), "azw3", "opds: AZW3")
+let htmlWithCatalog = Data("<html><head><link rel=\"alternate\" type=\"application/atom+xml;profile=opds-catalog\" href=\"/opds\"></head></html>".utf8)
+expectEqual(OPDS.catalogLink(inHTML: htmlWithCatalog, base: URL(string: "https://lib.example.org/")!)?.absoluteString ?? "", "https://lib.example.org/opds",
+            "opds: ссылка на каталог со страницы сайта")
+
+// MARK: - Ленты RSS/Atom и книги с сайтов
+
+let rss = """
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:atom="http://www.w3.org/2005/Atom">
+<channel>
+  <title>Блог о книгах</title>
+  <link>https://blog.example.com/</link>
+  <atom:link href="https://blog.example.com/feed" rel="self" type="application/rss+xml"/>
+  <item>
+    <title>Вторая запись</title>
+    <link>https://blog.example.com/2</link>
+    <pubDate>Tue, 10 Jun 2025 04:00:00 GMT</pubDate>
+    <dc:creator>Анна</dc:creator>
+    <description>Коротко о второй…</description>
+    <content:encoded><![CDATA[<p>Первый абзац второй записи, достаточно длинный.</p><p>Второй абзац.</p>]]></content:encoded>
+  </item>
+  <item>
+    <title>Первая запись</title>
+    <guid>https://blog.example.com/1</guid>
+    <pubDate>Mon, 9 Jun 2025 10:30:00 +0300</pubDate>
+    <author>anna@example.com (Анна)</author>
+    <description>&lt;p&gt;Только начало первой записи…&lt;/p&gt;</description>
+  </item>
+</channel>
+</rss>
+"""
+do {
+    let feed = try WebFeed.parse(Data(rss.utf8), base: URL(string: "https://blog.example.com/feed"))
+    expectEqual(feed.title, "Блог о книгах", "rss: название ленты")
+    expectEqual(feed.link?.absoluteString, "https://blog.example.com/", "rss: адрес сайта (atom:link rel=self не берётся)")
+    expectEqual(feed.items.map(\.title), ["Вторая запись", "Первая запись"], "rss: записи по порядку ленты")
+    expectEqual(feed.chronological.map(\.title), ["Первая запись", "Вторая запись"], "rss: от старых к новым по датам")
+    expectEqual(feed.items[1].link?.absoluteString, "https://blog.example.com/1", "rss: адрес записи из guid")
+    expectEqual(feed.items.map(\.author), ["Анна", "Анна"], "rss: автор из dc:creator и «почта (Имя)»")
+    expect(feed.items[0].html.contains("Второй абзац"), "rss: полный текст из content:encoded, не description")
+    expect(feed.items[1].isShort && feed.mostlyShort, "rss: короткие записи — предложить полный текст")
+    let book = try WebFeed.book(feed, title: "", items: feed.chronological,
+                                pages: [URL(string: "https://blog.example.com/1")!: ["Первая запись", "Полный текст первой записи со страницы."]])
+    expectEqual(book.title, "Блог о книгах", "rss: книга — название ленты")
+    expectEqual(book.author, "Анна", "rss: автор книги — единственный автор записей")
+    expectEqual(book.format, "RSS", "rss: формат книги")
+    expectEqual(book.chapters.map(\.title), ["Первая запись", "Вторая запись"], "rss: записи — главы")
+    expectEqual(book.chapters.first?.paragraphs, ["Полный текст первой записи со страницы."], "rss: текст со страницы, заголовок не повторяется")
+} catch {
+    expect(false, "rss: лента не разобралась — \(error)")
+}
+
+let atom = """
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title type="text">Atom Novel</title>
+  <link href="https://novel.example.org/"/>
+  <link rel="self" href="https://novel.example.org/atom.xml"/>
+  <author><name>Jane Writer</name></author>
+  <entry>
+    <title>Chapter 2</title>
+    <link rel="alternate" href="/ch/2"/>
+    <updated>2025-03-02T10:00:00Z</updated>
+    <content type="xhtml"><div xmlns="http://www.w3.org/1999/xhtml"><p>Second <b>chapter</b> text &amp; more.</p></div></content>
+  </entry>
+  <entry>
+    <title>Chapter 1</title>
+    <link href="https://novel.example.org/ch/1"/>
+    <published>2025-03-01T10:00:00.000+01:00</published>
+    <updated>2025-03-05T10:00:00Z</updated>
+    <summary>Plain summary.
+
+Second paragraph.</summary>
+  </entry>
+</feed>
+"""
+do {
+    let feed = try WebFeed.parse(Data(atom.utf8), base: URL(string: "https://novel.example.org/atom.xml"))
+    expectEqual(feed.title, "Atom Novel", "atom: название")
+    expectEqual(feed.author, "Jane Writer", "atom: автор ленты")
+    expectEqual(feed.link?.absoluteString, "https://novel.example.org/", "atom: ссылка без rel — alternate")
+    expectEqual(feed.items.map { $0.link?.absoluteString ?? "" }, ["https://novel.example.org/ch/2", "https://novel.example.org/ch/1"], "atom: адреса записей, относительный — от адреса ленты")
+    expectEqual(feed.chronological.map(\.title), ["Chapter 1", "Chapter 2"], "atom: published важнее updated")
+    expectEqual(HTMLText.paragraphs(feed.items[0].html), ["Second chapter text & more."], "atom: content xhtml собран обратно в HTML")
+    expectEqual(HTMLText.paragraphs(feed.items[1].html), ["Plain summary.", "Second paragraph."], "atom: summary текстом — абзацы")
+} catch {
+    expect(false, "atom: лента не разобралась — \(error)")
+}
+
+let rdf = """
+<?xml version="1.0"?>
+<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns="http://purl.org/rss/1.0/">
+  <channel rdf:about="https://old.example.com/"><title>Старый сайт</title><link>https://old.example.com/</link></channel>
+  <item rdf:about="https://old.example.com/a"><title>Новая</title><link>https://old.example.com/b</link><description>Текст Б</description></item>
+  <item rdf:about="https://old.example.com/b"><title>Старая</title><link>https://old.example.com/a</link><description>Текст А</description></item>
+</rdf:RDF>
+"""
+if let feed = try? WebFeed.parse(Data(rdf.utf8), base: nil) {
+    expectEqual(feed.title, "Старый сайт", "rdf: название канала")
+    expectEqual(feed.chronological.map(\.title), ["Старая", "Новая"], "rdf: без дат — обратный порядок ленты")
+} else {
+    expect(false, "rdf: RSS 1.0 не разобралась")
+}
+expect((try? WebFeed.parse(Data("<html><body><p>сайт</p></body></html>".utf8), base: nil)) == nil, "лента: страница сайта — не лента")
+
+let page = """
+<html><head><title>Сайт</title>
+<link rel="alternate" type="application/rss+xml" title="RSS" href="/feed.xml">
+<link rel="alternate" type="application/atom+xml" href="https://example.com/atom">
+<link rel="alternate" hreflang="en" href="/en/">
+<link rel="stylesheet" href="/s.css"></head></html>
+"""
+expectEqual(WebFeed.feedLinks(inHTML: page, base: URL(string: "https://example.com/blog/")!).map(\.absoluteString),
+            ["https://example.com/feed.xml", "https://example.com/atom"], "лента: ссылки на ленту в <link rel=alternate>")
+expectEqual(WebFeed.commonFeedURLs(for: URL(string: "https://example.com/blog?x=1")!).first?.absoluteString, "https://example.com/feed",
+            "лента: частые адреса — от корня сайта")
+
+expectEqual(WebAddress.url(from: "example.com/feed")?.absoluteString, "https://example.com/feed", "адрес: без схемы — https")
+expectEqual(WebAddress.url(from: "http://192.168.1.5:8080/")?.absoluteString, "http://192.168.1.5:8080/", "адрес: http остаётся")
+expectEqual(WebAddress.url(from: "feed://blog.example.com/rss")?.absoluteString, "https://blog.example.com/rss", "адрес: feed://")
+expectEqual(WebAddress.url(from: "feed:https://blog.example.com/rss")?.absoluteString, "https://blog.example.com/rss", "адрес: feed:https://")
+expect(WebAddress.url(from: "война и мир") == nil && WebAddress.url(from: "толстой") == nil, "адрес: слова — это поиск")
+expectEqual(WebAddress.search("war and peace").absoluteString, "https://duckduckgo.com/?q=war%20and%20peace", "адрес: поиск в DuckDuckGo")
+expect(WebAddress.isBookDownload(mimeType: "application/epub+zip", fileName: "x", disposition: nil), "скачивание: EPUB по типу")
+expect(WebAddress.isBookDownload(mimeType: "application/pdf", fileName: "a.pdf", disposition: nil), "скачивание: PDF — в библиотеку")
+expect(!WebAddress.isBookDownload(mimeType: "text/html", fileName: "a.html", disposition: nil), "скачивание: страница — показать")
+expect(WebAddress.isBookDownload(mimeType: "application/octet-stream", fileName: "book.fb2.zip", disposition: "attachment; filename=book.fb2.zip"), "скачивание: fb2.zip как файл")
+expect(!WebAddress.isBookDownload(mimeType: "application/zip", fileName: "photos", disposition: nil), "скачивание: ZIP без имени книги — не книга")
+expect(!WebAddress.isBookDownload(mimeType: "application/octet-stream", fileName: "setup.exe", disposition: "attachment"), "скачивание: чужой файл — не книга")
+expectEqual(WebAddress.bookFileExtension(fileName: "download", mimeType: "application/x-mobipocket-ebook"), "mobi", "скачивание: расширение по типу")
+
+func webPage(_ url: String, _ title: String, _ paragraphs: [String], next: String? = nil) -> WebPage {
+    WebPage(url: URL(string: url)!, title: title, contentHTML: ([title] + paragraphs).map { "<p>\($0)</p>" }.joined(), next: next.flatMap(URL.init(string:)))
+}
+let longText = String(repeating: "Очень длинный абзац главы. ", count: 40)
+let ch1 = webPage("https://novel.example.com/n/1", "Глава 1", [longText], next: "https://novel.example.com/n/2")
+let ch2 = webPage("https://novel.example.com/n/2", "Глава 2", [longText + "Другое."], next: "https://www.novel.example.com/n/1#top")
+let start = URL(string: "https://novel.example.com/n/1")!
+var visited: Set<String> = [WebCollector.key(start)]
+expect(WebCollector.reject(ch1, after: []) == nil, "сборщик: первая глава берётся")
+if case .success(let next) = WebCollector.next(after: ch1, start: start, visited: visited, count: 1, limit: 10) {
+    expectEqual(next.absoluteString, "https://novel.example.com/n/2", "сборщик: дальше — по ссылке «следующая»")
+} else { expect(false, "сборщик: ссылка «следующая» не взята") }
+visited.insert(WebCollector.key(ch2.url))
+expect(WebCollector.next(after: ch2, start: start, visited: visited, count: 2, limit: 10) == .failure(.loop), "сборщик: по кругу — стоп (www и #якорь не важны)")
+expect(WebCollector.next(after: ch1, start: start, visited: [], count: 10, limit: 10) == .failure(.limit), "сборщик: предел глав")
+let away = webPage("https://novel.example.com/n/3", "Глава 3", [longText], next: "https://ads.other.net/x")
+expect(WebCollector.next(after: away, start: start, visited: visited, count: 3, limit: 10) == .failure(.otherSite), "сборщик: чужой сайт — стоп")
+expect(WebCollector.sameSite(URL(string: "https://m.novel.example.com/a")!, start), "сборщик: m. и www. — тот же сайт")
+expect(WebCollector.reject(webPage("https://novel.example.com/n/2", "Глава 2", [longText]), after: [ch1]) == .repeated, "сборщик: тот же текст — стоп")
+expect(WebCollector.reject(webPage("https://novel.example.com/index", "Оглавление", ["Глава 1", "Глава 2"]), after: [ch1, ch2]) == .short, "сборщик: короткая страница после глав — стоп")
+expect(WebCollector.reject(webPage("https://novel.example.com/x", "", []), after: [ch1]) == .empty, "сборщик: пустая страница — стоп")
+do {
+    let book = try WebBook.book(pages: [ch1, ch2], title: "Роман")
+    expectEqual(book.chapters.map(\.title), ["Глава 1", "Глава 2"], "сайт: страницы — главы")
+    expectEqual(book.chapters.first?.paragraphs.count, 1, "сайт: заголовок главы не повторяется абзацем")
+    expectEqual(book.format, "WEB", "сайт: формат книги")
+    let article = WebPage(url: URL(string: "https://example.com/a")!, title: "Статья", author: "Автор",
+                          contentHTML: "<h1>Статья</h1><p>Вступление.</p><h2>Часть первая</h2><p>Текст один.</p><h2>Часть вторая</h2><p>Текст два.</p>", next: nil)
+    let single = try WebBook.book(page: article, title: "")
+    expectEqual(single.title, "Статья", "сайт: одна страница — название из заголовка")
+    expectEqual(single.author, "Автор", "сайт: автор из <meta name=author>")
+    expectEqual(single.chapters.map(\.title), ["Статья", "Часть первая", "Часть вторая"], "сайт: статья делится по своим заголовкам")
+} catch {
+    expect(false, "сайт: книга не собралась — \(error)")
+}
+expectEqual(WebBook.chapterTitles(["The Time Machine/Chapter 14", "The Time Machine/Chapter 15"]), ["Chapter 14", "Chapter 15"], "сайт: общее начало названий глав убрано")
+expectEqual(WebBook.chapterTitles(["Роман - Глава 1 - Сайт", "Роман - Глава 2. Встреча - Сайт"]), ["Глава 1", "Глава 2. Встреча"], "сайт: общие начало и конец убраны")
+expectEqual(WebBook.chapterTitles(["Сайт", "Сайт"]), ["", ""], "сайт: одинаковые названия — нумерация")
+expectEqual(WebBook.chapterTitles(["Пролог", "Глава 1"]), ["Пролог", "Глава 1"], "сайт: разные названия не трогаем")
+expectEqual(WebBook.bookTitle(windowTitle: "The Time Machine (Heinemann text)/Chapter 14 - Wikisource, the free online library", chapterTitle: "The Time Machine (Heinemann text)/Chapter 14"),
+            "The Time Machine (Heinemann text)", "сайт: название книги — без главы и сайта (Wikisource)")
+expectEqual(WebBook.bookTitle(windowTitle: "1. Good Morning Brother | Mother of Learning | Royal Road", chapterTitle: "1. Good Morning Brother"),
+            "Mother of Learning", "сайт: название книги — без главы (номер в начале)")
+expectEqual(WebBook.bookTitle(windowTitle: "Роман — Глава 1 — Сайт", chapterTitle: "Глава 1"), "Роман", "сайт: название книги — первая часть не про главу")
+
 // MARK: - Закладки и заметки в книге
 
 let parsed = ParsedBook(title: "T", author: "A", cover: nil, chapters: [BookChapter(title: "C", paragraphs: ["p"])])
