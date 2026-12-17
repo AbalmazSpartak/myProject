@@ -945,6 +945,22 @@
         }
       }
     },
+    "«Все книги» → кнопка справа — порядок книг: группы (по авторам, статусу, формату) и сортировка. Признаки сортировки перетаскиваются за ≡ — что выше, то главнее; стрелка меняет направление." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“All Books” → the button on the right: book order — groups (by author, status, format) and sorting. Drag sort criteria by ≡ — the higher, the more important; the arrow changes the direction."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Все книги» → кнопка справа — порядок книг: группы (по авторам, статусу, формату) и сортировка. Признаки сортировки перетаскиваются за ≡ — что выше, то главнее; стрелка меняет направление."
+          }
+        }
+      }
+    },
     "«Выучено сегодня» (под серией дней) — сколько новых слов вы сегодня начали учить из дневной нормы. Нажмите, чтобы выбрать норму: сколько новых слов добавляется в режим «На повторение» за день. Сначала идут слова из словарей, созданных из файла, — от самых частых в файле, затем остальные — от простых к сложным, от A1 к C2." : {
       "localizations" : {
         "en" : {
@@ -1569,6 +1585,22 @@
         }
       }
     },
+    "А → Я" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A → Z"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "А → Я"
+          }
+        }
+      }
+    },
     "Аа" : {
       "localizations" : {
         "en" : {
@@ -1617,6 +1649,22 @@
         }
       }
     },
+    "Автор" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Author"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Автор"
+          }
+        }
+      }
+    },
     "Автор или издание" : {
       "localizations" : {
         "en" : {
@@ -1629,6 +1677,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Автор или издание"
+          }
+        }
+      }
+    },
+    "Авторы" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Authors"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Авторы"
           }
         }
       }
@@ -1841,6 +1905,22 @@
         }
       }
     },
+    "Без автора" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No author"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Без автора"
+          }
+        }
+      }
+    },
     "Без анимации" : {
       "localizations" : {
         "en" : {
@@ -1853,6 +1933,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Без анимации"
+          }
+        }
+      }
+    },
+    "Без групп" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No groups"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Без групп"
           }
         }
       }
@@ -4657,6 +4753,22 @@
         }
       }
     },
+    "Группировать по" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Group by"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Группировать по"
+          }
+        }
+      }
+    },
     "Дальше ссылки «Следующая глава» нет — похоже, это последняя глава." : {
       "localizations" : {
         "en" : {
@@ -4669,6 +4781,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Дальше ссылки «Следующая глава» нет — похоже, это последняя глава."
+          }
+        }
+      }
+    },
+    "Дата добавления" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Date added"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Дата добавления"
           }
         }
       }
@@ -5133,6 +5261,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Другая обложка"
+          }
+        }
+      }
+    },
+    "Другое" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Other"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Другое"
           }
         }
       }
@@ -7041,6 +7185,22 @@
         }
       }
     },
+    "Как было вначале" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset to Default"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Как было вначале"
+          }
+        }
+      }
+    },
     "Как в приложении" : {
       "localizations" : {
         "en" : {
@@ -7793,6 +7953,22 @@
         }
       }
     },
+    "Комиксы" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comics"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Комиксы"
+          }
+        }
+      }
+    },
     "Комиксы — файлы CBZ или ZIP с картинками: страницы листаются вбок, щипок или двойное касание — увеличить, одно касание — спрятать или показать панели. Ползунок внизу — переход к любой странице." : {
       "localizations" : {
         "en" : {
@@ -8141,6 +8317,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Лента открывается только без шифрования (http). Откройте сайт во встроенном браузере («Из веб-браузера») и добавьте записи оттуда."
+          }
+        }
+      }
+    },
+    "Ленты RSS" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RSS feeds"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ленты RSS"
           }
         }
       }
@@ -9153,6 +9345,22 @@
         }
       }
     },
+    "Направление: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Direction: %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Направление: %@"
+          }
+        }
+      }
+    },
     "Например, example.com/feed. Подойдёт и адрес самого сайта — приложение найдёт ленту, если сайт её указывает." : {
       "localizations" : {
         "en" : {
@@ -9357,6 +9565,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Не начата"
+          }
+        }
+      }
+    },
+    "Не начаты" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not started"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не начаты"
           }
         }
       }
@@ -10385,6 +10609,22 @@
         }
       }
     },
+    "Объём" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Length"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Объём"
+          }
+        }
+      }
+    },
     "Обычная" : {
       "localizations" : {
         "en" : {
@@ -10765,6 +11005,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Осталось в главе"
+          }
+        }
+      }
+    },
+    "Осталось читать" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Left to read"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Осталось читать"
           }
         }
       }
@@ -12001,6 +12257,22 @@
         }
       }
     },
+    "Перетащите строку за ≡: что выше — то главнее, нижние решают, когда у верхних одинаково. Стрелка меняет направление." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drag a row by ≡: the higher, the more important; lower rows decide when the ones above are equal. The arrow changes the direction."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перетащите строку за ≡: что выше — то главнее, нижние решают, когда у верхних одинаково. Стрелка меняет направление."
+          }
+        }
+      }
+    },
     "Песок" : {
       "localizations" : {
         "en" : {
@@ -12993,6 +13265,22 @@
         }
       }
     },
+    "Порядок книг" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Book Order"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Порядок книг"
+          }
+        }
+      }
+    },
     "Порядок книг: %@" : {
       "localizations" : {
         "en" : {
@@ -13005,6 +13293,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Порядок книг: %@"
+          }
+        }
+      }
+    },
+    "Порядок книг: %@, %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Book order: %@, %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Порядок книг: %@, %@"
+          }
+        }
+      }
+    },
+    "Последнее чтение" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last read"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Последнее чтение"
           }
         }
       }
@@ -13389,6 +13709,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Прогресс по уровням"
+          }
+        }
+      }
+    },
+    "Прогресс чтения" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reading progress"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Прогресс чтения"
           }
         }
       }
@@ -13869,6 +14205,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Прочитано: 12%"
+          }
+        }
+      }
+    },
+    "Прочитаны" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finished"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Прочитаны"
           }
         }
       }
@@ -14429,6 +14781,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Сайт ответил ошибкой %lld. Проверьте адрес или попробуйте позже."
+          }
+        }
+      }
+    },
+    "Сайты" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Websites"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сайты"
           }
         }
       }
@@ -16577,6 +16945,134 @@
         }
       }
     },
+    "Сначала больше прочитано" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Most read first"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сначала больше прочитано"
+          }
+        }
+      }
+    },
+    "Сначала где больше осталось" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Most left first"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сначала где больше осталось"
+          }
+        }
+      }
+    },
+    "Сначала давние" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oldest first"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сначала давние"
+          }
+        }
+      }
+    },
+    "Сначала длинные" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Longest first"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сначала длинные"
+          }
+        }
+      }
+    },
+    "Сначала короткие" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shortest first"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сначала короткие"
+          }
+        }
+      }
+    },
+    "Сначала меньше прочитано" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Least read first"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сначала меньше прочитано"
+          }
+        }
+      }
+    },
+    "Сначала новые" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Newest first"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сначала новые"
+          }
+        }
+      }
+    },
+    "Сначала почти дочитанные" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nearly finished first"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сначала почти дочитанные"
+          }
+        }
+      }
+    },
     "Снять все" : {
       "localizations" : {
         "en" : {
@@ -16749,6 +17245,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Сопоставляю перевод…"
+          }
+        }
+      }
+    },
+    "Сортировать по" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sort by"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сортировать по"
           }
         }
       }
@@ -17005,6 +17517,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Статистика"
+          }
+        }
+      }
+    },
+    "Статус" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Status"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Статус"
           }
         }
       }
@@ -18657,6 +19185,22 @@
         }
       }
     },
+    "Формат" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Format"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Формат"
+          }
+        }
+      }
+    },
     "Хвоя" : {
       "localizations" : {
         "en" : {
@@ -19485,6 +20029,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Эту книгу читает вслух человек — запись LibriVox."
+          }
+        }
+      }
+    },
+    "Я → А" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Z → A"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Я → А"
           }
         }
       }
