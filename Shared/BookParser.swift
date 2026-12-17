@@ -395,9 +395,9 @@ nonisolated enum BookCleanup {
     }
 }
 
-/// Книга внутри ZIP: FB2, EPUB, PDF, HTML, MD или TXT — первая по этому порядку (FB2 в архиве — самый частый случай)
+/// Книга внутри ZIP: FB2, EPUB, MOBI/AZW3, PDF, HTML, MD или TXT — первая по этому порядку (FB2 в архиве — самый частый случай)
 nonisolated enum BookArchive {
-    static let bookExtensions = ["fb2", "epub", "pdf", "html", "htm", "xhtml", "md", "markdown", "txt", "text"]
+    static let bookExtensions = ["fb2", "epub", "azw3", "mobi", "azw", "pdf", "html", "htm", "xhtml", "md", "markdown", "txt", "text"]
 
     struct Found {
         let name: String
@@ -475,6 +475,8 @@ nonisolated enum BookParser {
             book = try parseHTML(data, fallbackTitle: fileName)
         case "md", "markdown":
             book = try parseMarkdown(data, fallbackTitle: fileName)
+        case "mobi", "azw", "azw3", "prc":
+            book = try MOBIBook.parse(data, fallbackTitle: fileName)
         case "zip":
             // Книги на русском чаще всего — .fb2.zip, но бывают и EPUB или TXT в архиве
             let found = try BookArchive.book(in: data)

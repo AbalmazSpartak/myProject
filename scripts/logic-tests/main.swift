@@ -338,6 +338,59 @@ do {
     expectEqual(MarkdownText.inline("snake_case_name и 2*3*4"), "snake_case_name и 2*3*4", "md: подчёркивания внутри слов и звёздочки в числах не трогаем")
 } catch { failures.append("parseMarkdown упал: \(error)") }
 
+// MARK: - Kindle: MOBI
+
+expectEqual(String(decoding: MOBIBook.palmDOC([0x61, 0x62, 0x63, 0x80, 0x18, 0xF8, 0x02, 0xC3, 0xA9]), as: UTF8.self), "abcabc xé",
+            "palmDOC: ссылка назад, пробел с буквой, байты как есть")
+expectEqual(String(decoding: MOBIBook.palmDOC([0x61, 0x80, 0x0A]), as: UTF8.self), "aaaaaa", "palmDOC: копия, перекрывающая саму себя")
+expectEqual(MOBIBook.trailingSize(Array("hello".utf8 + [0x00, 0x00, 0x83])[...], flags: 2), 3, "mobi: хвост записи с длиной")
+expectEqual(MOBIBook.trailingSize(Array("hi".utf8 + [0x00, 0x00, 0x00, 0x83])[...], flags: 3), 4, "mobi: хвост записи и хвост многобайтной буквы")
+
+/// MOBI из HTML: PalmDOC без ссылок назад (байты 0x80+ — через «1 байт как есть»), к каждой записи — хвост в 1 байт (флаг 2)
+func makeMOBI(_ html: String, title: String, author: String, encryption: UInt16 = 0) -> Data {
+    func be16(_ value: Int) -> [UInt8] { [UInt8(value >> 8 & 0xFF), UInt8(value & 0xFF)] }
+    func be32(_ value: Int) -> [UInt8] { be16(value >> 16 & 0xFFFF) + be16(value & 0xFFFF) }
+    let text = [UInt8](html.utf8)
+    let chunks = stride(from: 0, to: text.count, by: 4096).map { Array(text[$0..<min($0 + 4096, text.count)]) }
+    let textRecords: [[UInt8]] = chunks.map { chunk in chunk.flatMap { byte -> [UInt8] in byte >= 0x80 || (0x01...0x08).contains(byte) ? [0x01, byte] : [byte] } + [0x81] }
+    let exthRecords = [(100, author), (503, title)].map { be32($0.0) + be32(8 + $0.1.utf8.count) + [UInt8]($0.1.utf8) }
+    let exth = Array("EXTH".utf8) + be32(12 + exthRecords.joined().count) + be32(exthRecords.count) + exthRecords.joined()
+    var mobi = [UInt8](repeating: 0, count: 232)
+    func put(_ bytes: [UInt8], at offset: Int) { mobi.replaceSubrange((offset - 16)..<(offset - 16 + bytes.count), with: bytes) }
+    put(Array("MOBI".utf8), at: 16); put(be32(232), at: 20); put(be32(2), at: 24); put(be32(65001), at: 28); put(be32(6), at: 36)
+    put(be32(248 + exth.count), at: 84); put(be32(title.utf8.count), at: 88); put(be32(-1 & 0xFFFF_FFFF), at: 108)
+    put(be32(0x40), at: 128); put(be16(2), at: 0xF2)
+    let record0 = be16(2) + be16(0) + be32(text.count) + be16(chunks.count) + be16(4096) + be16(Int(encryption)) + be16(0)
+        + mobi + exth + [UInt8](title.utf8) + [0, 0]
+    let records: [[UInt8]] = [record0] + textRecords
+    var palm = [UInt8](repeating: 0, count: 78)
+    palm.replaceSubrange(60..<68, with: Array("BOOKMOBI".utf8))
+    palm.replaceSubrange(76..<78, with: be16(records.count))
+    var offset = 78 + records.count * 8
+    for (index, record) in records.enumerated() {
+        palm += be32(offset) + [0] + [0, 0, UInt8(index)]
+        offset += record.count
+    }
+    return Data(palm + records.joined())
+}
+
+let mobiHTML = "<html><head><guide></guide></head><body><p align=\"center\"><font size=\"7\">Пример книги</font></p><mbp:pagebreak/>"
+    + "<p><font size=\"7\">Глава 1</font><br></br><font size=\"7\">Начало</font></p><p>Первый абзац главы.</p>"
+    + String(repeating: "<p>Длинный текст, чтобы книга заняла несколько записей по четыре килобайта.</p>", count: 120)
+    + "<mbp:pagebreak/><p><font size=\"7\">Глава 2</font></p><p>Последний абзац.</p></body></html>"
+do {
+    let book = try BookParser.parse(makeMOBI(mobiHTML, title: "Пример книги", author: "Автор"), fileExtension: "mobi", fileName: "file")
+    expectEqual(book.title, "Пример книги", "mobi: название из EXTH")
+    expectEqual(book.author, "Автор", "mobi: автор из EXTH")
+    expectEqual(book.format, "MOBI", "mobi: формат")
+    expectEqual(book.chapters.map(\.title).suffix(2), ["Глава 1. Начало", "Глава 2"], "mobi: главы по <mbp:pagebreak>, заголовок из крупного шрифта")
+    expectEqual(book.chapters.last?.paragraphs.last ?? "", "Последний абзац.", "mobi: текст после нескольких записей цел (хвосты записей отрезаны)")
+} catch { failures.append("parse MOBI упал: \(error)") }
+do {
+    _ = try BookParser.parse(makeMOBI(mobiHTML, title: "T", author: "A", encryption: 2), fileExtension: "azw", fileName: "file")
+    failures.append("mobi с DRM открылся")
+} catch MOBIBook.Failure.drm { passed += 1 } catch { failures.append("mobi с DRM: не та ошибка \(error)") }
+
 // MARK: - Закладки и заметки в книге
 
 let parsed = ParsedBook(title: "T", author: "A", cover: nil, chapters: [BookChapter(title: "C", paragraphs: ["p"])])

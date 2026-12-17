@@ -624,8 +624,11 @@ extension UTType {
     static let fictionBook = UTType(filenameExtension: "fb2") ?? .xml
     /// Markdown (.md) — обычный текст с разметкой; объявлен в Info.plist, если системе он незнаком
     static let markdown = UTType(filenameExtension: "md", conformingTo: .plainText) ?? .plainText
-    /// Файлы, из которых получается книга: EPUB, FB2 (и FB2 в ZIP), обычный текст, HTML, Markdown
-    static let bookFiles: [UTType] = [.epub, .fictionBook, .zip, .plainText, .html, .markdown]
+    /// Книги Kindle: MOBI, AZW, AZW3 (и старый PRC). Объявлены в Info.plist; тип — по каждому расширению,
+    /// раз у системы или другого приложения для какого-то из них может быть свой
+    static let kindleBooks: [UTType] = ["mobi", "azw", "azw3", "prc"].compactMap { UTType(filenameExtension: $0, conformingTo: .data) }
+    /// Файлы, из которых получается книга: EPUB, FB2 (и FB2 в ZIP), обычный текст, HTML, Markdown, Kindle
+    static let bookFiles: [UTType] = [.epub, .fictionBook, .zip, .plainText, .html, .markdown] + kindleBooks
 }
 
 extension Book {

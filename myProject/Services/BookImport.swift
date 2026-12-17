@@ -6,7 +6,7 @@ import UniformTypeIdentifiers
 nonisolated enum BookImport {
     /// Какие файлы приложение берёт как книги
     static func isBookFile(_ url: URL) -> Bool {
-        ["epub", "fb2", "zip", "txt", "text", "pdf", "html", "htm", "xhtml", "md", "markdown"].contains(url.pathExtension.lowercased())
+        ["epub", "fb2", "zip", "txt", "text", "pdf", "html", "htm", "xhtml", "md", "markdown", "mobi", "azw", "azw3", "prc"].contains(url.pathExtension.lowercased())
     }
 
     static func parse(_ url: URL, progress: PDFBook.Progress? = nil) throws -> ParsedBook {
@@ -42,6 +42,8 @@ nonisolated enum BookImport {
             return String(localized: "PDF защищён паролем. Снимите защиту и добавьте его снова.")
         case PDFBook.Failure.noText:
             return String(localized: "В этом PDF нет текста, и распознать его по картинкам страниц не получилось. Попробуйте файл получше качеством или PDF с выделяемым текстом.")
+        case MOBIBook.Failure.drm:
+            return String(localized: "Книга защищена от копирования (DRM) — так Amazon продаёт книги для Kindle. Её откроет только приложение Kindle. Книги MOBI, AZW и AZW3 без защиты (например, из Project Gutenberg) открываются.")
         case BookParser.ParseError.brokenArchive:
             return String(localized: "Архив не открывается: файл повреждён или скачался не полностью. Попробуйте скачать его ещё раз.")
         case BookParser.ParseError.noBookInArchive(let kinds) where kinds.isEmpty:
@@ -61,5 +63,5 @@ nonisolated enum BookImport {
 
 extension UTType {
     /// Файлы, из которых получается книга: EPUB, FB2, обычный текст, PDF, HTML, Markdown и они же в ZIP
-    static let readableBookFiles: [UTType] = [.epub, .fictionBook, .zip, .plainText, .pdf, .html, .markdown]
+    static let readableBookFiles: [UTType] = [.epub, .fictionBook, .zip, .plainText, .pdf, .html, .markdown] + kindleBooks
 }
