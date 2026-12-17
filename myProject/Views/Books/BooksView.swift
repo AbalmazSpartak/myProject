@@ -39,7 +39,9 @@ struct BooksView: View {
     @State private var isMineScrolled = false
     @AppStorage("books_tab") private var tab: LibraryTab = .mine
     @AppStorage(CatHouseView.enabledKey) private var showsCat = true
-    @AppStorage("books_sort") private var sort: BookSort = .opened
+    /// Порядок «Все книги» (группы и признаки); пусто — из прежней настройки «books_sort»
+    @AppStorage("books_order") private var orderText = ""
+    @AppStorage("books_sort") private var legacySort: String?
 
     /// Разделы плашки: при нижней панели «Чтения» у «Подписок» своя вкладка — здесь их не повторяем
     /// В Stream озвучки нет — нет и «Аудиокниг» (AppScope)
@@ -177,19 +179,13 @@ struct BooksView: View {
         }
     }
 
-    /// Книги в выбранном порядке; books уже идут от новых добавленных к старым — при равенстве порядок остаётся таким
+    private var order: Binding<LibraryOrder> {
+        Binding(get: { LibraryOrder.decode(orderText) ?? .legacy(legacySort) }, set: { orderText = $0.encoded })
+    }
+
+    /// Книги в выбранном порядке; books уже идут от новых добавленных к старым — при полном равенстве порядок остаётся таким
     private var sortedBooks: [Book] {
-        switch sort {
-        case .added:
-            return books
-        case .opened:
-            // Открытые — последняя прочитанная сверху, потом неоткрытые по дате добавления
-            return books.sorted { ($0.lastOpenedAt ?? .distantPast) > ($1.lastOpenedAt ?? .distantPast) }
-        case .title:
-            return books.sorted { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending }
-        case .progress:
-            return books.sorted { $0.progress > $1.progress }
-        }
+        order.wrappedValue.sorted(books) { LibraryOrder.Item($0) }
     }
 
     /// «Мои книги» по варианту C: «Продолжить чтение» и полки; при запросе — найденное карточками
@@ -200,7 +196,7 @@ struct BooksView: View {
             results: filtered(sortedBooks),
             isSearching: !books.isEmpty && !Self.normalized(searchText).isEmpty,
             query: query,
-            sort: $sort,
+            order: order,
             search: searchField,
             onRead: { openedBook = $0 },
             onListen: { listenBook = $0 },
@@ -502,22 +498,6 @@ enum LibraryTab: String, CaseIterable, Identifiable {
         case .mine: String(localized: "Мои книги")
         case .audio: String(localized: "Аудиокниги")
         case .subscriptions: String(localized: "Подписки")
-        }
-    }
-}
-
-/// Порядок книг в «Моих книгах»
-enum BookSort: String, CaseIterable, Identifiable {
-    case opened, added, title, progress
-
-    var id: Self { self }
-
-    var title: String {
-        switch self {
-        case .opened: String(localized: "Недавно открытые")
-        case .added: String(localized: "Недавно добавленные")
-        case .title: String(localized: "По алфавиту")
-        case .progress: String(localized: "По прогрессу чтения")
         }
     }
 }
