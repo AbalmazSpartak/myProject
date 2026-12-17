@@ -395,9 +395,9 @@ nonisolated enum BookCleanup {
     }
 }
 
-/// Книга внутри ZIP: FB2, EPUB, PDF или TXT — первая по этому порядку (FB2 в архиве — самый частый случай)
+/// Книга внутри ZIP: FB2, EPUB, PDF, HTML, MD или TXT — первая по этому порядку (FB2 в архиве — самый частый случай)
 nonisolated enum BookArchive {
-    static let bookExtensions = ["fb2", "epub", "pdf", "txt", "text"]
+    static let bookExtensions = ["fb2", "epub", "pdf", "html", "htm", "xhtml", "md", "markdown", "txt", "text"]
 
     struct Found {
         let name: String
@@ -454,7 +454,7 @@ nonisolated enum BookParser {
     }
 
     /// Абзацев в части, если в тексте нет глав
-    private static let partSize = 150
+    static let partSize = 150
 
     static func parse(_ url: URL) throws -> ParsedBook {
         let isAccessing = url.startAccessingSecurityScopedResource()
@@ -471,6 +471,10 @@ nonisolated enum BookParser {
             book = try parseEPUB(data, fallbackTitle: fileName)
         case "fb2":
             book = try parseFB2(data, fallbackTitle: fileName)
+        case "html", "htm", "xhtml":
+            book = try parseHTML(data, fallbackTitle: fileName)
+        case "md", "markdown":
+            book = try parseMarkdown(data, fallbackTitle: fileName)
         case "zip":
             // Книги на русском чаще всего — .fb2.zip, но бывают и EPUB или TXT в архиве
             let found = try BookArchive.book(in: data)
@@ -486,21 +490,28 @@ nonisolated enum BookParser {
 
     static func parseEPUB(_ data: Data, fallbackTitle: String) throws -> ParsedBook {
         guard let epub = EPUBDocument(data: data) else { throw ParseError.unreadable }
+        let chapters = htmlChapters(epub.chapterPaths.compactMap { epub.html(at: $0) })
+        let cleaned = BookCleanup.clean(splitByHeadings(chapters), title: epub.title ?? fallbackTitle, author: epub.author ?? "")
+        guard !cleaned.isEmpty else { throw ParseError.empty }
+        return ParsedBook(title: epub.title ?? fallbackTitle, author: epub.author ?? "", cover: epub.cover, chapters: cleaned, format: "EPUB",
+                          font: EPUBFonts.mainFont(in: epub))
+    }
+
+    /// Главы из HTML-файлов по порядку (EPUB, HTML, MOBI): заголовок — первый <h1>–<h3> файла.
+    /// untitledFirst — имя для первой главы без заголовка (текст до первой главы в HTML одним файлом)
+    static func htmlChapters(_ files: [String], untitledFirst: String? = nil) -> [BookChapter] {
         var chapters: [BookChapter] = []
-        for path in epub.chapterPaths {
-            guard let html = epub.html(at: path) else { continue }
+        for html in files {
             let paragraphs = HTMLText.paragraphs(html)
             // Глава без английских слов (обложка, пустая страница) не нужна
             guard paragraphs.contains(where: { $0.contains(where: \.isLetter) }) else { continue }
             let heading = EPUBDocument.firstMatch("<h[1-3][^>]*>([\\s\\S]*?)</h[1-3]>", in: html)
                 .map { HTMLText.plain($0).replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression).trimmingCharacters(in: .whitespaces) }
-            let title = (heading?.isEmpty == false ? heading : nil) ?? "Глава \(chapters.count + 1)"
+            let fallback = chapters.isEmpty ? untitledFirst : nil
+            let title = (heading?.isEmpty == false ? heading : nil) ?? fallback ?? "Глава \(chapters.count + 1)"
             chapters.append(BookChapter(title: title, paragraphs: paragraphs))
         }
-        let cleaned = BookCleanup.clean(splitByHeadings(chapters), title: epub.title ?? fallbackTitle, author: epub.author ?? "")
-        guard !cleaned.isEmpty else { throw ParseError.empty }
-        return ParsedBook(title: epub.title ?? fallbackTitle, author: epub.author ?? "", cover: epub.cover, chapters: cleaned, format: "EPUB",
-                          font: EPUBFonts.mainFont(in: epub))
+        return chapters
     }
 
     /// FB2 — XML: разделы <section> с заголовком и абзацами <p>, стихи — строками <v>; обложка — картинкой в <binary>.
@@ -636,7 +647,7 @@ nonisolated enum BookParser {
 
     /// Не UTF-8: русский текст обычно в windows-1251, английский — в windows-1252. Обе кодировки читают любые байты,
     /// поэтому смотрим, в какой получилось больше кириллицы
-    private static func singleByteText(_ data: Data) -> String? {
+    static func singleByteText(_ data: Data) -> String? {
         guard let cyrillic = String(data: data, encoding: .windowsCP1251) else { return String(data: data, encoding: .windowsCP1252) }
         let letters = cyrillic.unicodeScalars.filter { CharacterSet.letters.contains($0) }
         let russian = letters.filter { (0x0400...0x04FF).contains($0.value) }.count

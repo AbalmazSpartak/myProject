@@ -622,8 +622,10 @@ extension ParallelText {
 extension UTType {
     /// FB2 — частый формат русских книг; системе он неизвестен, тип — по расширению
     static let fictionBook = UTType(filenameExtension: "fb2") ?? .xml
-    /// Файлы, из которых получается книга: EPUB, FB2 (и FB2 в ZIP), обычный текст
-    static let bookFiles: [UTType] = [.epub, .fictionBook, .zip, .plainText]
+    /// Markdown (.md) — обычный текст с разметкой; объявлен в Info.plist, если системе он незнаком
+    static let markdown = UTType(filenameExtension: "md", conformingTo: .plainText) ?? .plainText
+    /// Файлы, из которых получается книга: EPUB, FB2 (и FB2 в ZIP), обычный текст, HTML, Markdown
+    static let bookFiles: [UTType] = [.epub, .fictionBook, .zip, .plainText, .html, .markdown]
 }
 
 extension Book {

@@ -277,6 +277,67 @@ if case .brokenArchive? = archiveError(Data("это не архив".utf8)) { pa
 if case .lockedArchive? = archiveError(makeZip([("a.fb2", Data(fb2.utf8))], flags: 1)) { passed += 1 } else { failures.append("zip с паролем: нет ошибки lockedArchive") }
 if case .lockedArchive? = archiveError(makeZip([("a.fb2", Data(fb2.utf8))], method: 9)) { passed += 1 } else { failures.append("zip с Deflate64: нет ошибки lockedArchive") }
 
+// MARK: - HTML и Markdown одним файлом
+
+let htmlBook = """
+<html><head><meta charset="utf-8"><title>The Project Gutenberg eBook of Alice's Adventures, by Lewis Carroll</title>
+<style>p { color: red }</style></head><body>
+<h1>Alice's Adventures</h1><p>Front matter text.</p>
+<h2>CHAPTER I. Down the Rabbit-Hole</h2><p>Alice was beginning to get very tired &mdash; of sitting.</p><p>She peeped into the book.</p>
+<h2>CHAPTER II. The Pool of Tears</h2><p>Curiouser and curiouser!</p>
+<h2>CHAPTER III. A Caucus-Race</h2><p>They were indeed a queer-looking party.</p>
+</body></html>
+"""
+do {
+    let book = try BookParser.parse(Data(htmlBook.utf8), fileExtension: "html", fileName: "file")
+    expectEqual(book.title, "Alice's Adventures", "html: название из <title> без «The Project Gutenberg eBook of»")
+    expectEqual(book.author, "Lewis Carroll", "html: автор из <title> после «, by»")
+    expectEqual(book.format, "HTML", "html: формат")
+    expectEqual(book.chapters.map(\.title).suffix(3), ["CHAPTER I. Down the Rabbit-Hole", "CHAPTER II. The Pool of Tears", "CHAPTER III. A Caucus-Race"],
+                "html: главы по <h2>")
+    expect(book.chapters.contains { $0.paragraphs.contains("Alice was beginning to get very tired — of sitting.") }, "html: текст с сущностями")
+    expect(!book.chapters.flatMap(\.paragraphs).contains { $0.contains("color") }, "html: стили не попали в текст")
+    let koi = Data([0x3C, 0x6D, 0x65, 0x74, 0x61, 0x20]) + Data("charset=koi8-r><p>".utf8) + Data([0xF0, 0xD2, 0xC9, 0xD7, 0xC5, 0xD4]) + Data("</p>".utf8)
+    expect(BookParser.htmlString(koi).contains("Привет"), "html: кодировка KOI8-R из <meta charset> (lib.ru)")
+} catch { failures.append("parseHTML упал: \(error)") }
+
+let markdownBook = """
+---
+title: "Моя книга"
+author: Автор Авторов
+---
+# Лишний заголовок
+
+## Глава первая
+
+Это **жирный** и _курсив_, а вот [ссылка](https://example.com) и ![картинка](a.png).
+Вторая строка того же абзаца.
+
+- Пункт один
+- Пункт `два`
+
+## Глава вторая
+
+> Цитата из книги.
+
+***
+
+Последний абзац.
+"""
+do {
+    let book = try BookParser.parse(Data(markdownBook.utf8), fileExtension: "md", fileName: "file")
+    expectEqual(book.title, "Моя книга", "md: название из шапки YAML")
+    expectEqual(book.author, "Автор Авторов", "md: автор из шапки YAML")
+    expectEqual(book.chapters.map(\.title).suffix(2), ["Глава первая", "Глава вторая"], "md: главы по «##»")
+    let first = book.chapters.first { $0.title == "Глава первая" }?.paragraphs ?? []
+    expectEqual(first.first ?? "", "Это жирный и курсив, а вот ссылка и . Вторая строка того же абзаца.", "md: разметка убрана, строки абзаца склеены")
+    expectEqual(Array(first.dropFirst()), ["Пункт один", "Пункт два"], "md: пункты списка — свои абзацы")
+    expectEqual(book.chapters.last?.paragraphs ?? [], ["Цитата из книги.", "Последний абзац."], "md: цитата без «>», черта не абзац")
+    let plain = try BookParser.parse(Data("# Заметки\n\nПервый абзац.\n\nВторой абзац.".utf8), fileExtension: "md", fileName: "Файл")
+    expectEqual(plain.chapters.count, 1, "md: без повторяющихся заголовков — одна часть")
+    expectEqual(MarkdownText.inline("snake_case_name и 2*3*4"), "snake_case_name и 2*3*4", "md: подчёркивания внутри слов и звёздочки в числах не трогаем")
+} catch { failures.append("parseMarkdown упал: \(error)") }
+
 // MARK: - Закладки и заметки в книге
 
 let parsed = ParsedBook(title: "T", author: "A", cover: nil, chapters: [BookChapter(title: "C", paragraphs: ["p"])])

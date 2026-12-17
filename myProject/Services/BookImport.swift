@@ -6,7 +6,7 @@ import UniformTypeIdentifiers
 nonisolated enum BookImport {
     /// Какие файлы приложение берёт как книги
     static func isBookFile(_ url: URL) -> Bool {
-        ["epub", "fb2", "zip", "txt", "text", "pdf"].contains(url.pathExtension.lowercased())
+        ["epub", "fb2", "zip", "txt", "text", "pdf", "html", "htm", "xhtml", "md", "markdown"].contains(url.pathExtension.lowercased())
     }
 
     static func parse(_ url: URL, progress: PDFBook.Progress? = nil) throws -> ParsedBook {
@@ -60,6 +60,6 @@ nonisolated enum BookImport {
 }
 
 extension UTType {
-    /// Файлы, из которых получается книга: EPUB, FB2, обычный текст, PDF и они же в ZIP
-    static let readableBookFiles: [UTType] = [.epub, .fictionBook, .zip, .plainText, .pdf]
+    /// Файлы, из которых получается книга: EPUB, FB2, обычный текст, PDF, HTML, Markdown и они же в ZIP
+    static let readableBookFiles: [UTType] = [.epub, .fictionBook, .zip, .plainText, .pdf, .html, .markdown]
 }
