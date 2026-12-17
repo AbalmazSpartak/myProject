@@ -625,6 +625,22 @@
         }
       }
     },
+    "OPDS — открытый формат онлайн-библиотек. Адрес каталога обычно есть на сайте библиотеки (ищите «OPDS»). Домашняя библиотека Calibre — адрес вида http://192.168.1.5:8080/opds." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OPDS is an open format for online libraries. The catalog address is usually on the library’s website (look for “OPDS”). A home Calibre library has an address like http://192.168.1.5:8080/opds."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OPDS — открытый формат онлайн-библиотек. Адрес каталога обычно есть на сайте библиотеки (ищите «OPDS»). Домашняя библиотека Calibre — адрес вида http://192.168.1.5:8080/opds."
+          }
+        }
+      }
+    },
     "Oxford 3000 и 5000 — официальные списки самых нужных слов английского от A1 до C1. Без галочки в тренировки входят и наши дополнения: фразовые глаголы, устойчивые выражения и предметы для фото-режима." : {
       "localizations" : {
         "en" : {
@@ -797,6 +813,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "«%@» уже есть в библиотеке"
+          }
+        }
+      }
+    },
+    "«%@» — в «Моих книгах»." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” is now in My Books."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» — в «Моих книгах»."
           }
         }
       }
@@ -977,6 +1009,54 @@
         }
       }
     },
+    "«Из веб-браузера» — откройте страницу и нажмите «В книгу»: «Только эта страница» — статья или глава без меню и рекламы, «Собрать главы подряд» — приложение само пройдёт по ссылкам «Следующая глава» (с паузой, чтобы не нагружать сайт; «Стоп» оставит собранное). Ссылки на файлы книг скачиваются сразу в библиотеку." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“From Web Browser”: open a page and tap “To Book”. “Just This Page” takes the article or chapter without menus or ads; “Collect Chapters in a Row” makes the app follow the “Next chapter” links by itself (with a pause so the site isn’t overloaded; “Stop” keeps what’s collected). Links to book files download straight into the library."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Из веб-браузера» — откройте страницу и нажмите «В книгу»: «Только эта страница» — статья или глава без меню и рекламы, «Собрать главы подряд» — приложение само пройдёт по ссылкам «Следующая глава» (с паузой, чтобы не нагружать сайт; «Стоп» оставит собранное). Ссылки на файлы книг скачиваются сразу в библиотеку."
+          }
+        }
+      }
+    },
+    "«Из вставленного текста» — текст из буфера обмена или набранный: абзацы — через пустую строку, главы — строками «Глава 1», «Chapter 2»…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“From Pasted Text”: text from the clipboard or typed in. Paragraphs are separated by a blank line, chapters start with lines like “Chapter 1”, “Chapter 2”…"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Из вставленного текста» — текст из буфера обмена или набранный: абзацы — через пустую строку, главы — строками «Глава 1», «Chapter 2»…"
+          }
+        }
+      }
+    },
+    "«Из ленты RSS» — адрес ленты или самого сайта: каждая запись станет главой, от старых к новым. Если в ленте только начало записей, включите «Полный текст со страниц записей»." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“From RSS Feed”: enter the feed address or the site itself. Each post becomes a chapter, oldest first. If the feed has only the beginning of posts, turn on “Full Text from Post Pages”."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Из ленты RSS» — адрес ленты или самого сайта: каждая запись станет главой, от старых к новым. Если в ленте только начало записей, включите «Полный текст со страниц записей»."
+          }
+        }
+      }
+    },
     "«Картинки к словам» — показывать ли картинку вместе с ответом в карточках." : {
       "localizations" : {
         "en" : {
@@ -989,6 +1069,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "«Картинки к словам» — показывать ли картинку вместе с ответом в карточках."
+          }
+        }
+      }
+    },
+    "«Каталоги OPDS» — библиотеки, которые открываются по адресу: Project Gutenberg уже в списке, свою (например, домашнюю Calibre) — кнопкой «＋». Если библиотека просит войти, логин и пароль хранятся в связке ключей iPhone." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“OPDS Catalogs”: libraries you open by address. Project Gutenberg is already in the list; add your own (for example, a home Calibre library) with “＋”. If a library asks you to sign in, the login and password are kept in the iPhone keychain."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Каталоги OPDS» — библиотеки, которые открываются по адресу: Project Gutenberg уже в списке, свою (например, домашнюю Calibre) — кнопкой «＋». Если библиотека просит войти, логин и пароль хранятся в связке ключей iPhone."
           }
         }
       }
@@ -1069,6 +1165,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "«Мои книги» → первая карточка «＋ Добавить книгу» — книга, которую вы скачали сами: EPUB, FB2, TXT или PDF — в том числе в архиве ZIP. Книги с защитой (например, купленные в Apple Books) не открываются."
+          }
+        }
+      }
+    },
+    "«Мои книги» → первая карточка «＋ Добавить книгу» → «Из файла» — книга, которую вы скачали сами: EPUB, FB2, MOBI, AZW3, PDF, TXT, Markdown или HTML — в том числе в архиве ZIP. Книги с защитой (например, купленные в Apple Books или Amazon) не открываются." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "My Books → the first card “＋ Add Book” → “From File”: a book you downloaded yourself — EPUB, FB2, MOBI, AZW3, PDF, TXT, Markdown or HTML, including inside a ZIP archive. Protected books (for example, bought in Apple Books or on Amazon) don’t open."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Мои книги» → первая карточка «＋ Добавить книгу» → «Из файла» — книга, которую вы скачали сами: EPUB, FB2, MOBI, AZW3, PDF, TXT, Markdown или HTML — в том числе в архиве ZIP. Книги с защитой (например, купленные в Apple Books или Amazon) не открываются."
           }
         }
       }
@@ -1521,6 +1633,54 @@
         }
       }
     },
+    "Адрес каталога" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Catalog Address"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Адрес каталога"
+          }
+        }
+      }
+    },
+    "Адрес ленты или сайта" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feed or site address"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Адрес ленты или сайта"
+          }
+        }
+      }
+    },
+    "Адрес сайта или поиск" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Site address or search"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Адрес сайта или поиск"
+          }
+        }
+      }
+    },
     "Аккаунт" : {
       "localizations" : {
         "en" : {
@@ -1713,6 +1873,22 @@
         }
       }
     },
+    "Без названия" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Untitled"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Без названия"
+          }
+        }
+      }
+    },
     "Белый" : {
       "localizations" : {
         "en" : {
@@ -1729,6 +1905,22 @@
         }
       }
     },
+    "Беру полный текст: %lld из %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Getting full text: %lld of %lld"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Беру полный текст: %lld из %lld"
+          }
+        }
+      }
+    },
     "Библиотека" : {
       "localizations" : {
         "en" : {
@@ -1741,6 +1933,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Библиотека"
+          }
+        }
+      }
+    },
+    "Библиотеки по адресу: Project Gutenberg, домашняя Calibre и другие" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Libraries by address: Project Gutenberg, a home Calibre and others"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Библиотеки по адресу: Project Gutenberg, домашняя Calibre и другие"
           }
         }
       }
@@ -2129,6 +2337,22 @@
         }
       }
     },
+    "В записях ленты нет текста — добавлять нечего." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The feed posts have no text — nothing to add."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В записях ленты нет текста — добавлять нечего."
+          }
+        }
+      }
+    },
     "В карточке слова и в панели выделения — «В переводе книги»: то же место у переводчика, слово подсвечено. «Из перевода книги: «…»» подставляет этот перевод в поле." : {
       "localizations" : {
         "en" : {
@@ -2209,6 +2433,22 @@
         }
       }
     },
+    "В книгу" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To Book"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В книгу"
+          }
+        }
+      }
+    },
     "В комиксе нет страниц: в архиве не нашлось картинок." : {
       "localizations" : {
         "en" : {
@@ -2253,6 +2493,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "В конце главы чтение продолжается со следующей. Выход из читалки останавливает чтение."
+          }
+        }
+      }
+    },
+    "В ленте обычно только последние записи сайта — столько глав и будет в книге." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A feed usually has only the site’s latest posts — that’s how many chapters the book will have."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В ленте обычно только последние записи сайта — столько глав и будет в книге."
           }
         }
       }
@@ -2349,6 +2605,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "В словарь"
+          }
+        }
+      }
+    },
+    "В тексте нет слов — добавлять нечего." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The text has no words — nothing to add."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В тексте нет слов — добавлять нечего."
           }
         }
       }
@@ -2513,6 +2785,22 @@
         }
       }
     },
+    "Веб-браузер" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Web Browser"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Веб-браузер"
+          }
+        }
+      }
+    },
     "Вернуть" : {
       "localizations" : {
         "en" : {
@@ -2525,6 +2813,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Вернуть"
+          }
+        }
+      }
+    },
+    "Вернуть Project Gutenberg" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restore Project Gutenberg"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вернуть Project Gutenberg"
           }
         }
       }
@@ -2701,6 +3005,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Вкладки: «Недавние» — что вы читали, последняя сверху; «Мои книги» — все книги; «Подписки» — каталог бесплатных книг."
+          }
+        }
+      }
+    },
+    "Вкладки: «Недавние» — что вы читали, последняя сверху; «Мои книги» — все книги; «Подписки» — каталоги книг, ленты RSS и браузер." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tabs: “Recent” is what you’ve been reading, latest on top; “My Books” is all books; “Subscriptions” has book catalogs, RSS feeds and the browser."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вкладки: «Недавние» — что вы читали, последняя сверху; «Мои книги» — все книги; «Подписки» — каталоги книг, ленты RSS и браузер."
           }
         }
       }
@@ -2893,6 +3213,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Восстановить из копии?"
+          }
+        }
+      }
+    },
+    "Вперёд" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Forward"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вперёд"
           }
         }
       }
@@ -3121,6 +3457,22 @@
         }
       }
     },
+    "Вставьте или наберите текст. Абзацы — через пустую строку, главы — строками «Глава 1», «Chapter 2»…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paste or type text. Separate paragraphs with a blank line; start chapters with lines like “Chapter 1”, “Chapter 2”…"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вставьте или наберите текст. Абзацы — через пустую строку, главы — строками «Глава 1», «Chapter 2»…"
+          }
+        }
+      }
+    },
     "Встроенный" : {
       "localizations" : {
         "en" : {
@@ -3197,6 +3549,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Вход не выполнен"
+          }
+        }
+      }
+    },
+    "Вход, если каталог его просит" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign-in, if the catalog asks for it"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вход, если каталог его просит"
           }
         }
       }
@@ -3761,6 +4129,22 @@
         }
       }
     },
+    "Глав — не больше" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chapters, at most"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Глав — не больше"
+          }
+        }
+      }
+    },
     "Глава %lld" : {
       "localizations" : {
         "en" : {
@@ -4273,6 +4657,22 @@
         }
       }
     },
+    "Дальше ссылки «Следующая глава» нет — похоже, это последняя глава." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There’s no “Next chapter” link further on — this looks like the last chapter."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Дальше ссылки «Следующая глава» нет — похоже, это последняя глава."
+          }
+        }
+      }
+    },
     "Дважды коснитесь, чтобы кот вышел" : {
       "localizations" : {
         "en" : {
@@ -4465,6 +4865,22 @@
         }
       }
     },
+    "Добавить каталог" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add Catalog"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Добавить каталог"
+          }
+        }
+      }
+    },
     "Добавить книгу" : {
       "localizations" : {
         "en" : {
@@ -4541,6 +4957,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Добавить шрифт"
+          }
+        }
+      }
+    },
+    "Добавлена" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Added"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Добавлена"
           }
         }
       }
@@ -5185,6 +5617,22 @@
         }
       }
     },
+    "Загрузить ещё" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Load More"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Загрузить ещё"
+          }
+        }
+      }
+    },
     "Загрузить текст" : {
       "localizations" : {
         "en" : {
@@ -5585,6 +6033,22 @@
         }
       }
     },
+    "Записи блога или сайта — главами книги" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blog or site posts as book chapters"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Записи блога или сайта — главами книги"
+          }
+        }
+      }
+    },
     "Записи чтецов LibriVox. Скачанные главы слушаются без интернета." : {
       "localizations" : {
         "en" : {
@@ -5597,6 +6061,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Записи чтецов LibriVox. Скачанные главы слушаются без интернета."
+          }
+        }
+      }
+    },
+    "Записи: %lld — от старых к новым" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Posts: %lld — oldest first"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Записи: %lld — от старых к новым"
           }
         }
       }
@@ -5629,6 +6109,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Записываю: %@ · %lld%%"
+          }
+        }
+      }
+    },
+    "Запись %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Post %lld"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Запись %lld"
           }
         }
       }
@@ -5809,6 +6305,22 @@
         }
       }
     },
+    "Здесь пусто" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing here"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Здесь пусто"
+          }
+        }
+      }
+    },
     "Здесь следующий абзац перевода" : {
       "localizations" : {
         "en" : {
@@ -5905,6 +6417,22 @@
         }
       }
     },
+    "И ещё %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "And %lld more"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "И ещё %lld"
+          }
+        }
+      }
+    },
     "ИИ" : {
       "localizations" : {
         "en" : {
@@ -5985,6 +6513,70 @@
         }
       }
     },
+    "Из веб-браузера" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From Web Browser"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Из веб-браузера"
+          }
+        }
+      }
+    },
+    "Из вставленного текста" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From Pasted Text"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Из вставленного текста"
+          }
+        }
+      }
+    },
+    "Из каталога Gutenberg" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From Gutenberg Catalog"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Из каталога Gutenberg"
+          }
+        }
+      }
+    },
+    "Из ленты RSS" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From RSS Feed"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Из ленты RSS"
+          }
+        }
+      }
+    },
     "Из перевода книги: «%@»" : {
       "localizations" : {
         "en" : {
@@ -6029,6 +6621,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Из словаря · %@"
+          }
+        }
+      }
+    },
+    "Из файла" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From File"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Из файла"
           }
         }
       }
@@ -6673,6 +7281,22 @@
         }
       }
     },
+    "Каталог не отвечает. Проверьте интернет и адрес." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The catalog isn’t responding. Check your internet connection and the address."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Каталог не отвечает. Проверьте интернет и адрес."
+          }
+        }
+      }
+    },
     "Каталог недоступен — проверьте интернет." : {
       "localizations" : {
         "en" : {
@@ -6685,6 +7309,70 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Каталог недоступен — проверьте интернет."
+          }
+        }
+      }
+    },
+    "Каталог ответил ошибкой %lld. Попробуйте позже." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The catalog returned error %lld. Try again later."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Каталог ответил ошибкой %lld. Попробуйте позже."
+          }
+        }
+      }
+    },
+    "Каталог отдал файл, который приложение не открывает." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The catalog sent a file the app can’t open."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Каталог отдал файл, который приложение не открывает."
+          }
+        }
+      }
+    },
+    "Каталог просит войти. Укажите логин и пароль: «Изменить» в списке каталогов." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The catalog asks you to sign in. Enter the login and password: “Edit” in the list of catalogs."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Каталог просит войти. Укажите логин и пароль: «Изменить» в списке каталогов."
+          }
+        }
+      }
+    },
+    "Каталоги OPDS" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OPDS Catalogs"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Каталоги OPDS"
           }
         }
       }
@@ -6785,6 +7473,22 @@
         }
       }
     },
+    "Книга добавлена" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Book Added"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Книга добавлена"
+          }
+        }
+      }
+    },
     "Книга защищена от копирования (DRM) — так Amazon продаёт книги для Kindle. Её откроет только приложение Kindle. Книги MOBI, AZW и AZW3 без защиты (например, из Project Gutenberg) открываются." : {
       "localizations" : {
         "en" : {
@@ -6829,6 +7533,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Книга открывается там, где вы остановились. Полоска под обложкой — сколько прочитано."
+          }
+        }
+      }
+    },
+    "Книга по главам на разных страницах — «В книгу» → «Собрать главы подряд»: приложение само пройдёт по ссылкам «Следующая глава»." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A book with chapters on separate pages: “To Book” → “Collect Chapters in a Row” — the app follows the “Next chapter” links by itself."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Книга по главам на разных страницах — «В книгу» → «Собрать главы подряд»: приложение само пройдёт по ссылкам «Следующая глава»."
           }
         }
       }
@@ -6973,6 +7693,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Книги с переводом по нажатию и тренировки слов. Режимы переключаются сверху."
+          }
+        }
+      }
+    },
+    "Книги с сайтов" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Books from Websites"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Книги с сайтов"
           }
         }
       }
@@ -7169,6 +7905,22 @@
         }
       }
     },
+    "Короткие записи приложение откроет на сайте и возьмёт текст целиком — это дольше: по паре секунд на запись." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The app will open short posts on the site and take the whole text — it’s slower: a couple of seconds per post."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Короткие записи приложение откроет на сайте и возьмёт текст целиком — это дольше: по паре секунд на запись."
+          }
+        }
+      }
+    },
     "Короче" : {
       "localizations" : {
         "en" : {
@@ -7329,6 +8081,70 @@
         }
       }
     },
+    "Лента" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feed"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Лента"
+          }
+        }
+      }
+    },
+    "Лента RSS" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RSS Feed"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Лента RSS"
+          }
+        }
+      }
+    },
+    "Лента нашлась, но в ней нет записей." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The feed was found, but it has no posts."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Лента нашлась, но в ней нет записей."
+          }
+        }
+      }
+    },
+    "Лента открывается только без шифрования (http). Откройте сайт во встроенном браузере («Из веб-браузера») и добавьте записи оттуда." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This feed opens only without encryption (http). Open the site in the built-in browser (“From Web Browser”) and add the posts from there."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Лента открывается только без шифрования (http). Откройте сайт во встроенном браузере («Из веб-браузера») и добавьте записи оттуда."
+          }
+        }
+      }
+    },
     "Листание" : {
       "localizations" : {
         "en" : {
@@ -7357,6 +8173,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Личные данные"
+          }
+        }
+      }
+    },
+    "Логин" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Login"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Логин"
           }
         }
       }
@@ -7485,6 +8317,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Межбуквенный интервал"
+          }
+        }
+      }
+    },
+    "Между главами — пауза в полторы секунды, чтобы не нагружать сайт: сотня глав собирается минут за пять–десять. «Стоп» оставит уже собранное." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There’s a pause of a second and a half between chapters so the site isn’t overloaded: a hundred chapters take about five to ten minutes. “Stop” keeps what’s already collected."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Между главами — пауза в полторы секунды, чтобы не нагружать сайт: сотня глав собирается минут за пять–десять. «Стоп» оставит уже собранное."
           }
         }
       }
@@ -7873,6 +8721,22 @@
         }
       }
     },
+    "На собранных страницах не нашлось текста для книги." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The collected pages have no text for a book."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На собранных страницах не нашлось текста для книги."
+          }
+        }
+      }
+    },
     "На страницах слово у края (там нажатие листает) — долгим нажатием; долгое нажатие работает на любом слове." : {
       "localizations" : {
         "en" : {
@@ -7901,6 +8765,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "На странице"
+          }
+        }
+      }
+    },
+    "На странице не нашлась ссылка «Следующая глава» — в книге одна эта страница." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No “Next chapter” link was found on the page — the book has just this page."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На странице не нашлась ссылка «Следующая глава» — в книге одна эта страница."
+          }
+        }
+      }
+    },
+    "На этой странице не нашлось текста для книги." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This page has no text for a book."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На этой странице не нашлось текста для книги."
           }
         }
       }
@@ -8033,6 +8929,22 @@
         }
       }
     },
+    "Название (необязательно)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Title (optional)"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Название (необязательно)"
+          }
+        }
+      }
+    },
     "Название главы в шапке — оглавление." : {
       "localizations" : {
         "en" : {
@@ -8081,6 +8993,22 @@
         }
       }
     },
+    "Название книги" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Book title"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Название книги"
+          }
+        }
+      }
+    },
     "Название новой темы" : {
       "localizations" : {
         "en" : {
@@ -8125,6 +9053,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Найдено: %lld"
+          }
+        }
+      }
+    },
+    "Найти" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Find"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Найти"
           }
         }
       }
@@ -8205,6 +9149,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Направление перевода"
+          }
+        }
+      }
+    },
+    "Например, example.com/feed. Подойдёт и адрес самого сайта — приложение найдёт ленту, если сайт её указывает." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For example, example.com/feed. The site’s own address works too — the app will find the feed if the site points to it."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Например, example.com/feed. Подойдёт и адрес самого сайта — приложение найдёт ленту, если сайт её указывает."
           }
         }
       }
@@ -8577,6 +9537,22 @@
         }
       }
     },
+    "Не удалось открыть адрес. Проверьте интернет и адрес ленты." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t open the address. Check your internet connection and the feed address."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось открыть адрес. Проверьте интернет и адрес ленты."
+          }
+        }
+      }
+    },
     "Не удалось открыть данные" : {
       "localizations" : {
         "en" : {
@@ -8929,6 +9905,22 @@
         }
       }
     },
+    "Ничего не нашлось" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing found"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ничего не нашлось"
+          }
+        }
+      }
+    },
     "Ничего не нашлось. Попробуйте название или автора на английском." : {
       "localizations" : {
         "en" : {
@@ -9101,6 +10093,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Новые слова этого словаря идут в «На повторение» первыми — от самых частых в книге."
+          }
+        }
+      }
+    },
+    "Новый каталог" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New Catalog"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Новый каталог"
           }
         }
       }
@@ -9293,6 +10301,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Обзор"
+          }
+        }
+      }
+    },
+    "Обновить" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reload"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Обновить"
           }
         }
       }
@@ -9921,6 +10945,22 @@
         }
       }
     },
+    "Откройте статью или главу и нажмите «В книгу» — текст страницы станет книгой, без меню и рекламы." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open an article or a chapter and tap “To Book” — the page text becomes a book, without menus or ads."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Откройте статью или главу и нажмите «В книгу» — текст страницы станет книгой, без меню и рекламы."
+          }
+        }
+      }
+    },
     "Открывает книгу из библиотеки на месте, где вы остановились." : {
       "localizations" : {
         "en" : {
@@ -10465,6 +11505,22 @@
         }
       }
     },
+    "Пароль хранится в связке ключей iPhone." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The password is kept in the iPhone keychain."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пароль хранится в связке ключей iPhone."
+          }
+        }
+      }
+    },
     "Пауза" : {
       "localizations" : {
         "en" : {
@@ -10477,6 +11533,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Пауза"
+          }
+        }
+      }
+    },
+    "Первая глава" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "First chapter"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Первая глава"
           }
         }
       }
@@ -11153,6 +12225,38 @@
         }
       }
     },
+    "По этому адресу нет каталога OPDS. Проверьте адрес: обычно он кончается на /opds или .opds." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There’s no OPDS catalog at this address. Check it: it usually ends with /opds or .opds."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "По этому адресу нет каталога OPDS. Проверьте адрес: обычно он кончается на /opds или .opds."
+          }
+        }
+      }
+    },
+    "По этому адресу нет ленты RSS или Atom, и страница на неё не ссылается. Поищите на сайте ссылку «RSS» или значок ленты." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There’s no RSS or Atom feed at this address, and the page doesn’t link to one. Look for an “RSS” link or a feed icon on the site."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "По этому адресу нет ленты RSS или Atom, и страница на неё не ссылается. Поищите на сайте ссылку «RSS» или значок ленты."
+          }
+        }
+      }
+    },
     "Повтор" : {
       "localizations" : {
         "en" : {
@@ -11229,6 +12333,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Повторите пароль"
+          }
+        }
+      }
+    },
+    "Повторить" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retry"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Повторить"
           }
         }
       }
@@ -11505,6 +12625,22 @@
         }
       }
     },
+    "Поиск в каталоге" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search the catalog"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Поиск в каталоге"
+          }
+        }
+      }
+    },
     "Поиск и закладки" : {
       "localizations" : {
         "en" : {
@@ -11709,6 +12845,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Полное выравнивание"
+          }
+        }
+      }
+    },
+    "Полный текст со страниц записей" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Full Text from Post Pages"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Полный текст со страниц записей"
           }
         }
       }
@@ -13265,6 +14417,22 @@
         }
       }
     },
+    "Сайт ответил ошибкой %lld. Проверьте адрес или попробуйте позже." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The site returned error %lld. Check the address or try again later."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сайт ответил ошибкой %lld. Проверьте адрес или попробуйте позже."
+          }
+        }
+      }
+    },
     "Самое время для хорошей книги" : {
       "localizations" : {
         "en" : {
@@ -13277,6 +14445,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Самое время для хорошей книги"
+          }
+        }
+      }
+    },
+    "Сборщик остановлен — собранное сохранено." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collecting stopped — what was collected is saved."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сборщик остановлен — собранное сохранено."
           }
         }
       }
@@ -14385,6 +15569,22 @@
         }
       }
     },
+    "Следующая" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Следующая"
+          }
+        }
+      }
+    },
     "Следующая глава" : {
       "localizations" : {
         "en" : {
@@ -14413,6 +15613,70 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Следующая глава ›"
+          }
+        }
+      }
+    },
+    "Следующая страница без текста — сборщик остановился." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The next page has no text — collecting stopped."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Следующая страница без текста — сборщик остановился."
+          }
+        }
+      }
+    },
+    "Следующая страница намного короче глав — похоже, это оглавление или конец книги. Сборщик остановился." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The next page is much shorter than the chapters — it looks like a table of contents or the end of the book. Collecting stopped."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Следующая страница намного короче глав — похоже, это оглавление или конец книги. Сборщик остановился."
+          }
+        }
+      }
+    },
+    "Следующая страница не открылась — собранное сохранено." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The next page didn’t open — what was collected is saved."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Следующая страница не открылась — собранное сохранено."
+          }
+        }
+      }
+    },
+    "Следующая страница повторяет прошлую — сборщик остановился." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The next page repeats the previous one — collecting stopped."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Следующая страница повторяет прошлую — сборщик остановился."
           }
         }
       }
@@ -15345,6 +16609,102 @@
         }
       }
     },
+    "Собираю книгу…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Putting the book together…"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Собираю книгу…"
+          }
+        }
+      }
+    },
+    "Собрано глав: %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chapters collected: %lld"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Собрано глав: %lld"
+          }
+        }
+      }
+    },
+    "Собрано столько глав, сколько вы указали. Чтобы собрать дальше, откройте следующую главу и запустите сборщик снова." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As many chapters as you set have been collected. To collect more, open the next chapter and start collecting again."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Собрано столько глав, сколько вы указали. Чтобы собрать дальше, откройте следующую главу и запустите сборщик снова."
+          }
+        }
+      }
+    },
+    "Собрать" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collect"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Собрать"
+          }
+        }
+      }
+    },
+    "Собрать главы" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collect Chapters"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Собрать главы"
+          }
+        }
+      }
+    },
+    "Собрать главы подряд…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collect Chapters in a Row…"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Собрать главы подряд…"
+          }
+        }
+      }
+    },
     "Создать копию" : {
       "localizations" : {
         "en" : {
@@ -15553,6 +16913,70 @@
         }
       }
     },
+    "Ссылка «Следующая глава» не нашлась — в книгу попадёт только эта страница." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No “Next chapter” link was found — only this page will go into the book."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ссылка «Следующая глава» не нашлась — в книгу попадёт только эта страница."
+          }
+        }
+      }
+    },
+    "Ссылка «дальше» ведёт на другой сайт — сборщик остановился." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The “next” link leads to another site — collecting stopped."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ссылка «дальше» ведёт на другой сайт — сборщик остановился."
+          }
+        }
+      }
+    },
+    "Ссылка «дальше» ведёт на страницу, которая уже есть в книге, — сборщик остановился." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The “next” link leads to a page that’s already in the book — collecting stopped."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ссылка «дальше» ведёт на страницу, которая уже есть в книге, — сборщик остановился."
+          }
+        }
+      }
+    },
+    "Ссылка на файл книги (EPUB, FB2, MOBI, PDF…) скачивает книгу сразу в библиотеку." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A link to a book file (EPUB, FB2, MOBI, PDF…) downloads the book straight into the library."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ссылка на файл книги (EPUB, FB2, MOBI, PDF…) скачивает книгу сразу в библиотеку."
+          }
+        }
+      }
+    },
     "Старый пароль" : {
       "localizations" : {
         "en" : {
@@ -15613,6 +17037,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Статусы слов"
+          }
+        }
+      }
+    },
+    "Стереть" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Стереть"
           }
         }
       }
@@ -15697,6 +17137,22 @@
         }
       }
     },
+    "Стоп" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Стоп"
+          }
+        }
+      }
+    },
     "Страниц" : {
       "localizations" : {
         "en" : {
@@ -15741,6 +17197,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Страница %lld из %lld"
+          }
+        }
+      }
+    },
+    "Страница ещё не открылась. Подождите немного и попробуйте снова." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The page hasn’t opened yet. Wait a moment and try again."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Страница ещё не открылась. Подождите немного и попробуйте снова."
+          }
+        }
+      }
+    },
+    "Страница или главы с сайта — в книгу, файлы книг — в библиотеку" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A page or chapters from a site into a book, book files into the library"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Страница или главы с сайта — в книгу, файлы книг — в библиотеку"
           }
         }
       }
@@ -16017,6 +17505,22 @@
         }
       }
     },
+    "Текст — как в ленте. Если в ней только начало записей, включите полный текст." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The text is as in the feed. If it has only the beginning of posts, turn on full text."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Текст — как в ленте. Если в ней только начало записей, включите полный текст."
+          }
+        }
+      }
+    },
     "Текущее время" : {
       "localizations" : {
         "en" : {
@@ -16237,6 +17741,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Только текст, слушать онлайн"
+          }
+        }
+      }
+    },
+    "Только эта страница" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Just This Page"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Только эта страница"
           }
         }
       }
@@ -17041,6 +18561,38 @@
         }
       }
     },
+    "Файл не скачался. Проверьте интернет и попробуйте ещё раз." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The file didn’t download. Check your internet connection and try again."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Файл не скачался. Проверьте интернет и попробуйте ещё раз."
+          }
+        }
+      }
+    },
+    "Файл, каталог, сайт" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "File, catalog, website"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Файл, каталог, сайт"
+          }
+        }
+      }
+    },
     "Файлы .ttf, .otf и .ttc из «Файлов». Шрифты хранятся только на этом устройстве и появляются в списках «Шрифт с засечками» и «Шрифт без засечек»." : {
       "localizations" : {
         "en" : {
@@ -17473,6 +19025,22 @@
         }
       }
     },
+    "Читаю страницу…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reading the page…"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Читаю страницу…"
+          }
+        }
+      }
+    },
     "Чтение" : {
       "localizations" : {
         "en" : {
@@ -17793,6 +19361,54 @@
         }
       }
     },
+    "Это каталог нового формата OPDS 2 — его приложение пока не открывает." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This is a catalog in the newer OPDS 2 format — the app doesn’t open it yet."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Это каталог нового формата OPDS 2 — его приложение пока не открывает."
+          }
+        }
+      }
+    },
+    "Это не похоже на адрес сайта. Пример: example.com/feed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That doesn’t look like a site address. Example: example.com/feed"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Это не похоже на адрес сайта. Пример: example.com/feed"
+          }
+        }
+      }
+    },
+    "Это не похоже на адрес. Пример: https://www.gutenberg.org/ebooks.opds/" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That doesn’t look like an address. Example: https://www.gutenberg.org/ebooks.opds/"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Это не похоже на адрес. Пример: https://www.gutenberg.org/ebooks.opds/"
+          }
+        }
+      }
+    },
     "Это не резервная копия %@ или файл повреждён." : {
       "localizations" : {
         "en" : {
@@ -17821,6 +19437,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Это скан, поэтому дольше обычного"
+          }
+        }
+      }
+    },
+    "Этот каталог не умеет искать." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This catalog can’t search."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Этот каталог не умеет искать."
+          }
+        }
+      }
+    },
+    "Этот файл — не книга. Приложение добавляет книги EPUB, FB2, MOBI, AZW3, PDF и комиксы CBZ." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This file isn’t a book. The app adds EPUB, FB2, MOBI, AZW3 and PDF books and CBZ comics."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Этот файл — не книга. Приложение добавляет книги EPUB, FB2, MOBI, AZW3, PDF и комиксы CBZ."
           }
         }
       }

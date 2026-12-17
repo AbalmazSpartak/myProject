@@ -3,8 +3,8 @@
 // /privacy  — политика конфиденциальности (Privacy Policy URL)
 // Сервер ничего не хранит и не записывает: отдаёт готовый текст.
 
-const UPDATED_RU = "16 декабря 2026";
-const UPDATED_EN = "December 16, 2026";
+const UPDATED_RU = "17 декабря 2026";
+const UPDATED_EN = "December 17, 2026";
 // Почта для связи на странице поддержки. Пока не выбрана — главная ведёт на политику
 const CONTACT = "";
 
@@ -60,6 +60,7 @@ const PRIVACY = page("Stream — политика конфиденциально
   <li><b>Перевод.</b> Слова переводит встроенный переводчик iOS на устройстве. Если вы сами нажмёте «перевести в Google», предложение откроется в браузере на сайте Google Translate.</li>
   <li><b>Голоса для чтения вслух.</b> Нейросетевые голоса скачиваются один раз — при первом чтении вслух или когда вы сами скачиваете голос в настройках — с сайтов huggingface.co и github.com. Они получают только запрос файла и обычные сведения о подключении (например, IP-адрес). Книгу голос читает на самом iPhone, её текст никуда не отправляется.</li>
   <li><b>Аудиокниги LibriVox и «Живой голос».</b> Когда вы ищете или слушаете аудиокнигу, приложение обращается к сайтам librivox.org и archive.org (поиск, обложки, звук). Они получают поисковый запрос и обычные сведения о подключении. Чтобы подсвечивать текст под запись, приложение распознаёт речь в записи на самом iPhone; звук никуда не отправляется.</li>
+  <li><b>Каталоги OPDS, ленты RSS и встроенный браузер.</b> Когда вы сами открываете каталог OPDS, ленту или страницу во встроенном браузере, приложение обращается к сайту, адрес которого вы указали, и к страницам по ссылкам на нём (например, к следующим главам, если вы запустили «Собрать главы подряд»). Сайт получает обычные сведения о подключении (например, IP-адрес), как при открытии в Safari, и может сохранить свои cookie во встроенном браузере. Логин и пароль каталога, если вы их ввели, хранятся в связке ключей iPhone и отправляются только этому каталогу. Если в адресной строке браузера вы пишете не адрес, а слова, они уходят в поиск DuckDuckGo (duckduckgo.com). Текст страниц, которые вы добавили в книгу, остаётся на iPhone.</li>
 </ul>
 
 <h2>Уведомления</h2>
@@ -94,6 +95,7 @@ const PRIVACY = page("Stream — политика конфиденциально
   <li><b>Translation.</b> Words are translated by the built-in iOS translator on your device. If you tap “translate in Google” yourself, the sentence opens in your browser on Google Translate.</li>
   <li><b>Voices for reading aloud.</b> Neural voices are downloaded once — the first time you use reading aloud or when you download a voice in settings yourself — from huggingface.co and github.com. These sites receive only the file request and usual connection details (such as your IP address). The voice reads the book on your iPhone; the book text is not sent anywhere.</li>
   <li><b>LibriVox audiobooks and “Human narration”.</b> When you search for or listen to an audiobook, the app connects to librivox.org and archive.org (search, covers, audio). They receive your search query and usual connection details. To highlight the text along with a recording, the app recognizes the speech in the recording on your iPhone; the audio is not sent anywhere.</li>
+  <li><b>OPDS catalogs, RSS feeds and the built-in browser.</b> When you open an OPDS catalog, a feed or a page in the built-in browser yourself, the app connects to the site at the address you entered and to pages it links to (for example, the next chapters if you start “Collect Chapters in a Row”). The site receives usual connection details (such as your IP address), as when you open it in Safari, and may store its own cookies in the built-in browser. A catalog login and password, if you entered them, are kept in the iPhone keychain and sent only to that catalog. If you type words rather than an address in the browser’s address bar, they go to DuckDuckGo search (duckduckgo.com). The text of pages you add as books stays on your iPhone.</li>
 </ul>
 
 <h2>Notifications</h2>
@@ -111,11 +113,11 @@ const SUPPORT = () => page("Stream — поддержка / Support", `
 <p class="muted">Читалка книг на английском · A reader for books in English</p>
 
 <h2>Поддержка</h2>
-<p>Stream помогает читать книги на английском: откройте EPUB, FB2, TXT или PDF либо найдите книгу в каталоге Project Gutenberg, выделите слово или фразу долгим нажатием — и увидите перевод. Книгу можно слушать: её прочитает нейросетевой голос. Закладки и заметки хранятся на вашем iPhone.</p>
+<p>Stream помогает читать книги на английском: откройте EPUB, FB2, MOBI, PDF, комикс CBZ или другой файл, найдите книгу в каталоге Project Gutenberg или в каталогах OPDS, добавьте ленту RSS или главы с сайта, выделите слово или фразу долгим нажатием — и увидите перевод. Книгу можно слушать: её прочитает нейросетевой голос. Закладки и заметки хранятся на вашем iPhone.</p>
 <p>Вопрос или ошибка? Напишите нам: <a href="mailto:${CONTACT}">${CONTACT}</a>.</p>
 
 <h2>Support</h2>
-<p>Stream helps you read books in English: open an EPUB, FB2, TXT or PDF file or find a book in the Project Gutenberg catalog, select a word or phrase with a long press and see its translation. You can also listen to a book: a neural voice reads it aloud. Bookmarks and notes stay on your iPhone.</p>
+<p>Stream helps you read books in English: open an EPUB, FB2, MOBI, PDF, CBZ comic or another file, find a book in the Project Gutenberg catalog or OPDS catalogs, add an RSS feed or chapters from a website, select a word or phrase with a long press and see its translation. You can also listen to a book: a neural voice reads it aloud. Bookmarks and notes stay on your iPhone.</p>
 <p>A question or a bug? Write to us: <a href="mailto:${CONTACT}">${CONTACT}</a>.</p>
 
 <p class="muted"><a href="/privacy">Политика конфиденциальности / Privacy Policy</a></p>
