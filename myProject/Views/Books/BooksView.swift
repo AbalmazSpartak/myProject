@@ -22,6 +22,8 @@ struct BooksView: View {
     @State private var isShowingCatalog = false
     @State private var isShowingTextImport = false
     @State private var isShowingOPDS = false
+    @State private var isShowingFeed = false
+    @State private var isShowingBrowser = false
     @State private var isParsing = false
     @State private var importProgress = BookImportProgress()
     @State private var errorMessage: String?
@@ -143,6 +145,14 @@ struct BooksView: View {
             OPDSCatalogsView()
                 .appThemedColorScheme()
         }
+        .sheet(isPresented: $isShowingFeed) {
+            FeedImportView()
+                .appThemedColorScheme()
+        }
+        .fullScreenCover(isPresented: $isShowingBrowser) {
+            WebBrowserView()
+                .appThemedColorScheme()
+        }
         .lxAlert(String(localized: "Не получилось"), isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
             Button("OK", role: .cancel) {}
         } message: {
@@ -250,35 +260,43 @@ struct BooksView: View {
     private var subscriptions: some View {
         ScrollView {
             VStack(spacing: 14) {
-                Button { isShowingCatalog = true } label: {
-                    HStack(spacing: 14) {
-                        Image(systemName: "books.vertical.fill")
-                            .font(.system(size: 26))
-                            .foregroundColor(Color.brandTint)
-                            .frame(width: 44)
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text("Каталог бесплатных книг")
-                                .scaledFont(size: 17, weight: .semibold)
-                                .foregroundColor(.brandDark)
-                            Text("Классика на английском — бесплатно")
-                                .scaledFont(size: 14)
-                                .foregroundColor(Color.brandMuted)
-                        }
-                        Spacer()
-                        Image(systemName: "chevron.right")
-                            .foregroundColor(Color.brandMuted)
-                    }
-                    .padding(16)
-                    .background(Color.brandTint.opacity(0.08), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                }
-                .buttonStyle(.plain)
-
-                Text("Скоро: другие каталоги и сайты")
-                    .scaledFont(size: 14)
-                    .foregroundColor(Color.brandMuted)
+                subscriptionRow(icon: "books.vertical.fill", title: String(localized: "Каталог бесплатных книг"),
+                                subtitle: String(localized: "Классика на английском — бесплатно")) { isShowingCatalog = true }
+                subscriptionRow(icon: "building.columns.fill", title: String(localized: "Каталоги OPDS"),
+                                subtitle: String(localized: "Библиотеки по адресу: Project Gutenberg, домашняя Calibre и другие")) { isShowingOPDS = true }
+                subscriptionRow(icon: "dot.radiowaves.up.forward", title: String(localized: "Лента RSS"),
+                                subtitle: String(localized: "Записи блога или сайта — главами книги")) { isShowingFeed = true }
+                subscriptionRow(icon: "globe", title: String(localized: "Веб-браузер"),
+                                subtitle: String(localized: "Страница или главы с сайта — в книгу, файлы книг — в библиотеку")) { isShowingBrowser = true }
             }
             .padding(20)
         }
+    }
+
+    private func subscriptionRow(icon: String, title: String, subtitle: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 14) {
+                Image(systemName: icon)
+                    .font(.system(size: 26))
+                    .foregroundColor(Color.brandTint)
+                    .frame(width: 44)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(title)
+                        .scaledFont(size: 17, weight: .semibold)
+                        .foregroundColor(.brandDark)
+                    Text(subtitle)
+                        .scaledFont(size: 14)
+                        .foregroundColor(Color.brandMuted)
+                        .multilineTextAlignment(.leading)
+                }
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .foregroundColor(Color.brandMuted)
+            }
+            .padding(16)
+            .background(Color.brandTint.opacity(0.08), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        }
+        .buttonStyle(.plain)
     }
 
     // MARK: - Шапка
@@ -449,6 +467,8 @@ struct BooksView: View {
         case .catalog: isShowingCatalog = true
         case .text: isShowingTextImport = true
         case .opds: isShowingOPDS = true
+        case .feed: isShowingFeed = true
+        case .browser: isShowingBrowser = true
         }
     }
 

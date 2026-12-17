@@ -485,7 +485,7 @@ private struct ShelfAddCard: View {
                     .scaledFont(size: 12)
                     .foregroundColor(Color.brandMuted)
                     .lineLimit(2)
-                Text("Файл, каталог, текст")
+                Text("Файл, каталог, сайт")
                     .scaledFont(size: 12, weight: .medium)
                     .foregroundColor(Color.brandMuted)
             }

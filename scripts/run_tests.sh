@@ -29,7 +29,7 @@ swiftc -swift-version 6 -default-isolation MainActor -enable-upcoming-feature No
   Shared/BookParser.swift Shared/BookFormats.swift Shared/MOBIBook.swift Shared/ComicStore.swift Shared/BookFonts.swift Shared/ZipArchive.swift Shared/Book.swift Shared/Word.swift Shared/Category.swift Shared/WordList.swift \
   Shared/CommunityTopic.swift Shared/TopicBlock.swift Shared/TopicComment.swift Shared/UserProfile.swift Shared/StudyScope.swift \
   Shared/FSRSCalculator.swift Shared/StudyLimits.swift Shared/DailyStreak.swift Shared/DailyStudy.swift Shared/AppGroup.swift Shared/AppBrand.swift Shared/AppSchema.swift \
-  myProject/Services/AppMode.swift myProject/Services/TranscriptionLookup.swift myProject/Services/PDFBook.swift myProject/Services/ComicBook.swift myProject/Services/OPDS.swift \
+  myProject/Services/AppMode.swift myProject/Services/TranscriptionLookup.swift myProject/Services/PDFBook.swift myProject/Services/ComicBook.swift myProject/Services/OPDS.swift myProject/Services/WebFeed.swift \
   myProject/Services/ParallelText.swift myProject/Services/ChapterNumbering.swift myProject/Services/AudioPlaceMatch.swift myProject/Services/LiveAlignment.swift \
   myProject/Services/RussianPlural.swift myProject/Services/PageSegments.swift myProject/Views/Books/PhonicsPalette.swift myProject/Models/BookMarks.swift myProject/Models/BookWordOrder.swift myProject/Services/BookWordStatus.swift myProject/Services/BookDifficulty.swift myProject/Services/BookPersonalFit.swift myProject/Services/BookPhrases.swift myProject/Services/BookDuplicates.swift myProject/Services/WordStretch.swift \
   myProject/Services/TextWordExtractor.swift myProject/Services/ColloquialForms.swift myProject/Services/ReadingRules.swift \
