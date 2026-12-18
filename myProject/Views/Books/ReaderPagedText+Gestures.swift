@@ -70,6 +70,8 @@ extension ReaderPagedText {
                     turn(-1)
                 } else if x > width * (1 - Self.edgeZone) {
                     turn(1)
+                } else if let figure = figure(at: value.location, page: index, textWidth: textWidth) {
+                    onFigure(figure)
                 } else if !translate(at: value.location, page: index, textWidth: textWidth) {
                     onBackgroundTap()
                 }
@@ -83,7 +85,8 @@ extension ReaderPagedText {
     func layout(page index: Int, textWidth: CGFloat) -> ReaderPageLayout? {
         guard let segments = pages[safe: index] else { return nil }
         let layout = ReaderPageLayout(segments: segments, paragraphs: plainParagraphs, font: readerFont.uiFont(size: fontSize),
-                                      lineSpacing: lineSpacing, width: textWidth, paragraph: paragraphStyle)
+                                      lineSpacing: lineSpacing, width: textWidth, paragraph: paragraphStyle,
+                                      figures: figures, figureMaxHeight: figureMaxHeight)
         layout.shownTops = shownTops.tops(page: index, count: segments.count)
         return layout
     }
@@ -156,6 +159,15 @@ extension ReaderPagedText {
         }
     }
 
+    /// Картинка под пальцем — её номер
+    private func figure(at location: CGPoint, page index: Int, textWidth: CGFloat) -> Int? {
+        guard !figures.isEmpty, let layout = layout(page: index, textWidth: textWidth),
+              let character = layout.shownIndex(at: textPoint(location), exact: true),
+              let position = layout.paragraphPosition(of: NSRange(location: character, length: 1)),
+              plainParagraphs.indices.contains(position.paragraph) else { return nil }
+        return figures.id(of: plainParagraphs[position.paragraph])
+    }
+
     /// Нажатие на слово в середине страницы — карточка слова
     /// false — под пальцем нет слова
     @discardableResult
@@ -174,6 +186,7 @@ extension ReaderPagedText {
         // Открыта панель выделения, а ширина та же — это клавиатура (вписывают перевод) сжала экран по высоте:
         // страницы не пересчитываем, иначе страница сменится и выделение со своей панелью пропадут
         if selection != nil, !pages.isEmpty, abs(size.width - paginatedWidth) < 1 { return }
+        figureMaxHeight = ReaderFigures.maxHeight(pageHeight: size.height - fontSize * 0.6)
         let key = pageKey(size)
         // Глава пришла уже поделённой (соседнюю делили заранее) — открыта сразу, считать нечего
         if !pages.isEmpty, paginatedKey == key {
@@ -235,20 +248,20 @@ extension ReaderPagedText {
     /// (первая страница главы бывает короче обычной)
     private func pages(of paragraphs: [String], size: CGSize, priority: TaskPriority,
                        breakingAt place: ReaderPaginator.Segment? = nil) async -> [[ReaderPaginator.Segment]] {
-        let font = readerFont, fontSize = fontSize, lineSpacing = lineSpacing, paragraph = paragraphStyle
+        let font = readerFont, fontSize = fontSize, lineSpacing = lineSpacing, paragraph = paragraphStyle, figures = figures
         let pageSize = CGSize(width: size.width, height: size.height - fontSize * 0.6)
         return await Task.detached(priority: priority) {
             let uiFont = font.uiFont(size: fontSize)
             guard let place, paragraphs.indices.contains(place.paragraph),
                   place.paragraph > 0 || place.range.location > 0 else {
                 return ReaderPaginator.pages(paragraphs: paragraphs, font: uiFont, lineSpacing: lineSpacing, size: pageSize,
-                                             paragraph: paragraph)
+                                             paragraph: paragraph, figures: figures)
             }
             let split = place.range.location
             let anchor = paragraphs[place.paragraph] as NSString
             guard split < anchor.length else {
                 return ReaderPaginator.pages(paragraphs: paragraphs, font: uiFont, lineSpacing: lineSpacing, size: pageSize,
-                                             paragraph: paragraph)
+                                             paragraph: paragraph, figures: figures)
             }
             // До места: абзацы и начало абзаца с местом; после: остаток этого абзаца и дальше
             var before = Array(paragraphs[..<place.paragraph])
@@ -256,10 +269,10 @@ extension ReaderPagedText {
             let after = [anchor.substring(from: split)] + paragraphs[(place.paragraph + 1)...]
             // Текст до места делится с конца: неполной выходит первая страница главы, а не страница перед местом
             let head = before.isEmpty ? [] : ReaderPaginator.pagesFromEnd(paragraphs: before, font: uiFont, lineSpacing: lineSpacing,
-                                                                                     size: pageSize, paragraph: paragraph)
+                                                                                     size: pageSize, paragraph: paragraph, figures: figures)
             // Остаток абзаца с местом — без красной строки: его начало на странице раньше
             let tail = ReaderPaginator.pages(paragraphs: after, font: uiFont, lineSpacing: lineSpacing, size: pageSize,
-                                             paragraph: paragraph, firstContinues: split > 0)
+                                             paragraph: paragraph, firstContinues: split > 0, figures: figures)
             // Куски остатка — снова в символах целого абзаца и в номерах абзацев главы
             let shifted = tail.map { page in
                 page.map { segment in

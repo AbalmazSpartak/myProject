@@ -9697,6 +9697,22 @@
         }
       }
     },
+    "Нажмите, чтобы открыть крупно" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap to open full size"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нажмите, чтобы открыть крупно"
+          }
+        }
+      }
+    },
     "Назад" : {
       "localizations" : {
         "en" : {
@@ -15805,6 +15821,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Рисунков пока нет"
+          }
+        }
+      }
+    },
+    "Рисунок" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Figure"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Рисунок"
           }
         }
       }

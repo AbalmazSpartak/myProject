@@ -46,6 +46,10 @@ struct ReaderChapterText<Navigation: View>: View, Equatable {
     var bottomInset: CGFloat = 0
     /// Высота мини-плеера (0 — его нет): панель выделения встаёт на место нижней строки, над плеером
     var panelInset: CGFloat = 0
+    /// Картинки книги (схемы со сканов): абзац-картинка во всю ширину текста, нажатие — открыть крупно
+    var figures: ReaderFigures = .none
+    var background: Color = .clear
+    var onFigure: (Int) -> Void = { _ in }
     @ViewBuilder let navigation: () -> Navigation
 
     /// Видимые абзацы — в обычном объекте, а не в @State: их смена при прокрутке не перерисовывает главу
@@ -69,7 +73,7 @@ struct ReaderChapterText<Navigation: View>: View, Equatable {
             && lhs.font == rhs.font && lhs.textColor == rhs.textColor && lhs.lineSpacing == rhs.lineSpacing
             && lhs.translations.count == rhs.translations.count && lhs.bookmarked == rhs.bookmarked
             && lhs.bottomInset == rhs.bottomInset && lhs.panelInset == rhs.panelInset && lhs.noted == rhs.noted
-            && lhs.paragraphStyle == rhs.paragraphStyle
+            && lhs.paragraphStyle == rhs.paragraphStyle && lhs.figures == rhs.figures && lhs.background == rhs.background
     }
 
     var body: some View {
@@ -77,33 +81,18 @@ struct ReaderChapterText<Navigation: View>: View, Equatable {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 14) {
                     ForEach(paragraphs.indices, id: \.self) { index in
-                        ReaderParagraph(index: index, text: paragraphs[index], font: paragraphFont(index), textColor: textColor,
-                                        lineSpacing: lineSpacing, paragraphStyle: paragraphStyle, uiFont: paragraphUIFont(index),
-                                        isBlock: isBlock(index), speech: speech, mark: mark,
-                                        translation: translations.indices.contains(index) ? translations[index] : nil,
-                                        translationFont: translationFont,
-                                        selected: selection?.paragraph == index ? selection?.range : nil,
-                                        noted: noted[index] ?? [],
-                                        onShiftTranslation: { onShiftTranslation(index, $0) })
-                            .overlay(alignment: .topLeading) { wavyMarks(paragraph: index) }
-                            .overlay(alignment: .topLeading) { handles(paragraph: index) }
-                            .overlay(alignment: .topLeading) { selectionMenu(paragraph: index) }
-                            // Абзац с меню — поверх следующих, иначе их текст лёг бы на меню
-                            .zIndex(selection?.paragraph == index ? 1 : 0)
-                            .contentShape(Rectangle())
-                            .simultaneousGesture(pressGesture(paragraph: index))
-                            .overlay(alignment: .topTrailing) {
-                                if bookmarked.contains(index) {
-                                    BookmarkRibbon()
-                                        .offset(x: 18, y: -6)
-                                        .allowsHitTesting(false)
-                                }
+                        Group {
+                            if let figure = figures.id(of: paragraphs[index]) {
+                                figureRow(figure)
+                            } else {
+                                paragraphRow(index)
                             }
-                            .id(index)
-                            // Где абзац начинается в тексте главы: по этому место чтения — первый абзац, чьё начало на экране
-                            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.contentSpace)).minY } action: {
-                                visible.tops[index] = $0
-                            }
+                        }
+                        .id(index)
+                        // Где абзац начинается в тексте главы: по этому место чтения — первый абзац, чьё начало на экране
+                        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.contentSpace)).minY } action: {
+                            visible.tops[index] = $0
+                        }
                     }
                     navigation()
                         .padding(.top, 20)
@@ -249,6 +238,50 @@ struct ReaderChapterText<Navigation: View>: View, Equatable {
                 }
                 tapWord(at: value.location, paragraph: index)
             }
+    }
+
+    /// Обычный абзац: слова нажимаются, долгое нажатие выделяет, ленточка закладки справа
+    private func paragraphRow(_ index: Int) -> some View {
+        ReaderParagraph(index: index, text: paragraphs[index], font: paragraphFont(index), textColor: textColor,
+                        lineSpacing: lineSpacing, paragraphStyle: paragraphStyle, uiFont: paragraphUIFont(index),
+                        isBlock: isBlock(index), speech: speech, mark: mark,
+                        translation: translations.indices.contains(index) ? translations[index] : nil,
+                        translationFont: translationFont,
+                        selected: selection?.paragraph == index ? selection?.range : nil,
+                        noted: noted[index] ?? [],
+                        onShiftTranslation: { onShiftTranslation(index, $0) })
+            .overlay(alignment: .topLeading) { wavyMarks(paragraph: index) }
+            .overlay(alignment: .topLeading) { handles(paragraph: index) }
+            .overlay(alignment: .topLeading) { selectionMenu(paragraph: index) }
+            // Абзац с меню — поверх следующих, иначе их текст лёг бы на меню
+            .zIndex(selection?.paragraph == index ? 1 : 0)
+            .contentShape(Rectangle())
+            .simultaneousGesture(pressGesture(paragraph: index))
+            .overlay(alignment: .topTrailing) {
+                if bookmarked.contains(index) {
+                    BookmarkRibbon()
+                        .offset(x: 18, y: -6)
+                        .allowsHitTesting(false)
+                }
+            }
+    }
+
+    /// Абзац-картинка: во всю ширину текста (высокая — не выше полутора ширин), нажатие — открыть крупно.
+    /// Размер — по своему месту в списке, а не по textWidth: та ширина приходит позже первой раскладки
+    private func figureRow(_ figure: Int) -> some View {
+        let aspect = min(max(figures.info[figure]?.aspect ?? 0.25, 0.04), 1.5)
+        return Color.clear
+            .aspectRatio(1 / aspect, contentMode: .fit)
+            .frame(maxWidth: .infinity)
+            .overlay {
+                GeometryReader { proxy in
+                    ReaderFigureView(url: figures.url(figure), info: figures.info[figure],
+                                     size: figures.size(figure, width: proxy.size.width, maxHeight: proxy.size.height),
+                                     background: background, textColor: textColor)
+                }
+            }
+            .contentShape(Rectangle())
+            .onTapGesture { onFigure(figure) }
     }
 
     /// Машинописный абзац (письмо, адрес) — своим шрифтом, как на страницах

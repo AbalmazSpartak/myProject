@@ -27,57 +27,245 @@ nonisolated enum PDFBook {
         let author = (document.documentAttributes?[PDFDocumentAttribute.authorAttribute] as? String) ?? ""
 
         var pageTexts = (0..<document.pageCount).map { document.page(at: $0)?.string ?? "" }
-        // Скан без текстового слоя: страницы — картинки, текст распознаёт Vision на устройстве
+        // Скан без текстового слоя: страницы — картинки, текст распознаёт Vision на устройстве; схемы и таблицы — картинками
         let isScan = !pageTexts.contains(where: { $0.contains(where: \.isLetter) })
-        if isScan { pageTexts = recognizedPages(document, progress: progress) }
-        guard pageTexts.contains(where: { $0.contains(where: \.isLetter) }) else { throw Failure.noText }
-        // Колонтитул («Автор: «Название»» вверху каждой страницы) иначе вклеивается в середину фраз
-        pageTexts = withoutRunningLines(pageTexts.map(lines)).map { $0.joined(separator: "\n") }
-
+        var figures: URL?
+        if isScan { (pageTexts, figures) = scannedPages(document, progress: progress) }
         let outline = document.outlineRoot.map { outlineItems($0, document: document) } ?? []
-        var chapters = outlineChapters(outline, pageTexts: pageTexts)
-        // Оглавления нет или оно кривое (вся книга — одна-две «главы»), а в тексте есть строки «Глава …» — делим по ним
-        let all = paragraphs(from: pageTexts)
-        let headings = all.filter(BookParser.isHeading).count
-        if chapters.count < 2 || (headings >= 3 && headings > chapters.count * 2) {
-            chapters = try BookParser.parseText(Data(all.joined(separator: "\n\n").utf8), title: title).chapters
-        }
-        chapters = BookCleanup.clean(chapters, title: title, author: author)
-        guard !chapters.isEmpty else { throw Failure.noText }
+        let chapters = try bookChapters(pageTexts: pageTexts, outline: outline, pageCount: document.pageCount, title: title, author: author)
 
         #if canImport(UIKit)
         let cover = document.page(at: 0)?.thumbnail(of: CGSize(width: 360, height: 520), for: .mediaBox).jpegData(compressionQuality: 0.8)
         #else
         let cover: Data? = nil
         #endif
-        return ParsedBook(title: title, author: author, cover: cover, chapters: chapters, format: isScan ? "PDF (скан)" : "PDF")
+        return ParsedBook(title: title, author: author, cover: cover, chapters: chapters, format: isScan ? "PDF (скан)" : "PDF",
+                          figures: figures)
     }
 
-    /// Распознавание текста (OCR) у скана: каждая страница рисуется в картинку, Vision читает строки
-    private static func recognizedPages(_ document: PDFDocument, progress: Progress?) -> [String] {
-        let total = document.pageCount
-        progress?(0, total)
-        return (0..<total).map { index in
-            let text = autoreleasepool { document.page(at: index).map(recognizedText) ?? "" }
-            progress?(index + 1, total)
-            return text
+    /// Текст страниц → главы: колонтитулы долой, главы — по оглавлению PDF, а без него (или с бесполезным) — по строкам «Глава …»
+    static func bookChapters(pageTexts: [String], outline: [OutlineItem], pageCount: Int, title: String, author: String) throws -> [BookChapter] {
+        guard pageTexts.contains(where: { $0.contains(where: \.isLetter) }) else { throw Failure.noText }
+        // Колонтитул («Автор: «Название»» вверху каждой страницы) иначе вклеивается в середину фраз;
+        // строки «Глава …» в оглавлении — не начала глав; крупное название под «ГЛАВА 3» — одной строкой
+        let pageTexts = withoutRunningLines(pageTexts.map(lines)).map(withoutContentsHeadings).map(withJoinedTitles)
+            .map { $0.joined(separator: "\n") }
+
+        var chapters = outlineChapters(usefulOutline(outline, pageCount: pageCount), pageTexts: pageTexts)
+        // Оглавления нет или оно кривое (вся книга — одна-две «главы»), а в тексте есть строки «Глава …» — делим по ним
+        let all = paragraphs(from: pageTexts)
+        let headings = all.filter(BookParser.isHeading).count
+        if chapters.count < 2 || (headings >= 3 && headings > chapters.count * 2) {
+            chapters = try BookParser.parseText(Data(all.joined(separator: "\n\n").utf8), title: title).chapters
+        }
+        chapters = withMarkedHeadings(chapters)
+        chapters = withoutRepeatedChapters(BookCleanup.clean(chapters, title: title, author: author)).map(withTitleFromFirstParagraph)
+        guard !chapters.isEmpty else { throw Failure.noText }
+        return chapters
+    }
+
+    /// Невидимый знак перед «Глава …» в оглавлении: строка остаётся как была, но не начинает новую главу
+    static let contentsMark = "\u{2060}"
+
+    /// Страница оглавления — три и больше строк «Глава …» или много строк с номером страницы в конце («…… 23»)
+    static func isContentsPage(_ lines: [String]) -> Bool {
+        let headings = lines.filter { BookParser.isHeading($0.trimmingCharacters(in: .whitespaces)) }.count
+        let numbered = lines.filter { $0.range(of: "\\S\\s*[.…·]*\\s+\\d{1,3}$", options: .regularExpression) != nil }.count
+        return headings >= 3 || (numbered >= 6 && numbered * 5 >= lines.count * 2)
+    }
+
+    static func withoutContentsHeadings(_ lines: [String]) -> [String] {
+        guard isContentsPage(lines) else { return lines }
+        return lines.map { BookParser.isHeading($0.trimmingCharacters(in: .whitespaces)) ? contentsMark + $0 : $0 }
+    }
+
+    /// Невидимый знак перед «ПРИЛОЖЕНИЕ» / «Предметный указатель» вверху страницы: с такой строки начинается новая глава
+    static let headingMark = "\u{2063}"
+
+    /// Строка «ГЛАВА 3» / «Часть вторая» без названия; nil — не такая
+    private static func isBareHeading(_ line: String) -> Bool {
+        line.trimmingCharacters(in: .whitespaces)
+            .range(of: "^(глава|часть|chapter|part|book|книга)\\s+[\\p{L}\\d]+\\.?$", options: [.regularExpression, .caseInsensitive]) != nil
+    }
+
+    /// «ПРИЛОЖЕНИЕ», «Приложение 2», «Appendix B» — раздел в конце книги, название обычно ниже
+    static func isAppendix(_ line: String) -> Bool {
+        line.trimmingCharacters(in: .whitespaces)
+            .range(of: "^(приложение|appendix)(\\s+[\\p{L}\\d]{1,3})?\\.?$", options: [.regularExpression, .caseInsensitive]) != nil
+    }
+
+    /// «Предметный указатель», «Index»
+    static func isIndexHeading(_ line: String) -> Bool {
+        line.trimmingCharacters(in: .whitespaces)
+            .range(of: "^((предметный|алфавитный|именной)\\s+)?указатель$|^index$", options: [.regularExpression, .caseInsensitive]) != nil
+    }
+
+    /// Крупное название главы на скане распознаётся по строке на слово («Почему / стоит ценить / СТОИМОСТЬ?»):
+    /// короткие строки сразу после «ГЛАВА 1» до первой длинной — одно название, отдельным абзацем
+    static func withJoinedTitles(_ lines: [String]) -> [String] {
+        var lines = lines
+        // «Предметный» / «указатель» двумя строками — одна строка
+        if let index = lines.prefix(4).firstIndex(where: {
+            $0.trimmingCharacters(in: .whitespaces).range(of: "^(предметный|алфавитный|именной)$", options: [.regularExpression, .caseInsensitive]) != nil
+        }), index + 1 < lines.count, lines[index + 1].trimmingCharacters(in: .whitespaces).lowercased() == "указатель" {
+            lines[index] = lines[index].trimmingCharacters(in: .whitespaces) + " " + lines[index + 1].trimmingCharacters(in: .whitespaces)
+            lines.remove(at: index + 1)
+        }
+        guard let heading = lines.prefix(4).firstIndex(where: { isBareHeading($0) || isAppendix($0) || isIndexHeading($0) }) else { return lines }
+        let isIndex = isIndexHeading(lines[heading])
+        if isIndex || isAppendix(lines[heading]) {
+            lines[heading] = headingMark + lines[heading].trimmingCharacters(in: .whitespaces)
+        }
+        guard !isIndex else { return lines }
+        var end = heading + 1
+        while end < lines.count, end - heading <= 6, PDFFigures.figureLine(lines[end]) == nil {
+            let line = lines[end].trimmingCharacters(in: .whitespaces)
+            guard !line.isEmpty, line.count <= 30, !line.hasSuffix(".") || line.count <= 3, !line.hasPrefix(contentsMark),
+                  line.range(of: "^(оглавление|содержание)", options: [.regularExpression, .caseInsensitive]) == nil else { break }
+            end += 1
+        }
+        guard end > heading + 1 else { return lines }
+        let title = lines[(heading + 1)..<end].map { $0.trimmingCharacters(in: .whitespaces) }.joined(separator: " ")
+        return Array(lines[...heading]) + ["", title, ""] + Array(lines[end...])
+    }
+
+    /// Глава «ГЛАВА 1», а первый абзац — её название («Почему стоит ценить СТОИМОСТЬ?») → «Глава 1. Почему стоит ценить стоимость?»
+    static func withTitleFromFirstParagraph(_ chapter: BookChapter) -> BookChapter {
+        if isIndexHeading(chapter.title) { return BookChapter(title: sentenceCase(chapter.title), paragraphs: chapter.paragraphs) }
+        guard isBareHeading(chapter.title) || isAppendix(chapter.title) else {
+            return BookParser.isHeading(chapter.title) ? BookChapter(title: sentenceCase(chapter.title), paragraphs: chapter.paragraphs) : chapter
+        }
+        guard let first = chapter.paragraphs.first, !BookFigure.isFigure(first),
+              first.count <= 90, first.contains(where: \.isLetter), !first.hasSuffix("."), chapter.paragraphs.count > 1 else {
+            return BookChapter(title: sentenceCase(chapter.title), paragraphs: chapter.paragraphs)
+        }
+        let heading = sentenceCase(chapter.title.trimmingCharacters(in: CharacterSet(charactersIn: ". ")))
+        return BookChapter(title: heading + ". " + sentenceCase(first), paragraphs: Array(chapter.paragraphs.dropFirst()))
+    }
+
+    /// Строка со знаком headingMark начинает новую главу (если она не первая в главе); знаки разметки — долой
+    static func withMarkedHeadings(_ chapters: [BookChapter]) -> [BookChapter] {
+        func unmarked(_ text: String) -> String {
+            text.replacingOccurrences(of: contentsMark, with: "").replacingOccurrences(of: headingMark, with: "")
+        }
+        return chapters.flatMap { chapter -> [BookChapter] in
+            // «ЧАСТЬ ПЕРВАЯ. Стоимость компании. Оглавление первой части. Глава 1» (заглавные строки после «Часть …» склеились
+            // в название) — оглавление из названия обратно в текст
+            var title = chapter.title, head: [String] = []
+            if let cut = [title.range(of: "\\.\\s+(оглавление|содержание)", options: [.regularExpression, .caseInsensitive]),
+                          title.range(of: "\\.\\s+" + contentsMark, options: .regularExpression)].compactMap({ $0 }).min(by: { $0.lowerBound < $1.lowerBound }) {
+                head = title[title.index(after: cut.lowerBound)...].components(separatedBy: ". ")
+                    .map { unmarked($0).trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+                title = String(title[..<cut.lowerBound])
+            }
+            var result = [BookChapter(title: unmarked(title), paragraphs: head)]
+            for paragraph in chapter.paragraphs {
+                if paragraph.hasPrefix(headingMark), !result[result.count - 1].paragraphs.isEmpty {
+                    result.append(BookChapter(title: unmarked(paragraph), paragraphs: []))
+                } else {
+                    result[result.count - 1].paragraphs.append(unmarked(paragraph))
+                }
+            }
+            return result.filter { !$0.paragraphs.isEmpty }
         }
     }
 
-    private static func recognizedText(on page: PDFPage) -> String {
+    /// «Глава 21» встречается дважды, и первая стоит не по порядку (до неё нет «Главы 20», после — нет «Главы 22»):
+    /// это строка оглавления, которую не узнали, — она уходит в прошлую главу. Книги, где главы считаются заново
+    /// в каждой части, не трогает: там у повторной главы соседи по порядку
+    static func withoutRepeatedChapters(_ chapters: [BookChapter]) -> [BookChapter] {
+        func number(_ title: String) -> Int? {
+            guard let range = title.range(of: "^(глава|chapter)\\s+\\d{1,3}\\b", options: [.regularExpression, .caseInsensitive]) else { return nil }
+            return Int(title[range].filter(\.isNumber))
+        }
+        let numbers = chapters.map { number($0.title) }
+        var result: [BookChapter] = []
+        for (index, chapter) in chapters.enumerated() {
+            if let current = numbers[index], !result.isEmpty, numbers[(index + 1)...].contains(current),
+               numbers[..<index].compactMap({ $0 }).last != current - 1, numbers[(index + 1)...].compactMap({ $0 }).first != current + 1 {
+                result[result.count - 1].paragraphs += [chapter.title] + chapter.paragraphs
+            } else {
+                result.append(chapter)
+            }
+        }
+        return result
+    }
+
+    /// ЗАГЛАВНЫЕ слова в названии — строчными (кроме сокращений из трёх букв вроде «США», «НДС»; предлоги «В», «НА», «ДЛЯ» —
+    /// строчными), первая буква названия — заглавная
+    static func sentenceCase(_ text: String) -> String {
+        let small: Set<String> = ["для", "при", "без", "над", "под", "про", "что", "как", "или", "его", "the", "and", "for", "with"]
+        let words = text.split(separator: " ", omittingEmptySubsequences: false).map(String.init)
+        let lowered = words.map { word -> String in
+            let letters = word.filter(\.isLetter)
+            guard letters == letters.uppercased(), letters != letters.lowercased(),
+                  letters.count != 3 || small.contains(letters.lowercased()),
+                  !letters.allSatisfy({ "IVXLCDM".contains($0) }) else { return word }
+            return word.lowercased()
+        }
+        var result = lowered.joined(separator: " ")
+        if let first = result.firstIndex(where: \.isLetter) {
+            result.replaceSubrange(first...first, with: String(result[first]).uppercased())
+        }
+        return result
+    }
+
+    /// Распознавание текста (OCR) у скана: каждая страница рисуется в картинку, Vision читает строки;
+    /// схемы, графики и таблицы вырезаются картинками (PDFFigures) — папка с ними для ParsedBook.figures
+    private static func scannedPages(_ document: PDFDocument, progress: Progress?) -> (texts: [String], figures: URL?) {
+        let total = document.pageCount
+        progress?(0, total)
+        let writer = PDFFigureWriter()
+        let texts = (0..<total).map { index in
+            let text = autoreleasepool { () -> String in
+                guard let page = document.page(at: index), let scan = scanned(page) else { return "" }
+                return scanText(image: scan.image, lines: scan.lines, writer: writer)
+            }
+            progress?(index + 1, total)
+            return text
+        }
+        return (texts, writer?.finish())
+    }
+
+    /// Текст страницы скана: строки сверху вниз, а на месте схемы или таблицы — строка-картинка (если её удалось сохранить)
+    static func scanText(image: CGImage, lines: [PDFFigures.Line], writer: PDFFigureWriter?) -> String {
+        let lines = lines.map { PDFFigures.Line(text: fixedHeading($0.text), box: $0.box) }
+        guard let writer, let ink = PDFFigures.InkGrid(image: image) else {
+            return PDFFigures.pageText(lines: lines, regions: [], ids: [])
+        }
+        let regions = PDFFigures.regions(lines: lines, ink: ink)
+        let ids = regions.map { region in
+            PDFFigures.crop(image, box: region.box).flatMap { writer.add($0.image, mono: $0.mono) }
+        }
+        return PDFFigures.pageText(lines: lines, regions: regions, ids: ids)
+    }
+
+    /// Частые ошибки распознавания в заголовке главы: «ТЛАВА 1» (Т вместо Г), «ІАВА 1» (ГЛ прочитано одной буквой),
+    /// «ГЛАВА З» (буква З вместо тройки)
+    static func fixedHeading(_ line: String) -> String {
+        let trimmed = line.trimmingCharacters(in: .whitespaces)
+        guard trimmed.count <= 14,
+              let match = trimmed.range(of: "^(?:[ГТT]\\s?[ЛL]|[ІIЛ1Г])\\s?[АA]\\s?[ВB]\\s?[АA]\\s+[0-9ЗOО]{1,3}$", options: .regularExpression),
+              match == trimmed.startIndex..<trimmed.endIndex else { return line }
+        let number = trimmed.split(separator: " ").last.map { String($0) } ?? ""
+        let digits = number.replacingOccurrences(of: "З", with: "3").replacingOccurrences(of: "O", with: "0")
+            .replacingOccurrences(of: "О", with: "0")
+        return "ГЛАВА " + digits
+    }
+
+    /// Картинка страницы (длинная сторона ~2400 пикселей: мельче Vision хуже читает, крупнее — дольше без пользы) и её строки
+    static func scanned(_ page: PDFPage) -> (image: CGImage, lines: [PDFFigures.Line])? {
         let box = page.bounds(for: .mediaBox)
-        guard box.width > 0, box.height > 0 else { return "" }
-        // Длинная сторона ~2400 пикселей: мельче Vision хуже читает, крупнее — дольше без пользы
+        guard box.width > 0, box.height > 0 else { return nil }
         let scale = 2400 / max(box.width, box.height)
         let width = Int(box.width * scale), height = Int(box.height * scale)
         guard let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
-                                      space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return "" }
+                                      space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return nil }
         context.setFillColor(CGColor(red: 1, green: 1, blue: 1, alpha: 1))
         context.fill(CGRect(x: 0, y: 0, width: width, height: height))
         context.scaleBy(x: scale, y: scale)
         page.draw(with: .mediaBox, to: context)
-        guard let image = context.makeImage() else { return "" }
-
+        guard let image = context.makeImage() else { return nil }
         let request = VNRecognizeTextRequest()
         request.recognitionLevel = .accurate
         request.usesLanguageCorrection = true
@@ -86,9 +274,37 @@ nonisolated enum PDFBook {
         if let supported = try? request.supportedRecognitionLanguages() {
             request.recognitionLanguages = wanted.filter(supported.contains)
         }
-        guard (try? VNImageRequestHandler(cgImage: image).perform([request])) != nil else { return "" }
-        let lines = (request.results ?? []).sorted { $0.boundingBox.midY > $1.boundingBox.midY }
-        return lines.compactMap { $0.topCandidates(1).first?.string }.joined(separator: "\n")
+        guard (try? VNImageRequestHandler(cgImage: image).perform([request])) != nil else { return (image, []) }
+        let lines = (request.results ?? []).compactMap { observation -> PDFFigures.Line? in
+            observation.topCandidates(1).first.map { PDFFigures.Line(text: $0.string, box: observation.boundingBox) }
+        }
+        return (image, lines)
+    }
+
+    /// Закладки PDF, которые не оглавление: имена файлов страниц («002.bmp» — так их оставляют программы сканирования),
+    /// голые номера и «Страница 5». И закладка на каждой странице с одинаковым видом («Scan 0001», «Scan 0002»…) — тоже не оглавление
+    static func usefulOutline(_ items: [OutlineItem], pageCount: Int) -> [OutlineItem] {
+        func isJunk(_ title: String) -> Bool {
+            let text = title.trimmingCharacters(in: .whitespacesAndNewlines)
+            if text.isEmpty { return true }
+            if text.range(of: "^[^/\\\\]{0,80}\\.(bmp|jpe?g|png|gif|tiff?|jp2|djvu?|pdf|webp)$", options: [.regularExpression, .caseInsensitive]) != nil { return true }
+            return text.range(of: "^((стр|страница|page|p|pg|с)\\.?\\s*)?\\d{1,4}$", options: [.regularExpression, .caseInsensitive]) != nil
+        }
+        func cleaned(_ items: [OutlineItem]) -> [OutlineItem] {
+            items.flatMap { item -> [OutlineItem] in
+                var item = item
+                item.children = cleaned(item.children)
+                // Бесполезный пункт с полезными вложенными — вместо него вложенные
+                return isJunk(item.title) ? item.children : [item]
+            }
+        }
+        let result = cleaned(items)
+        func flat(_ items: [OutlineItem]) -> [OutlineItem] { items.flatMap { [$0] + flat($0.children) } }
+        let all = flat(result)
+        guard all.count >= 10, all.count * 2 >= pageCount else { return result }
+        let skeletons = all.map { $0.title.lowercased().filter { !$0.isNumber }.trimmingCharacters(in: .whitespacesAndNewlines) }
+        let common = Dictionary(skeletons.map { ($0, 1) }, uniquingKeysWith: +).values.max() ?? 0
+        return common * 5 >= all.count * 4 ? [] : result
     }
 
     /// Пункт оглавления PDF: название, страница (с нуля) и вложенные пункты
@@ -98,7 +314,7 @@ nonisolated enum PDFBook {
         var children: [OutlineItem] = []
     }
 
-    private static func outlineItems(_ node: PDFOutline, document: PDFDocument) -> [OutlineItem] {
+    static func outlineItems(_ node: PDFOutline, document: PDFDocument) -> [OutlineItem] {
         (0..<node.numberOfChildren).compactMap { index in
             guard let child = node.child(at: index), let page = child.destination?.page else { return nil }
             let title = (child.label ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
@@ -173,11 +389,14 @@ nonisolated enum PDFBook {
         page.components(separatedBy: .newlines)
     }
 
-    /// Колонтитулы: строка, которая стоит первой (или последней) хотя бы на трети страниц, убирается со всех.
-    /// Номер страницы в ней не мешает: «12 Скотный двор» и «13 Скотный двор» — одна строка
+    /// Колонтитулы: строка из двух первых (или двух последних) строк страницы, которая повторяется — хотя бы на трети страниц
+    /// или почти на каждой второй странице подряд (заголовок главы на нечётных, части — на чётных), убирается со всех.
+    /// Номер страницы в ней не мешает: «12 Скотный двор» и «13 Скотный двор» — одна строка; номер отдельной строкой — не повтор
     static func withoutRunningLines(_ pages: [[String]]) -> [[String]] {
         guard pages.count >= 4 else { return pages }
-        func key(_ line: String) -> String { line.lowercased().filter(\.isLetter) }
+        func key(_ line: String) -> String {
+            PDFFigures.figureLine(line) == nil ? line.lowercased().filter(\.isLetter) : ""
+        }
         func trimmed(_ lines: [String]) -> [String] {
             let first = lines.firstIndex { !$0.trimmingCharacters(in: .whitespaces).isEmpty } ?? lines.count
             let last = lines.lastIndex { !$0.trimmingCharacters(in: .whitespaces).isEmpty } ?? -1
@@ -186,13 +405,34 @@ nonisolated enum PDFBook {
         var result = pages.map(trimmed)
         let needed = max(3, pages.count / 3)
         for edge in [true, false] {
-            let keys = result.compactMap { edge ? $0.first : $0.last }.map(key).filter { $0.count >= 3 }
-            let counts = Dictionary(keys.map { ($0, 1) }, uniquingKeysWith: +)
-            let running = Set(counts.filter { $0.value >= needed }.keys)
+            // Строки у края: вторая — только на страницах подлиннее (на короткой она уже текст, а не колонтитул);
+            // номер страницы одной строкой и картинка в счёт не идут
+            func edgeIndices(_ lines: [String]) -> [Int] {
+                let depth = lines.count >= 5 ? 2 : 1
+                var picked: [Int] = [], counted = 0
+                for index in edge ? Array(lines.indices) : Array(lines.indices.reversed()) where counted < depth {
+                    picked.append(index)
+                    let text = lines[index].trimmingCharacters(in: .whitespaces)
+                    if PDFFigures.figureLine(text) != nil || (text.count <= 4 && text.allSatisfy(\.isNumber)) { continue }
+                    counted += 1
+                }
+                return picked
+            }
+            func edgeLines(_ lines: [String]) -> [String] { edgeIndices(lines).map { lines[$0] } }
+            var places: [String: [Int]] = [:]
+            for (page, lines) in result.enumerated() {
+                for found in Set(edgeLines(lines).filter { $0.count <= 120 }.map(key)) where found.count >= 3 {
+                    places[found, default: []].append(page)
+                }
+            }
+            let running = Set(places.filter { _, pages in
+                guard pages.count >= 3, let first = pages.first, let last = pages.last else { return false }
+                return pages.count >= needed || Double(pages.count) >= 0.4 * Double(last - first + 1)
+            }.keys)
             guard !running.isEmpty else { continue }
             result = result.map { lines in
-                guard let line = edge ? lines.first : lines.last, line.count <= 120, running.contains(key(line)) else { return lines }
-                return edge ? Array(lines.dropFirst()) : Array(lines.dropLast())
+                let drop = Set(edgeIndices(lines).filter { lines[$0].count <= 120 && running.contains(key(lines[$0])) })
+                return drop.isEmpty ? lines : lines.indices.filter { !drop.contains($0) }.map { lines[$0] }
             }
         }
         return result
@@ -208,22 +448,40 @@ nonisolated enum PDFBook {
         let rawLines = pageTexts.flatMap { $0.components(separatedBy: .newlines) }
             .map { $0.trimmingCharacters(in: .whitespaces) }
         // Обычная длина строки считается без «колонок одной строкой», иначе короткие строки примут за заголовки
-        let lengths = rawLines.map(\.count).filter { $0 > 0 && $0 <= longLine }.sorted()
+        let lengths = rawLines.filter { PDFFigures.figureLine($0) == nil }.map(\.count).filter { $0 > 0 && $0 <= longLine }.sorted()
         let usual = lengths.isEmpty ? 80 : lengths[min(lengths.count - 1, Int(Double(lengths.count) * 0.9))]
         let lines = rawLines.flatMap(splitLongLine)
         var result: [String] = []
         var current = ""
+        // Картинки (схемы со скана), которые прервали абзац: встают после него, с подписями
+        var waiting: [(marker: String, above: String, below: String)] = []
+        func clean(_ text: String) -> String {
+            text.replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression).trimmingCharacters(in: .whitespaces)
+        }
         func flush() {
-            let text = current.replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression).trimmingCharacters(in: .whitespaces)
+            let text = clean(current)
             if !text.isEmpty { result.append(text) }
             current = ""
+            for figure in waiting {
+                if !clean(figure.above).isEmpty { result.append(clean(figure.above)) }
+                result.append(figure.marker)
+                if !clean(figure.below).isEmpty { result.append(clean(figure.below)) }
+            }
+            waiting = []
         }
         for line in lines {
             if line.isEmpty { flush(); continue }
-            // Номер страницы одной строкой
+            if let figure = PDFFigures.figureLine(line) {
+                waiting.append(figure)
+                if current.isEmpty { flush() }
+                continue
+            }
+            // Номер страницы одной строкой; «2 - 1719» внизу страницы — номер листа типографии
             if line.count <= 4, line.allSatisfy(\.isNumber) { continue }
+            if line.count <= 12, line.range(of: "^\\d{1,3}\\s*[-–—]\\s*\\d{3,5}$", options: .regularExpression) != nil { continue }
             // Короткая строка «Глава VII» / «Chapter 3» — всегда отдельный абзац, даже если прошлая строка не кончила абзац
-            if BookParser.isHeading(line), line.count < Int(Double(usual) * 0.5), !endsSentence(line) || line.count < 15 {
+            if BookParser.isHeading(line) || line.hasPrefix(headingMark), line.count < Int(Double(usual) * 0.5),
+               !endsSentence(line) || line.count < 15 {
                 flush()
                 current = line
                 flush()

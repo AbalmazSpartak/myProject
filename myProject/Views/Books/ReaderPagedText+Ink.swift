@@ -149,7 +149,8 @@ extension ReaderPagedText {
                                   paragraphStyle: paragraphStyle,
                                   uiFont: readerFont.uiFont(size: fontSize), speech: speech, mark: mark,
                                   selected: selectedPart(page: index, segment: number),
-                                  noted: noted[segment.paragraph] ?? [])
+                                  noted: noted[segment.paragraph] ?? [],
+                                  figures: figures, figureBox: figureBox, background: background)
                     // Где кусок стоит на самом деле — по этому месту выделение ставит ручки и меню
                     .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named("page-\(index)")).minY } action: { top in
                         shownTops.pages[index, default: [:]][number] = top
@@ -158,6 +159,9 @@ extension ReaderPagedText {
         }
         .coordinateSpace(.named("page-\(index)"))
     }
+
+    /// Ширина текста и самая большая высота картинки — как при делении на страницы
+    var figureBox: CGSize { CGSize(width: paginatedWidth, height: figureMaxHeight) }
 
     private func selectedPart(page index: Int, segment: Int) -> NSRange? {
         guard let selection, selection.page == index, let layout = selectionLayout else { return nil }
@@ -208,7 +212,8 @@ extension ReaderPagedText {
                                   textColor: textColor, lineSpacing: lineSpacing, hyphenation: hyphenation,
                                   paragraphStyle: paragraphStyle,
                                   uiFont: readerFont.uiFont(size: fontSize), speech: speech, mark: mark,
-                                  selected: nil, isPreview: true)
+                                  selected: nil, isPreview: true,
+                                  figures: figures, figureBox: figureBox, background: background)
             }
         }
         .padding(.leading, leftPadding)

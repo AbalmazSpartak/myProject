@@ -14,7 +14,8 @@ nonisolated enum ReaderPaginator {
 
     /// Текст главы для деления на страницы: шрифт, абзацы (красная строка, выравнивание, интервалы), письма своим шрифтом
     private static func storage(_ paragraphs: [String], font: UIFont, lineSpacing: CGFloat,
-                                paragraph: ReaderParagraphStyle, firstContinues: Bool) -> NSTextStorage {
+                                paragraph: ReaderParagraphStyle, firstContinues: Bool,
+                                figures: ReaderFigures, size: CGSize) -> NSTextStorage {
         let hyphenation = ReaderSettings.hyphenationFactor
         let style = paragraph.paragraphStyle(lineSpacing: lineSpacing, hyphenation: hyphenation, paragraphSpacing: paragraphSpacing)
         let storage = NSTextStorage(string: paragraphs.joined(separator: "\n"),
@@ -22,14 +23,18 @@ nonisolated enum ReaderPaginator {
         ReaderBlock.applyFont(to: storage, paragraphs: paragraphs, base: font)
         paragraph.apply(to: storage, paragraphs: paragraphs, continues: firstContinues ? [true] : [],
                         lineSpacing: lineSpacing, hyphenation: hyphenation, paragraphSpacing: paragraphSpacing)
+        figures.applyAttachments(to: storage, paragraphs: paragraphs, width: size.width,
+                                 maxHeight: ReaderFigures.maxHeight(pageHeight: size.height), font: font)
         return storage
     }
 
     /// firstContinues — первый абзац начинается с середины абзаца книги (деление с места чтения): у него нет красной строки
     static func pages(paragraphs: [String], font: UIFont, lineSpacing: CGFloat, size: CGSize,
-                      paragraph: ReaderParagraphStyle = .standard, firstContinues: Bool = false) -> [[Segment]] {
+                      paragraph: ReaderParagraphStyle = .standard, firstContinues: Bool = false,
+                      figures: ReaderFigures = .none) -> [[Segment]] {
         guard size.width > 50, size.height > 50, !paragraphs.isEmpty else { return [] }
-        let storage = storage(paragraphs, font: font, lineSpacing: lineSpacing, paragraph: paragraph, firstContinues: firstContinues)
+        let storage = storage(paragraphs, font: font, lineSpacing: lineSpacing, paragraph: paragraph, firstContinues: firstContinues,
+                              figures: figures, size: size)
         let layout = NSLayoutManager()
         storage.addLayoutManager(layout)
 
@@ -64,9 +69,10 @@ nonisolated enum ReaderPaginator {
     /// а неполной выходит первая. Нужно при смене шрифта: текст до места чтения делится от места к началу главы,
     /// и короткой становится первая страница главы, а не страница прямо перед местом чтения
     static func pagesFromEnd(paragraphs: [String], font: UIFont, lineSpacing: CGFloat, size: CGSize,
-                             paragraph: ReaderParagraphStyle = .standard) -> [[Segment]] {
+                             paragraph: ReaderParagraphStyle = .standard, figures: ReaderFigures = .none) -> [[Segment]] {
         guard size.width > 50, size.height > 50, !paragraphs.isEmpty else { return [] }
-        let storage = storage(paragraphs, font: font, lineSpacing: lineSpacing, paragraph: paragraph, firstContinues: false)
+        let storage = storage(paragraphs, font: font, lineSpacing: lineSpacing, paragraph: paragraph, firstContinues: false,
+                              figures: figures, size: size)
         let layout = NSLayoutManager()
         storage.addLayoutManager(layout)
         // Один высокий лист той же ширины: строки рвутся так же, как на страницах
@@ -125,7 +131,8 @@ nonisolated final class ReaderPageLayout {
     private let lineSpacing: CGFloat
 
     init(segments: [ReaderPaginator.Segment], paragraphs: [String], font: UIFont, lineSpacing: CGFloat, width: CGFloat,
-         hyphenationFactor: Float = ReaderSettings.hyphenationFactor, paragraph: ReaderParagraphStyle = .standard) {
+         hyphenationFactor: Float = ReaderSettings.hyphenationFactor, paragraph: ReaderParagraphStyle = .standard,
+         figures: ReaderFigures = .none, figureMaxHeight: CGFloat = 0) {
         self.segments = segments
         self.lineSpacing = lineSpacing
         let pieces = segments.map { (paragraphs[$0.paragraph] as NSString).substring(with: $0.range) }
@@ -146,6 +153,10 @@ nonisolated final class ReaderPageLayout {
         // Кусок, начатый на прошлой странице, — без красной строки, как его и делили на страницы
         paragraph.apply(to: storage, paragraphs: full, continues: segments.map { $0.range.location > 0 },
                         lineSpacing: lineSpacing, hyphenation: hyphenationFactor, paragraphSpacing: ReaderPaginator.paragraphSpacing)
+        // Картинки — той же высоты, что при делении на страницы: нажатие на картинку находит её знак
+        if figureMaxHeight > 0 {
+            figures.applyAttachments(to: storage, paragraphs: pieces, width: width, maxHeight: figureMaxHeight, font: font)
+        }
         storage.addLayoutManager(manager)
         container = NSTextContainer(size: CGSize(width: width, height: .greatestFiniteMagnitude))
         container.lineFragmentPadding = 0

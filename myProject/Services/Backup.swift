@@ -145,6 +145,8 @@ nonisolated struct BackupFile: Codable, Sendable {
         var metadata: BookMetadata?
         var language: String?
         var lockedFields: [String]?
+        /// Картинки в тексте (схемы со сканов PDF, BookFigureStore) — в копиях до 2026-12-18 их нет
+        var figureFiles: [FontFileRecord]?
     }
 
     /// Что в копии — для подтверждения перед восстановлением
@@ -240,13 +242,20 @@ enum Backup {
                                   inkData: book.inkData, fontFamily: font?.family,
                                   fontFiles: font.map { $0.files.compactMap(fontRecord) },
                                   groupName: book.groupName, tags: book.tags,
-                                  metadata: book.metadata, language: book.language, lockedFields: book.lockedFields)
+                                  metadata: book.metadata, language: book.language, lockedFields: book.lockedFields,
+                                  figureFiles: figureRecords(book: book.id))
         } : []
         return BackupFile(includesMedia: includeMedia, words: words, lists: lists, categories: categories, profile: profile,
                           topics: topics, topicRatings: topicRatings, topicComments: topicComments, books: books,
                           settings: plist(from: .standard, keys: settingsKeys),
                           sharedSettings: plist(from: AppGroup.defaults, keys: sharedKeys),
                           userFonts: UserFontStore.fileURLs.compactMap(fontRecord))
+    }
+
+    /// Картинки книги; nil — их нет
+    private static func figureRecords(book: UUID) -> [BackupFile.FontFileRecord]? {
+        let files = BookFigureStore.files(book: book)
+        return files.isEmpty ? nil : files.map { BackupFile.FontFileRecord(name: $0.name, data: $0.data) }
     }
 
     private static func fontRecord(_ url: URL) -> BackupFile.FontFileRecord? {
@@ -332,7 +341,10 @@ enum Backup {
             let restored = Set(backup.books.map(\.id))
             for book in (try? context.fetch(FetchDescriptor<Book>())) ?? [] {
                 // Шрифт книги, которой нет в копии, больше не нужен; у той, что вернётся, — заменится из копии
-                if !restored.contains(book.id) { BookFontStore.delete(book: book.id) }
+                if !restored.contains(book.id) {
+                    BookFontStore.delete(book: book.id)
+                    BookFigureStore.delete(book: book.id)
+                }
                 context.delete(book)
             }
         }
@@ -464,6 +476,10 @@ enum Backup {
             if let family = record.fontFamily {
                 let files = (record.fontFiles ?? []).map { BookFont.File(name: $0.name, data: $0.data) }
                 BookFontStore.save(BookFont(family: family, files: files), book: record.id)
+            }
+            // Картинок в копии нет (старая копия) — прежние картинки книги остаются: абзацы-картинки в главах те же
+            if let figures = record.figureFiles {
+                BookFigureStore.restore(figures.map { ($0.name, $0.data) }, book: record.id)
             }
         }
 

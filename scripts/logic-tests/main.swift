@@ -150,6 +150,111 @@ let gluedPage = ["так легко остановить. Помните, тов
                  "и так продолжалось всю зиму."].joined(separator: "\n")
 expect(PDFBook.paragraphs(from: [gluedPage]).contains("Глава VII"), "строка «Глава VII» не приклеивается к прошлому абзацу")
 
+// Сканы PDF: картинки в тексте (схемы и таблицы — абзацем из одного знака BookFigure)
+expectEqual(BookFigure.id(of: BookFigure.marker(7)) ?? -1, 7, "знак картинки → номер и обратно")
+expect(BookFigure.id(of: "a") == nil && !BookFigure.isFigure(BookFigure.marker(3) + "x"), "обычный текст — не картинка")
+// Абзац, прерванный схемой: схема с подписью сверху и источником снизу встаёт после абзаца
+let figureLine = [BookFigure.marker(0), "Рисунок 1. Схема", "Источник: отчёт"].joined(separator: PDFFigures.partSeparator)
+let figurePage = ["Это начало абзаца, которое идёт до самого конца строки и дальше", figureLine,
+                  "продолжается на следующей строке после схемы."].joined(separator: "\n")
+expectEqual(PDFBook.paragraphs(from: [figurePage]),
+            ["Это начало абзаца, которое идёт до самого конца строки и дальше продолжается на следующей строке после схемы.",
+             "Рисунок 1. Схема", BookFigure.marker(0), "Источник: отчёт"], "схема — после абзаца, подпись над ней, источник под ней")
+// Схема на странице: рамка с линией внутри между строками текста — одна картинка, подпись «Рисунок…» над ней — подпись
+var inkCells = [UInt8](repeating: 0, count: 300 * 400)
+func inkRect(_ rows: ClosedRange<Int>, _ columns: ClosedRange<Int>) {
+    for row in rows { for column in columns { inkCells[row * 300 + column] = 200 } }
+}
+inkRect(160...162, 60...240); inkRect(238...240, 60...240); inkRect(160...240, 60...62); inkRect(160...240, 238...240)
+for step in 0...70 { inkRect((165 + step)...(165 + step), (70 + step * 2)...(72 + step * 2)) }
+var scanLines: [PDFFigures.Line] = []
+for index in 0..<8 {
+    let top = 0.95 - Double(index) * 0.02
+    scanLines.append(PDFFigures.Line(text: "Обычная строка текста книги номер \(index), длинная, во всю ширину страницы",
+                                     box: CGRect(x: 0.1, y: top - 0.015, width: 0.8, height: 0.015)))
+    inkRect(Int((1 - top) * 400)...Int((1 - top + 0.012) * 400), 30...270)
+}
+scanLines.append(PDFFigures.Line(text: "Рисунок 1. Схема оценки", box: CGRect(x: 0.3, y: 0.612, width: 0.4, height: 0.015)))
+let scanRegions = PDFFigures.regions(lines: scanLines, ink: PDFFigures.InkGrid(columns: 300, rows: 400, dark: inkCells))
+expectEqual(scanRegions.count, 1, "рамка со схемой — одна картинка")
+if let region = scanRegions.first {
+    expect(region.box.contains(CGPoint(x: 0.5, y: 0.5)) && region.box.width >= 0.55 && region.box.maxY < 0.75,
+           "картинка — по рамке, без строк текста над ней")
+    expectEqual(region.above, [8], "«Рисунок 1…» над схемой — её подпись")
+}
+// Рисунок в рамке, открытой справа: подписи и числа внутри не режут его на куски — вся рамка одна картинка
+var framedCells = [UInt8](repeating: 0, count: 300 * 400)
+func framedRect(_ rows: ClosedRange<Int>, _ columns: ClosedRange<Int>) {
+    for row in rows { for column in columns { framedCells[row * 300 + column] = 200 } }
+}
+framedRect(100...101, 20...290); framedRect(300...301, 20...290); framedRect(100...301, 20...21)
+var framedLines: [PDFFigures.Line] = []
+for (index, top) in [0.72, 0.6, 0.48, 0.36].enumerated() {
+    let x = 0.1 + Double(index) * 0.2
+    framedLines.append(PDFFigures.Line(text: "Подпись \(index)", box: CGRect(x: x, y: top - 0.015, width: 0.15, height: 0.015)))
+    framedRect(Int((1 - top) * 400)...Int((1 - top + 0.012) * 400), Int(x * 300)...Int((x + 0.15) * 300))
+    framedRect(Int((1 - top + 0.03) * 400)...Int((1 - top + 0.08) * 400), Int(x * 300)...Int((x + 0.04) * 300))
+}
+let framedRegions = PDFFigures.regions(lines: framedLines, ink: PDFFigures.InkGrid(columns: 300, rows: 400, dark: framedCells))
+expectEqual(framedRegions.count, 1, "рисунок в рамке — одна картинка")
+if let region = framedRegions.first {
+    expect(region.box.minX < 0.1 && region.box.maxX > 0.9 && region.box.minY < 0.27 && region.box.maxY > 0.72, "картинка — во всю рамку")
+}
+// Колонка мелкого текста (предметный указатель): первые буквы строк одна под другой — не линия рамки
+var columnCells = [UInt8](repeating: 0, count: 300 * 400)
+var columnLines: [PDFFigures.Line] = []
+for index in 0..<40 {
+    let row = 40 + index * 3
+    for r in row...(row + 1) { for column in 30...(80 + (index * 7) % 40) { columnCells[r * 300 + column] = 200 } }
+    columnLines.append(PDFFigures.Line(text: "Акции \(index), 15", box: CGRect(x: 0.1, y: 1 - Double(row + 2) / 400, width: 0.2, height: 0.005)))
+}
+for index in 0..<8 { for column in 30...250 { columnCells[(40 + index * 15) * 300 + column] = 200 } }
+expect(PDFFigures.frames(PDFFigures.InkGrid(columns: 300, rows: 400, dark: columnCells)).isEmpty, "край колонки текста — не рамка")
+
+// Закладки скана «002.bmp» на каждой странице — не оглавление; настоящие — остаются
+let junkOutline = (2...31).map { PDFBook.OutlineItem(title: "0\($0).bmp", page: $0 - 2) }
+expect(PDFBook.usefulOutline(junkOutline, pageCount: 30).isEmpty, "закладки «002.bmp» — не оглавление")
+let scanPages = (1...30).map { PDFBook.OutlineItem(title: "Scan \($0)", page: $0 - 1) }
+expect(PDFBook.usefulOutline(scanPages, pageCount: 30).isEmpty, "«Scan 1», «Scan 2»… на каждой странице — не оглавление")
+let realOutline = [PDFBook.OutlineItem(title: "001.bmp", page: 0, children: [PDFBook.OutlineItem(title: "Глава 1. Начало", page: 2)])]
+expectEqual(PDFBook.usefulOutline(realOutline, pageCount: 30).map(\.title), ["Глава 1. Начало"], "под «001.bmp» — настоящая глава")
+
+// Заголовки глав со скана
+expectEqual(PDFBook.fixedHeading("ТЛАВА З"), "ГЛАВА 3", "«ТЛАВА З» → «ГЛАВА 3»")
+expectEqual(PDFBook.fixedHeading("ІАВА 1"), "ГЛАВА 1", "«ІАВА 1» (так читает iPhone) → «ГЛАВА 1»")
+expectEqual(PDFBook.fixedHeading("Глава в которой"), "Глава в которой", "обычная строка не меняется")
+expectEqual(PDFBook.withJoinedTitles(["ГЛАВА 1", "Почему", "стоит ценить", "СТОИМОСТЬ?", "Эта книга повествует о том, как оценивать стоимость компаний."]),
+            ["ГЛАВА 1", "", "Почему стоит ценить СТОИМОСТЬ?", "", "Эта книга повествует о том, как оценивать стоимость компаний."],
+            "крупное название по строке на слово — одной строкой")
+let titled = PDFBook.withTitleFromFirstParagraph(BookChapter(title: "ГЛАВА 1", paragraphs: ["Почему стоит ценить СТОИМОСТЬ?", "Текст главы."]))
+expectEqual(titled.title, "Глава 1. Почему стоит ценить стоимость?", "«ГЛАВА 1» + название первым абзацем → одно название")
+expectEqual(titled.paragraphs, ["Текст главы."], "название ушло из текста")
+expectEqual(PDFBook.sentenceCase("ОЦЕНКА КОМПАНИЙ В США"), "Оценка компаний в США", "заглавные — строчными, кроме коротких сокращений")
+expectEqual(PDFBook.sentenceCase("ЧАСТЬ II. ОЦЕНКА"), "Часть II. оценка", "римский номер остаётся заглавными")
+// Оглавление: строки «Глава …» в нём не начинают глав
+let contentsLines = ["Содержание", "Глава 1. Начало 11", "Глава 2. Середина 25", "Глава 3. Конец 60"]
+expect(PDFBook.isContentsPage(contentsLines), "три строки «Глава …» — страница оглавления")
+expect(PDFBook.withoutContentsHeadings(contentsLines).dropFirst().allSatisfy { !BookParser.isHeading($0) },
+       "строки оглавления не похожи на начало главы")
+expect(!PDFBook.isContentsPage(["Глава 1", "Текст главы, обычная строка."]), "начало главы — не оглавление")
+// «Приложение» вверху страницы — новая глава с названием из строк ниже; «Предметный / указатель» — тоже
+let appendixPage = PDFBook.withJoinedTitles(["ПРИЛОЖЕНИЕ", "Еще о модели", "приведенной стоимости", "В главе 8 мы описали модель скорректированной приведенной стоимости."])
+let appendixBook = PDFBook.withMarkedHeadings([BookChapter(title: "Глава 22", paragraphs: ["Текст главы."] + PDFBook.paragraphs(from: [appendixPage.joined(separator: "\n")]))])
+expectEqual(appendixBook.map(\.title), ["Глава 22", "ПРИЛОЖЕНИЕ"], "«ПРИЛОЖЕНИЕ» вверху страницы — новая глава")
+expectEqual(appendixBook.last.map { PDFBook.withTitleFromFirstParagraph($0).title } ?? "", "Приложение. Еще о модели приведенной стоимости",
+            "название приложения — из строк под ним")
+let indexPage = PDFBook.withJoinedTitles(["Предметный", "указатель", "Акции 15", "Активы 23"])
+expectEqual(indexPage.first ?? "", PDFBook.headingMark + "Предметный указатель", "«Предметный / указатель» — одна строка, начало главы")
+expectEqual(Array(indexPage.dropFirst()), ["Акции 15", "Активы 23"], "строки указателя не склеиваются в название")
+// «Глава 21» дважды, первая не по порядку — строка оглавления, уходит в прошлую главу; главы заново в каждой части — не трогает
+let repeated = PDFBook.withoutRepeatedChapters(["Вступление", "Глава 21. Банки", "Глава 1", "Глава 2", "Глава 21. Банки"].map {
+    BookChapter(title: $0, paragraphs: ["Текст."])
+})
+expectEqual(repeated.map(\.title), ["Вступление", "Глава 1", "Глава 2", "Глава 21. Банки"], "лишняя «Глава 21» из оглавления — не глава")
+expectEqual(repeated.first?.paragraphs ?? [], ["Текст.", "Глава 21. Банки", "Текст."], "её текст остался в прошлой главе")
+let restarted = ["Глава 1", "Глава 2", "Глава 1", "Глава 2"].map { BookChapter(title: $0, paragraphs: ["Текст."]) }
+expectEqual(PDFBook.withoutRepeatedChapters(restarted).count, 4, "главы заново в каждой части остаются")
+
 // FB2 одним разделом: главы — подзаголовки «Глава …», под ними подзаголовок заглавными; имена из книги — с большой
 let oneSection = """
 <?xml version="1.0" encoding="utf-8"?>

@@ -81,6 +81,9 @@ struct ReaderPagedText: View, Equatable {
     var startsAtEnd = false
     /// Абзацы другой главы книги — делить соседние главы заранее
     var plainChapter: (Int) -> [String]? = { _ in nil }
+    /// Картинки книги (схемы со сканов) и нажатие на картинку — открыть её крупно
+    var figures: ReaderFigures = .none
+    var onFigure: (Int) -> Void = { _ in }
 
     /// Страницы могут прийти готовыми (из chapterCache) — тогда глава открывается сразу, без загрузки
     @State var pages: [[ReaderPaginator.Segment]] = []
@@ -104,6 +107,8 @@ struct ReaderPagedText: View, Equatable {
     @State var isSettingPage = false
     /// Ширина, под которую страницы разбиты в последний раз
     @State var paginatedWidth: CGFloat = 0
+    /// Самая большая высота картинки на странице — та же, что при делении на страницы
+    @State var figureMaxHeight: CGFloat = 0
     /// Раскладки страниц с рисунками — чтобы не считать TextKit заново при каждой перерисовке
     @State var inkLayouts = InkLayoutCache()
     @State var shownTops = ShownSegmentTops()
@@ -129,6 +134,7 @@ struct ReaderPagedText: View, Equatable {
             && lhs.bottomInset == rhs.bottomInset && lhs.language == rhs.language && lhs.bookmarked == rhs.bookmarked && lhs.noted == rhs.noted
             && lhs.isDrawing == rhs.isDrawing && lhs.ink == rhs.ink && lhs.sketches == rhs.sketches
             && lhs.linkedVersion == rhs.linkedVersion && lhs.paragraphStyle == rhs.paragraphStyle && lhs.pageSetup == rhs.pageSetup
+            && lhs.figures == rhs.figures
     }
 
     /// Страница, где начинается абзац

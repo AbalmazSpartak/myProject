@@ -165,6 +165,7 @@ struct BooksView: View {
                     LiveAudioStore.delete(book: bookToDelete.id)
                     BookFontStore.delete(book: bookToDelete.id)
                     ComicStore.delete(book: bookToDelete.id)
+                    BookFigureStore.delete(book: bookToDelete.id)
                     modelContext.delete(bookToDelete)
                 }
                 modelContext.saveReporting()

@@ -38,6 +38,8 @@ nonisolated struct ParsedBook: Sendable {
     var font: BookFont?
     /// Комикс (CBZ): временная копия архива со страницами; Book.make переносит её в ComicStore
     var comicArchive: URL?
+    /// Картинки в тексте (схемы и таблицы со скана PDF): временная папка с файлами BookFigureStore; Book.make переносит её к книге
+    var figures: URL?
     /// Подзаголовок, серия, издатель, темы, описание — из самого файла (EPUB, FB2, MOBI, ComicInfo.xml)
     var metadata = BookMetadata()
 }

@@ -21,8 +21,23 @@ struct ReaderPageSegment: View {
     var noted: [NoteMark] = []
     /// Страница соседней главы на краю при листании: чтение вслух и поиск — в открытой главе, их не подсвечиваем
     var isPreview = false
+    /// Картинки книги и место под картинку (ширина текста, самая большая высота) — как при делении на страницы
+    var figures: ReaderFigures = .none
+    var figureBox: CGSize = .zero
+    var background: Color = .clear
 
     var body: some View {
+        if let id = figures.id(of: text) {
+            ReaderFigureView(url: figures.url(id), info: figures.info[id],
+                             size: figures.size(id, width: figureBox.width, maxHeight: figureBox.height),
+                             background: background, textColor: textColor)
+        } else {
+            textBody
+        }
+    }
+
+    @ViewBuilder
+    private var textBody: some View {
         let isReading = !isPreview && speech.paragraph == segment.paragraph
         let sliced = slice(highlighting: isReading, marked: !isPreview && mark.paragraph == segment.paragraph ? mark.range : nil)
         Group {

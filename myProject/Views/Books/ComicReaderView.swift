@@ -167,7 +167,8 @@ private struct ComicPageView: View {
 
 /// Картинка с масштабом: щипок, двойное касание — приблизить/отдалить; одно касание — onTap.
 /// Без увеличения картинка не прокручивается, и листание вбок достаётся ленте страниц
-private struct ZoomableImage: UIViewRepresentable {
+/// Тоже — картинка крупно в читалке (ReaderFigureViewer)
+struct ZoomableImage: UIViewRepresentable {
     let image: UIImage
     let onTap: () -> Void
 
@@ -179,7 +180,7 @@ private struct ZoomableImage: UIViewRepresentable {
     }
 }
 
-private final class ZoomingImageView: UIScrollView, UIScrollViewDelegate {
+final class ZoomingImageView: UIScrollView, UIScrollViewDelegate {
     private let imageView = UIImageView()
     private var fittedFor: CGSize = .zero
     var onTap: (() -> Void)?

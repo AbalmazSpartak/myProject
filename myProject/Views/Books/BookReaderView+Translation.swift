@@ -21,7 +21,8 @@ extension BookReaderView {
         guard let chapter, chapterStarts.indices.contains(chapterIndex) else { return [] }
         let top = min(max(book.position - chapterStarts[chapterIndex], 0), max(chapter.paragraphs.count - 1, 0))
         let range = pageParagraphs.range ?? top...min(top + 2, chapter.paragraphs.count - 1)
-        return range.filter(chapter.paragraphs.indices.contains).map { index in
+        // Картинка (схема со скана) — не текст, переводить нечего
+        return range.filter { chapter.paragraphs.indices.contains($0) && !BookFigure.isFigure(chapter.paragraphs[$0]) }.map { index in
             PageTranslationView.Item(id: index, original: chapter.paragraphs[index],
                                      translation: chapterTranslations.indices.contains(index) ? chapterTranslations[index] : nil)
         }

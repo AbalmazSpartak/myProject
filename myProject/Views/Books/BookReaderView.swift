@@ -58,6 +58,9 @@ struct BookReaderView: View {
     @Environment(\.colorScheme) var systemScheme
 
     @State var chapters: [BookChapter] = []
+    /// Картинки книги (схемы и таблицы со сканов PDF) и та, что открыта крупно
+    @State var figures = ReaderFigures.none
+    @State var openedFigure: ReaderFigureItem?
     /// Номера глав для показа в шапке и оглавлении (считаются один раз на набор глав)
     @State var numbering = ChapterNumbering(titles: [])
     /// С какого абзаца книги начинается каждая глава
@@ -294,6 +297,8 @@ struct BookReaderView: View {
                     linkedVersion: linkedVersion,
                     startsAtEnd: opensAtEndOf == chapterIndex,
                     plainChapter: { chapters.indices.contains($0) ? chapters[$0].paragraphs : nil },
+                    figures: figures,
+                    onFigure: openFigure,
                     pages: readyPages?.pages ?? [],
                     page: readyPages?.page ?? 0,
                     paginatedKey: readyPages?.key ?? ""
@@ -348,7 +353,10 @@ struct BookReaderView: View {
                     },
                     noted: chapterNotedRanges,
                     bottomInset: scrollBottomInset,
-                    panelInset: scrollBottomInset - bottomBarHeight
+                    panelInset: scrollBottomInset - bottomBarHeight,
+                    figures: figures,
+                    background: style.background,
+                    onFigure: openFigure
                 ) {
                     chapterNavigation
                 }
@@ -460,6 +468,7 @@ struct BookReaderView: View {
             SystemDefinitionView(term: defined.term)
                 .ignoresSafeArea()
         }
+        .fullScreenCover(item: $openedFigure) { ReaderFigureViewer(url: $0.url) }
         .sheet(isPresented: $isShowingContents, onDismiss: {
             contentsFromPlayer = false
             contentsTab = .chapters
@@ -684,16 +693,25 @@ struct BookReaderView: View {
 
     // MARK: - Логика
 
+    /// Нажатие на картинку в тексте — она крупно, с увеличением пальцами
+    func openFigure(_ id: Int) {
+        guard let url = figures.url(id) else { return }
+        openedFigure = ReaderFigureItem(id: id, url: url)
+    }
+
     /// Главы разбираются из сохранённого JSON; открываем там, где остановились
     func open() async {
         guard chapters.isEmpty else { return }
         // JSON большой книги разбирается в фоне: экран не замирает при открытии
         let data = book.chaptersData
-        let decoded = await Task.detached(priority: .userInitiated) { () -> ([BookChapter], String) in
+        let bookID = book.id
+        let decoded = await Task.detached(priority: .userInitiated) { () -> ([BookChapter], String, [Int: BookFigureInfo]) in
             let list = (try? JSONDecoder().decode([BookChapter].self, from: data)) ?? []
-            return (list, BookLanguage.detect(list))
+            return (list, BookLanguage.detect(list), BookFigureStore.info(book: bookID))
         }.value
         guard chapters.isEmpty else { return }
+        // Картинки — раньше глав: первые страницы делятся уже с ними
+        figures = decoded.2.isEmpty ? .none : ReaderFigures(book: bookID, info: decoded.2)
         chapters = decoded.0
         numbering = ChapterNumbering(titles: chapters.map(\.title))
         // Язык, выбранный в «Изменить книгу», важнее определённого по тексту

@@ -74,6 +74,11 @@ final class Book {
             let id = book.id
             await Task.detached(priority: .userInitiated) { ComicStore.save(archive, book: id) }.value
         }
+        // Картинки в тексте (схемы со скана) — к книге (BookFigureStore)
+        if let figures = parsed.figures {
+            let id = book.id
+            await Task.detached(priority: .userInitiated) { _ = BookFigureStore.save(figures, book: id) }.value
+        }
         return book
     }
 
