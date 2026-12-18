@@ -298,6 +298,26 @@ expectEqual(repeated.map(\.title), ["Вступление", "Глава 1", "Г�
 expectEqual(repeated.first?.paragraphs ?? [], ["Текст.", "Глава 21. Банки", "Текст."], "её текст остался в прошлой главе")
 let restarted = ["Глава 1", "Глава 2", "Глава 1", "Глава 2"].map { BookChapter(title: $0, paragraphs: ["Текст."]) }
 expectEqual(PDFBook.withoutRepeatedChapters(restarted).count, 4, "главы заново в каждой части остаются")
+// «ЧАСТЬ 1: …» посреди главы (разделы примера) — в ту же главу; «ЧАСТЬ ВТОРАЯ» перед главой — часть книги
+func sectionBook(_ items: [(String, Int)]) -> [BookChapter] {
+    items.map { title, count in
+        BookChapter(title: title, paragraphs: (0..<count).map { "\(title): абзац \($0). " + String(repeating: "Обычный текст главы, длинный абзац. ", count: 4) })
+    }
+}
+let sections = PDFBook.withSectionsInChapters(sectionBook([("Вступление", 3), ("ЧАСТЬ ПЕРВАЯ", 3), ("ГЛАВА 2", 2),
+    ("ЧАСТЬ 1: ОБЩАЯ ХАРАКТЕРИСТИКА", 5), ("ЧАСТЬ 2: РАЛЬФ — РЕОРГАНИЗАТОР", 30), ("ГЛАВА 3", 2), ("ЧАСТЬ ВТОРАЯ", 3), ("ГЛАВА 4", 2)]))
+expectEqual(sections.map(\.title), ["Вступление", "ЧАСТЬ ПЕРВАЯ", "ГЛАВА 2", "ГЛАВА 3", "ЧАСТЬ ВТОРАЯ", "ГЛАВА 4"],
+            "разделы «Часть 1/2» внутри главы — не главы, части книги перед главами остаются")
+expectEqual(sections[2].paragraphs.count, 2 + 1 + 5 + 1 + 30, "текст разделов — в главе, их названия — абзацами")
+expect(sections[2].paragraphs.contains("ЧАСТЬ 1: ОБЩАЯ ХАРАКТЕРИСТИКА"), "название раздела осталось в тексте")
+let partsOnly = sectionBook([("Часть первая", 40), ("Часть вторая", 40)])
+expectEqual(PDFBook.withSectionsInChapters(partsOnly).count, 2, "книга из одних частей — без изменений")
+let partsWithChapters = sectionBook([("Часть 1", 2), ("Глава 1", 40), ("Глава 2", 40), ("Часть 2", 2), ("Глава 3", 40)])
+expectEqual(PDFBook.withSectionsInChapters(partsWithChapters).count, 5, "части перед главами остаются")
+let partContents = [BookChapter(title: "Глава 13", paragraphs: ["Текст."]),
+                    BookChapter(title: "Часть третья", paragraphs: ["Оглавление третьей части"] + (14...40).flatMap { ["ГЛАВА \($0)", "Название главы \($0) 337"] }),
+                    BookChapter(title: "Глава 14", paragraphs: ["Текст."])]
+expectEqual(PDFBook.withSectionsInChapters(partContents).count, 3, "часть с длинным оглавлением (короткие строки) — часть книги")
 
 // FB2 одним разделом: главы — подзаголовки «Глава …», под ними подзаголовок заглавными; имена из книги — с большой
 let oneSection = """

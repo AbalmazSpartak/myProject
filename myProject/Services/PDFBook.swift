@@ -60,8 +60,8 @@ nonisolated enum PDFBook {
         }
         chapters = withMarkedHeadings(chapters)
         // Знак оглавления снимается после чистки: иначе строки «Глава 1», «Глава 2»… из оглавления она примет за начала глав
-        chapters = withoutRepeatedChapters(BookCleanup.clean(chapters, title: title, author: author)).map(withTitleFromFirstParagraph)
-            .map(withoutContentsMarks)
+        chapters = withSectionsInChapters(withoutRepeatedChapters(BookCleanup.clean(chapters, title: title, author: author)))
+            .map(withTitleFromFirstParagraph).map(withoutContentsMarks)
         guard !chapters.isEmpty else { throw Failure.noText }
         return chapters
     }
@@ -176,6 +176,29 @@ nonisolated enum PDFBook {
     static func withoutContentsMarks(_ chapter: BookChapter) -> BookChapter {
         func unmarked(_ text: String) -> String { text.replacingOccurrences(of: contentsMark, with: "") }
         return BookChapter(title: unmarked(chapter.title), paragraphs: chapter.paragraphs.map(unmarked))
+    }
+
+    /// «ЧАСТЬ 1: ОБЩАЯ ХАРАКТЕРИСТИКА» посреди главы (разделы большого примера) — не часть книги. Настоящая часть
+    /// стоит перед главой: страница с названием (и оглавлением части), следом — «Глава …». У раздела — свой текст,
+    /// и следом не глава. Такой раздел уходит в прошлую главу, его название — абзацем, как у других заголовков внутри главы.
+    /// Книги без «Глав» (только «Часть первая», «Часть вторая») и части перед главами не трогает
+    static func withSectionsInChapters(_ chapters: [BookChapter]) -> [BookChapter] {
+        func starts(_ title: String, _ words: String) -> Bool {
+            title.trimmingCharacters(in: .whitespaces).range(of: "^(" + words + ")\\b", options: [.regularExpression, .caseInsensitive]) != nil
+        }
+        var result: [BookChapter] = []
+        for (index, chapter) in chapters.enumerated() {
+            let nextIsChapter = index + 1 < chapters.count && starts(chapters[index + 1].title, "глава|chapter")
+            // Страница части — название и оглавление части (короткие строки); обычного текста (длинных абзацев) почти нет
+            let text = chapter.paragraphs.filter { $0.count >= 120 && !$0.hasPrefix(contentsMark) }.count
+            let isPartTitle = text <= 5 && nextIsChapter
+            if starts(chapter.title, "часть|part"), !isPartTitle, let last = result.last, starts(last.title, "глава|chapter") {
+                result[result.count - 1].paragraphs += [chapter.title] + chapter.paragraphs
+            } else {
+                result.append(chapter)
+            }
+        }
+        return result
     }
 
     /// «Глава 21» встречается дважды, и первая стоит не по порядку (до неё нет «Главы 20», после — нет «Главы 22»):
