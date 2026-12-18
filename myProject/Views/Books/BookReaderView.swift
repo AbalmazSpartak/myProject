@@ -341,6 +341,8 @@ struct BookReaderView: View {
         // Шрифт книги (EPUB) знает только читалка этой книги — подставляем его до первой разбивки на страницы
         .onAppear { style = .current(book: book.id) }
         .onAppear(perform: setUpListening)
+        // Ход добавления книги читалка показывает в своей шапке, у ▶ — общая капсула вверху экрана прячется
+        .bookImportHost()
         .task {
             // Выражения базы для окна слова разбираются заранее, в фоне: первое нажатие на слово их уже не ждёт
             Task.detached(priority: .utility) { _ = BookPhrases.bundled.count }

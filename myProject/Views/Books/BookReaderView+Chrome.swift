@@ -12,23 +12,30 @@ extension BookReaderView {
     }
 
     /// Шапка: назад, название главы по центру (нажатие — оглавление), чтение вслух, оформление, остальное — в «…».
-    /// Название не зависит от кнопок по краям и стоит там же, где в свёрнутой шапке
+    /// Название не зависит от кнопок по краям и стоит там же, где в свёрнутой шапке.
+    /// Пока добавляется книга (скан распознаётся), вместо названия — капсула «Скан N%» после ▶
     var header: some View {
         ZStack {
             buttonsBar
-            Button { isShowingContents = true } label: {
-                Text(chapterHeadline)
-                    .scaledFont(size: AppDesign.isSketch ? 19 : 16, weight: .semibold, design: AppDesign.isSketch ? .rounded : .default)
-                    .foregroundColor(style.text)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-                    .frame(maxWidth: .infinity)
+            if !BookImportProgress.shared.isRunning {
+                chapterTitleButton
             }
-            .padding(.horizontal, 112)
-            .accessibilityHint("Оглавление")
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 8)
+    }
+
+    private var chapterTitleButton: some View {
+        Button { isShowingContents = true } label: {
+            Text(chapterHeadline)
+                .scaledFont(size: AppDesign.isSketch ? 19 : 16, weight: .semibold, design: AppDesign.isSketch ? .rounded : .default)
+                .foregroundColor(style.text)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .frame(maxWidth: .infinity)
+        }
+        .padding(.horizontal, 112)
+        .accessibilityHint("Оглавление")
     }
 
     private var buttonsBar: some View {
@@ -56,6 +63,10 @@ extension BookReaderView {
                     }
                 }
                 .accessibilityLabel(listeningIsPlaying ? "Пауза" : "Слушать")
+            }
+            // Добавляется книга (файл из «Поделиться» или «Файлов»): ход — здесь, у ▶, а не окном поверх текста
+            if BookImportProgress.shared.isRunning {
+                BookImportCapsule(color: style.text)
             }
             Spacer()
             // Рисование — только на страницах: в прокрутке нет постоянных мест для рисунков
