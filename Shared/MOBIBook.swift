@@ -62,7 +62,7 @@ nonisolated enum MOBIBook {
         let cover = [exth.numbers[201], exth.numbers[202]].compactMap { $0 }
             .lazy.map { file.record(firstImage + Int($0)) }.first(where: isImage).map { Data($0) }
         return ParsedBook(title: HTMLText.decoded(title), author: HTMLText.decoded(author), cover: cover, chapters: chapters,
-                          format: version >= 8 ? "AZW3" : "MOBI")
+                          format: version >= 8 ? "AZW3" : "MOBI", metadata: exth.metadata)
     }
 
     // MARK: - Текст
@@ -266,10 +266,24 @@ nonisolated struct PalmDatabase {
     }
 }
 
-/// EXTH — дополнительные сведения MOBI: 100 — автор, 503 — название, 201/202 — номер картинки обложки/миниатюры
+/// EXTH — дополнительные сведения MOBI: 100 — автор, 503 — название, 201/202 — номер картинки обложки/миниатюры;
+/// 101 — издатель, 103 — описание, 104 — ISBN, 105 — темы, 106 — дата издания
 nonisolated struct EXTH {
     var strings: [UInt32: [String]] = [:]
     var numbers: [UInt32: UInt32] = [:]
+
+    var metadata: BookMetadata {
+        func first(_ type: UInt32) -> String {
+            HTMLText.decoded(strings[type]?.first { !$0.trimmingCharacters(in: .whitespaces).isEmpty } ?? "")
+        }
+        var result = BookMetadata()
+        result.publisher = first(101)
+        result.summary = BookMetadata.summary(fromHTML: first(103))
+        result.isbn = BookMetadata.isbn(from: first(104)) ?? ""
+        result.subjects = (strings[105] ?? []).map(HTMLText.decoded).flatMap(BookMetadata.subjects(from:))
+        result.published = first(106)
+        return result.cleaned
+    }
 
     init() {}
 

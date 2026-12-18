@@ -445,7 +445,7 @@ struct GutenbergCatalogView: View {
 /// а в Swift 6 замыкание считается «главнопоточным» — приложение падало (_dispatch_assert_queue_fail).
 /// Здесь сеть — в фоне, картинка ставится на главном потоке; скачанные хранятся в памяти на время работы
 /// и на диске (кэш каталога): при следующем открытии каталога и без интернета обложки уже есть
-private struct RemoteCover: View {
+struct RemoteCover: View {
     let url: URL?
 
     @State private var image: UIImage?

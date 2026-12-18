@@ -238,12 +238,12 @@ struct BooksView: View {
         .sketchFrame(design == AppDesign.sketch.rawValue)
     }
 
-    /// Книги, у которых название, автор, группа или тег содержат запрос
+    /// Книги, у которых название, подзаголовок, автор, серия, группа или тег содержат запрос
     private func filtered(_ items: [Book]) -> [Book] {
         let query = Self.normalized(searchText)
         guard !query.isEmpty else { return items }
         return items.filter { book in
-            ([book.title, book.author, book.groupName] + book.tags).contains { Self.normalized($0).contains(query) }
+            ([book.title, book.subtitle, book.author, book.series, book.groupName] + book.tags).contains { Self.normalized($0).contains(query) }
         }
     }
 

@@ -38,6 +38,8 @@ nonisolated struct ParsedBook: Sendable {
     var font: BookFont?
     /// Комикс (CBZ): временная копия архива со страницами; Book.make переносит её в ComicStore
     var comicArchive: URL?
+    /// Подзаголовок, серия, издатель, темы, описание — из самого файла (EPUB, FB2, MOBI, ComicInfo.xml)
+    var metadata = BookMetadata()
 }
 
 /// EPUB: ZIP с главами в XHTML; порядок глав, название, автор и обложка — в файле .opf
@@ -49,6 +51,8 @@ nonisolated struct EPUBDocument {
     let author: String?
     /// Уникальный номер книги из .opf (<dc:identifier>, на который указывает unique-identifier) — ключ к шрифтам, «зашифрованным» по стандарту EPUB
     let uniqueIdentifier: String?
+    /// Подзаголовок, серия, издатель, дата, ISBN, темы и описание из <metadata> файла .opf
+    let metadata: BookMetadata
     private let coverPath: String?
 
     init?(data: Data) {
@@ -65,6 +69,7 @@ nonisolated struct EPUBDocument {
             title = nil
             author = nil
             uniqueIdentifier = nil
+            metadata = BookMetadata()
             coverPath = nil
             return
         }
@@ -98,7 +103,76 @@ nonisolated struct EPUBDocument {
             }
             .flatMap { Self.firstMatch(">([\\s\\S]*?)</dc:identifier>", in: $0) }
             .map { HTMLText.decoded($0).trimmingCharacters(in: .whitespacesAndNewlines) }
+        metadata = Self.metadata(in: opf, uniqueIdentifier: uniqueIdentifier)
         coverPath = cover
+    }
+
+    /// Сведения о книге из .opf: Dublin Core (dc:publisher, dc:date, dc:subject, dc:description, dc:identifier),
+    /// серия Calibre (<meta name="calibre:series">) или EPUB 3 (belongs-to-collection), подзаголовок EPUB 3 (title-type)
+    static func metadata(in opf: String, uniqueIdentifier: String?) -> BookMetadata {
+        let xml = firstMatch("<(?:opf:)?metadata\\b[^>]*>([\\s\\S]*?)</(?:opf:)?metadata>", in: opf) ?? opf
+        var result = BookMetadata()
+        result.publisher = element("dc:publisher", in: xml) ?? ""
+        // Дата издания — с пометкой «publication», иначе первая (бывают ещё «modification», «creation»)
+        let dates = allMatches("<dc:date\\b[^>]*>[\\s\\S]*?</dc:date>", in: xml)
+        let publication = dates.first { $0.range(of: "event\\s*=\\s*[\"']publication", options: [.regularExpression, .caseInsensitive]) != nil }
+        result.published = (publication ?? dates.first).flatMap { element("dc:date", in: $0) } ?? ""
+        result.subjects = elements("dc:subject", in: xml)
+        result.summary = firstMatch("<dc:description\\b[^>]*>([\\s\\S]*?)</dc:description>", in: xml)
+            .map(BookMetadata.summary(fromHTML:)) ?? ""
+        // ISBN — среди <dc:identifier>; номер книги — тот, на который указывает unique-identifier (без UUID: человеку он ничего не скажет)
+        let identifiers = elements("dc:identifier", in: xml)
+        result.isbn = identifiers.lazy.compactMap(BookMetadata.isbn(from:)).first ?? ""
+        result.identifier = [uniqueIdentifier].compactMap { $0 }.first { value in
+            BookMetadata.isbn(from: value) == nil && !isUUID(value)
+        } ?? identifiers.first { BookMetadata.isbn(from: $0) == nil && !isUUID($0) } ?? ""
+        // Серия: Calibre пишет <meta name="calibre:series" content="…">, EPUB 3 — <meta property="belongs-to-collection">
+        let metas = allMatches("<meta\\b[^>]*>", in: xml)
+        func calibre(_ name: String) -> String? {
+            metas.first { attribute("name", in: $0) == name }.flatMap { quoted("content", in: $0) }.map(HTMLText.decoded)
+        }
+        if let series = calibre("calibre:series") {
+            result.series = series
+            result.seriesIndex = calibre("calibre:series_index").flatMap(BookMetadata.number(from:))
+        } else if let collection = allMatches("<meta\\b[^>]*>[^<]*</meta>", in: xml)
+                    .first(where: { attribute("property", in: $0) == "belongs-to-collection" }),
+                  let name = firstMatch(">([^<]*)</meta>", in: collection) {
+            result.series = HTMLText.decoded(name)
+            if let id = attribute("id", in: collection) {
+                result.seriesIndex = refinement("group-position", of: id, in: xml).flatMap(BookMetadata.number(from:))
+            }
+        }
+        // Подзаголовок EPUB 3: второй <dc:title id="…"> с <meta refines="#…" property="title-type">subtitle</meta>
+        for tag in allMatches("<dc:title\\b[^>]*>[\\s\\S]*?</dc:title>", in: xml) {
+            guard let id = attribute("id", in: tag), refinement("title-type", of: id, in: xml)?.lowercased() == "subtitle",
+                  let text = element("dc:title", in: tag) else { continue }
+            result.subtitle = text
+            break
+        }
+        return result.cleaned
+    }
+
+    /// Все значения элемента без тегов, по порядку
+    private static func elements(_ name: String, in xml: String) -> [String] {
+        allMatches("<\(name)\\b[^>]*>[\\s\\S]*?</\(name)>", in: xml).compactMap { element(name, in: $0) }
+    }
+
+    /// EPUB 3: значение <meta refines="#id" property="…">…</meta>
+    private static func refinement(_ property: String, of id: String, in xml: String) -> String? {
+        allMatches("<meta\\b[^>]*>[^<]*</meta>", in: xml)
+            .first { attribute("property", in: $0) == property && attribute("refines", in: $0) == "#" + id }
+            .flatMap { firstMatch(">([^<]*)</meta>", in: $0) }
+            .map { HTMLText.decoded($0).trimmingCharacters(in: .whitespacesAndNewlines) }
+    }
+
+    /// Значение атрибута целиком: в «Ender's Game» внутри двойных кавычек апостроф — не конец значения
+    private static func quoted(_ name: String, in tag: String) -> String? {
+        firstMatch("\\b\(name)\\s*=\\s*\"([^\"]*)\"", in: tag) ?? firstMatch("\\b\(name)\\s*=\\s*'([^']*)'", in: tag)
+    }
+
+    private static func isUUID(_ text: String) -> Bool {
+        text.range(of: "^(urn:uuid:)?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+                   options: [.regularExpression, .caseInsensitive]) != nil
     }
 
     var cover: Data? { coverPath.flatMap { archive.contents(of: $0) } }
@@ -548,7 +622,7 @@ nonisolated enum BookParser {
         let cleaned = BookCleanup.clean(splitByHeadings(chapters), title: epub.title ?? fallbackTitle, author: epub.author ?? "")
         guard !cleaned.isEmpty else { throw ParseError.empty }
         return ParsedBook(title: epub.title ?? fallbackTitle, author: epub.author ?? "", cover: epub.cover, chapters: cleaned, format: "EPUB",
-                          font: EPUBFonts.mainFont(in: epub))
+                          font: EPUBFonts.mainFont(in: epub), metadata: epub.metadata)
     }
 
     /// Главы из HTML-файлов по порядку (EPUB, HTML, MOBI): заголовок — первый <h1>–<h3> файла.
@@ -581,7 +655,8 @@ nonisolated enum BookParser {
             }
         guard !chapters.isEmpty else { throw ParseError.empty }
         let cover = reader.coverID.flatMap { reader.binaries[$0] }.flatMap { Data(base64Encoded: $0, options: .ignoreUnknownCharacters) }
-        return ParsedBook(title: reader.title.isEmpty ? fallbackTitle : reader.title, author: reader.author, cover: cover, chapters: chapters, format: "FB2")
+        return ParsedBook(title: reader.title.isEmpty ? fallbackTitle : reader.title, author: reader.author, cover: cover, chapters: chapters, format: "FB2",
+                          metadata: reader.metadata)
     }
 
     /// Абзацы — через пустую строку; строки внутри абзаца (жёсткие переносы, как в книгах Gutenberg) склеиваем
@@ -721,6 +796,26 @@ nonisolated private final class FB2Reader: NSObject, XMLParserDelegate {
     var author = ""
     var coverID: String?
     var binaries: [String: String] = [:]
+    /// Из <description>: аннотация, серия (<sequence>), жанры, ключевые слова, издатель, год, ISBN
+    var metadata: BookMetadata {
+        var result = BookMetadata()
+        result.summary = annotation.joined(separator: "\n\n")
+        let series = titleSequence ?? publishSequence
+        result.series = series?.name ?? ""
+        result.seriesIndex = series.flatMap { BookMetadata.number(from: $0.number) }
+        result.publisher = publisher
+        result.published = year.isEmpty ? writtenDate : year
+        result.isbn = BookMetadata.isbn(from: isbn) ?? BookMetadata.line(isbn)
+        result.subjects = genres.compactMap { FB2Genres.names[$0.lowercased()] } + keywords.flatMap(BookMetadata.subjects(from:))
+        return result.cleaned
+    }
+
+    private var annotation: [String] = []
+    private var titleSequence: (name: String, number: String)?
+    private var publishSequence: (name: String, number: String)?
+    private var genres: [String] = []
+    private var keywords: [String] = []
+    private var publisher = "", year = "", isbn = "", writtenDate = ""
 
     private var path: [String] = []
     private var text = ""
@@ -745,6 +840,18 @@ nonisolated private final class FB2Reader: NSObject, XMLParserDelegate {
             coverID = href.hasPrefix("#") ? String(href.dropFirst()) : href
         case "binary":
             binaryID = attributes["id"]
+        case "sequence" where path.contains("description"):
+            // Серия: в <title-info> — авторская, в <publish-info> — серия издательства (берём, если авторской нет)
+            guard let name = attributes["name"]?.trimmingCharacters(in: .whitespaces), !name.isEmpty else { break }
+            let sequence = (name: name, number: attributes["number"] ?? "")
+            if path.contains("title-info") {
+                if titleSequence == nil { titleSequence = sequence }
+            } else if path.contains("publish-info"), publishSequence == nil {
+                publishSequence = sequence
+            }
+        case "date" where path.contains("title-info"):
+            // <date value="1865-01-01">1865</date>: год — из текста, иначе из value
+            writtenDate = attributes["value"].map { String($0.prefix(4)) } ?? ""
         default:
             break
         }
@@ -772,8 +879,25 @@ nonisolated private final class FB2Reader: NSObject, XMLParserDelegate {
         case "binary":
             if let binaryID { binaries[binaryID] = text }
             binaryID = nil
+        case "genre" where inDescription && path.contains("title-info"):
+            if !value.isEmpty { genres.append(value) }
+        case "keywords" where inDescription && path.contains("title-info"):
+            if !value.isEmpty { keywords.append(value) }
+        case "date" where inDescription && path.contains("title-info"):
+            if !value.isEmpty { writtenDate = value }
+        case "publisher" where inDescription && path.contains("publish-info"):
+            publisher = value
+        case "year" where inDescription && path.contains("publish-info"):
+            year = value
+        case "isbn" where inDescription && path.contains("publish-info"):
+            isbn = value
         case "p", "v", "subtitle", "text-author":
-            guard !inNotes, !inDescription, !value.isEmpty else { break }
+            // Аннотация книги — в описании; остальной текст описания (история документа) книге не нужен
+            if inDescription {
+                if path.contains("annotation"), path.contains("title-info"), !value.isEmpty { annotation.append(value) }
+                break
+            }
+            guard !inNotes, !value.isEmpty else { break }
             if current == nil { current = Chapter() }
             // Абзацы заголовка раздела — его название
             if path.contains("title") {
@@ -794,10 +918,50 @@ nonisolated private final class FB2Reader: NSObject, XMLParserDelegate {
         if Self.textTags.contains(tag) { text = "" }
     }
 
-    private static let textTags: Set<String> = ["p", "v", "subtitle", "text-author", "book-title", "first-name", "last-name", "binary"]
+    private static let textTags: Set<String> = ["p", "v", "subtitle", "text-author", "book-title", "first-name", "last-name", "binary",
+                                                "genre", "keywords", "date", "publisher", "year", "isbn"]
 
     private func finishChapter() {
         if let current, !current.paragraphs.isEmpty { chapters.append(current) }
         current = nil
     }
+}
+
+/// Жанры FB2 (коды из <genre>) — названиями; редкие коды не показываем
+nonisolated enum FB2Genres {
+    static let names: [String: String] = [
+        "sf": "Фантастика", "sf_history": "Альтернативная история", "sf_action": "Боевая фантастика",
+        "sf_epic": "Эпическая фантастика", "sf_heroic": "Героическая фантастика", "sf_detective": "Детективная фантастика",
+        "sf_cyberpunk": "Киберпанк", "sf_space": "Космическая фантастика", "sf_social": "Социальная фантастика",
+        "sf_horror": "Ужасы и мистика", "sf_humor": "Юмористическая фантастика", "sf_fantasy": "Фэнтези",
+        "detective": "Детектив", "det_classic": "Классический детектив", "det_police": "Полицейский детектив",
+        "det_action": "Боевик", "det_irony": "Иронический детектив", "det_history": "Исторический детектив",
+        "det_espionage": "Шпионский детектив", "det_crime": "Криминальный детектив", "det_political": "Политический детектив",
+        "det_maniac": "Маньяки", "det_hard": "Крутой детектив", "thriller": "Триллер",
+        "prose_classic": "Классическая проза", "prose_history": "Историческая проза", "prose_contemporary": "Современная проза",
+        "prose_counter": "Контркультура", "prose_rus_classic": "Русская классическая проза", "prose_su_classics": "Советская классическая проза",
+        "love_contemporary": "Современные любовные романы", "love_history": "Исторические любовные романы",
+        "love_detective": "Остросюжетные любовные романы", "love_short": "Короткие любовные романы",
+        "adventure": "Приключения", "adv_western": "Вестерн", "adv_history": "Исторические приключения",
+        "adv_indian": "Приключения про индейцев", "adv_maritime": "Морские приключения", "adv_geo": "Путешествия и география",
+        "adv_animal": "Природа и животные",
+        "children": "Детское", "child_tale": "Сказки", "child_verse": "Детские стихи", "child_prose": "Детская проза",
+        "child_sf": "Детская фантастика", "child_det": "Детские остросюжетные", "child_adv": "Детские приключения",
+        "child_education": "Детская образовательная литература",
+        "poetry": "Поэзия", "dramaturgy": "Драматургия",
+        "antique": "Старинная литература", "antique_ant": "Античная литература", "antique_european": "Европейская старинная литература",
+        "antique_russian": "Древнерусская литература", "antique_east": "Древневосточная литература", "antique_myths": "Мифы, легенды, эпос",
+        "science": "Научная литература", "sci_history": "История", "sci_psychology": "Психология", "sci_culture": "Культурология",
+        "sci_religion": "Религиоведение", "sci_philosophy": "Философия", "sci_politics": "Политика", "sci_business": "Деловая литература",
+        "sci_juris": "Юриспруденция", "sci_linguistic": "Языкознание", "sci_medicine": "Медицина", "sci_phys": "Физика",
+        "sci_math": "Математика", "sci_chem": "Химия", "sci_biology": "Биология", "sci_tech": "Технические науки",
+        "computers": "Компьютеры", "comp_programming": "Программирование",
+        "reference": "Справочная литература", "ref_encyc": "Энциклопедии", "ref_dict": "Словари", "ref_guide": "Руководства",
+        "nonfiction": "Документальная литература", "nonf_biography": "Биографии и мемуары", "nonf_publicism": "Публицистика",
+        "nonf_criticism": "Критика",
+        "religion": "Религия", "religion_esoterics": "Эзотерика", "religion_self": "Самосовершенствование",
+        "humor": "Юмор", "humor_anecdote": "Анекдоты", "humor_prose": "Юмористическая проза", "humor_verse": "Юмористические стихи",
+        "home": "Дом и семья", "home_cooking": "Кулинария", "home_pets": "Домашние животные", "home_health": "Здоровье",
+        "home_garden": "Сад и огород", "home_sport": "Спорт",
+    ]
 }

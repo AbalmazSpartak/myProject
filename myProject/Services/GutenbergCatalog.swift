@@ -148,6 +148,7 @@ extension Book {
         paragraphCount = parsed.chapters.reduce(0) { $0 + $1.paragraphs.count }
         if coverData == nil { coverData = parsed.cover }
         if author.isEmpty { author = parsed.author }
+        metadata = metadata.filling(from: parsed.metadata.cleaned)
         position = 0
         furthest = 0
         isTextPending = false

@@ -389,6 +389,8 @@ struct OPDSFeedView: View {
             var parsed = try await Task.detached(priority: .userInitiated) { try BookImport.parse(file) }.value
             // У файла бывает своё «Unknown» — из каталога название и автор точнее
             if parsed.author.isEmpty { parsed.author = entry.author }
+            // Описание из каталога — если в самом файле его нет
+            if parsed.metadata.summary.isEmpty { parsed.metadata.summary = BookMetadata.summary(fromHTML: entry.summary) }
             if await BookImportCheck.add(parsed, books: books, context: modelContext, pending: $pendingImport) != nil {
                 added.insert(entry.id)
             }

@@ -29,6 +29,8 @@ struct LibraryHomeView<Search: View>: View {
     @State private var isShowingOrder = false
     /// Книга, которой ставят группу и теги (окно «Группа и теги»)
     @State private var labelsBook: Book?
+    /// Книга в окне «Изменить книгу»
+    @State private var editingBook: Book?
 
     private var isSketch: Bool { design == AppDesign.sketch.rawValue }
 
@@ -75,6 +77,10 @@ struct LibraryHomeView<Search: View>: View {
         .sheet(item: $labelsBook) { book in
             BookLabelsView(book: book)
                 .presentationDetents([.medium, .large])
+                .appThemedColorScheme()
+        }
+        .sheet(item: $editingBook) { book in
+            BookEditView(book: book)
                 .appThemedColorScheme()
         }
     }
@@ -310,10 +316,15 @@ struct LibraryHomeView<Search: View>: View {
             if AppScope.hasVoice, !book.isComic {
                 Button { onListen(book) } label: { Label("Слушать", systemImage: "headphones") }
             }
+            editButton(book)
             labelsButton(book)
             Button(role: .destructive) { onDelete(book) } label: { Label("Удалить книгу", systemImage: "trash") }
         }
         .accessibilityLabel("\(book.title). \(Self.progressLabel(book))")
+    }
+
+    private func editButton(_ book: Book) -> some View {
+        Button { editingBook = book } label: { Label("Изменить…", systemImage: "pencil") }
     }
 
     private func labelsButton(_ book: Book) -> some View {
@@ -337,7 +348,7 @@ struct LibraryHomeView<Search: View>: View {
                 Text("Ничего не найдено")
                     .scaledFont(size: 20, weight: .semibold, design: .serif)
                     .foregroundColor(.brandDark)
-                Text("В ваших книгах нет «\(query)». Проверьте написание: ищем по названию, автору, группе и тегам.")
+                Text("В ваших книгах нет «\(query)». Проверьте написание: ищем по названию, автору, серии, группе и тегам.")
                     .scaledFont(size: 15)
                     .foregroundColor(Color.brandMuted)
                     .multilineTextAlignment(.center)
@@ -395,6 +406,7 @@ struct LibraryHomeView<Search: View>: View {
         .libraryCard(isSketch)
         .padding(.trailing, 4)
         .lxContextMenu {
+            editButton(book)
             labelsButton(book)
             Button(role: .destructive) { onDelete(book) } label: { Label("Удалить книгу", systemImage: "trash") }
         }

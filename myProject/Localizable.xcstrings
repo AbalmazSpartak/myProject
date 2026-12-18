@@ -65,6 +65,38 @@
         }
       }
     },
+    "%@ · книга %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · book %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · книга %@"
+          }
+        }
+      }
+    },
+    "%@ · книга %@ из %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · book %@ of %lld"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · книга %@ из %lld"
+          }
+        }
+      }
+    },
     "%@ · скачано глав: %lld из %lld" : {
       "localizations" : {
         "en" : {
@@ -641,6 +673,22 @@
         }
       }
     },
+    "Open Library сейчас не отвечает — сбой на их стороне. Попробуйте позже." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Library isn't responding right now — the problem is on their side. Please try again later."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Library сейчас не отвечает — сбой на их стороне. Попробуйте позже."
+          }
+        }
+      }
+    },
     "Oxford 3000 и 5000 — официальные списки самых нужных слов английского от A1 до C1. Без галочки в тренировки входят и наши дополнения: фразовые глаголы, устойчивые выражения и предметы для фото-режима." : {
       "localizations" : {
         "en" : {
@@ -1021,6 +1069,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "«Заменить перевод…» и «Убрать перевод» — там же, в «…». Книга при этом остаётся."
+          }
+        }
+      }
+    },
+    "«Заполнить автоматически» в том же окне находит сведения и обложку в Open Library (бесплатная база книг) по ISBN или по названию и автору; «Выбрать из найденного…» — выбрать издание из списка. Замок у поля — поиск это поле не изменит. На сайт уходят только название, автор и ISBN книги." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Fill in automatically” in the same window finds details and a cover in Open Library (a free book database) by ISBN or by title and author; “Choose from results…” lets you pick an edition from a list. A lock on a field means the search won't change it. Only the book's title, author and ISBN are sent to the site."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Заполнить автоматически» в том же окне находит сведения и обложку в Open Library (бесплатная база книг) по ISBN или по названию и автору; «Выбрать из найденного…» — выбрать издание из списка. Замок у поля — поиск это поле не изменит. На сайт уходят только название, автор и ISBN книги."
           }
         }
       }
@@ -1665,6 +1729,38 @@
         }
       }
     },
+    "Авто" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auto"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Авто"
+          }
+        }
+      }
+    },
+    "Авто (%@)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auto (%@)"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Авто (%@)"
+          }
+        }
+      }
+    },
     "Автор" : {
       "localizations" : {
         "en" : {
@@ -1709,6 +1805,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Авторы"
+          }
+        }
+      }
+    },
+    "Адрес или номер книги" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Book address or number"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Адрес или номер книги"
           }
         }
       }
@@ -1981,6 +2093,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Без группы"
+          }
+        }
+      }
+    },
+    "Без замка" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unlocked"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Без замка"
           }
         }
       }
@@ -2369,6 +2497,22 @@
         }
       }
     },
+    "В Open Library ничего не нашлось. Проверьте название или впишите ISBN." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing found in Open Library. Check the title or enter an ISBN."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В Open Library ничего не нашлось. Проверьте название или впишите ISBN."
+          }
+        }
+      }
+    },
     "В архиве нет книги, которую можно открыть: внутри только %@. Из архивов открываются книги EPUB, FB2, MOBI, AZW3, PDF, HTML, MD и TXT, а ещё комиксы — картинки страниц." : {
       "localizations" : {
         "en" : {
@@ -2461,6 +2605,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "В ваших книгах нет «%@». Проверьте написание: ищем по названию, автору, группе и тегам."
+          }
+        }
+      }
+    },
+    "В ваших книгах нет «%@». Проверьте написание: ищем по названию, автору, серии, группе и тегам." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "None of your books match “%@”. Check the spelling: we search titles, authors, series, groups and tags."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В ваших книгах нет «%@». Проверьте написание: ищем по названию, автору, серии, группе и тегам."
           }
         }
       }
@@ -3585,6 +3745,22 @@
         }
       }
     },
+    "Всего в серии" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Books in series"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Всего в серии"
+          }
+        }
+      }
+    },
     "Всего читать" : {
       "localizations" : {
         "en" : {
@@ -3761,6 +3937,22 @@
         }
       }
     },
+    "Выберите издание: его сведения лягут в поля без замка. Сохранить их можно будет кнопкой «Сохранить»." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose an edition: its details will go into the unlocked fields. You can then keep them with “Save”."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выберите издание: его сведения лягут в поля без замка. Сохранить их можно будет кнопкой «Сохранить»."
+          }
+        }
+      }
+    },
     "Выберите свой уровень — посчитаем, сколько слов этой книги вам знакомо и сколько новых на страницу. Не уверены — выберите примерно: уровень можно поменять в любой момент" : {
       "localizations" : {
         "en" : {
@@ -3917,6 +4109,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Выбрать и удалить скачанное (%lld глав)"
+          }
+        }
+      }
+    },
+    "Выбрать из найденного…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose from results…"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выбрать из найденного…"
           }
         }
       }
@@ -4941,6 +5149,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Дата добавления"
+          }
+        }
+      }
+    },
+    "Дата издания" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Publication date"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Дата издания"
           }
         }
       }
@@ -6129,6 +6353,22 @@
         }
       }
     },
+    "Закрыть все замки" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lock all"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Закрыть все замки"
+          }
+        }
+      }
+    },
     "Закрыть поиск" : {
       "localizations" : {
         "en" : {
@@ -6497,6 +6737,22 @@
         }
       }
     },
+    "Заполнить автоматически" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fill in automatically"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Заполнить автоматически"
+          }
+        }
+      }
+    },
     "Заряд" : {
       "localizations" : {
         "en" : {
@@ -6785,6 +7041,22 @@
         }
       }
     },
+    "Из Open Library: «%@». Изменено: %@. Проверьте и нажмите «Сохранить»; не то — «Сбросить изменения»." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From Open Library: “%@”. Changed: %@. Check and tap “Save”; if it's wrong, tap “Reset changes”."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Из Open Library: «%@». Изменено: %@. Проверьте и нажмите «Сохранить»; не то — «Сбросить изменения»."
+          }
+        }
+      }
+    },
     "Из «Файлов»" : {
       "localizations" : {
         "en" : {
@@ -6845,6 +7117,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Из вставленного текста"
+          }
+        }
+      }
+    },
+    "Из интернета" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From the internet"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Из интернета"
           }
         }
       }
@@ -6945,6 +7233,70 @@
         }
       }
     },
+    "Из файлов" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From Files"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Из файлов"
+          }
+        }
+      }
+    },
+    "Из фото" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From Photos"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Из фото"
+          }
+        }
+      }
+    },
+    "Издано" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Published"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Издано"
+          }
+        }
+      }
+    },
+    "Издатель" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Publisher"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Издатель"
+          }
+        }
+      }
+    },
     "Изменить" : {
       "localizations" : {
         "en" : {
@@ -6977,6 +7329,22 @@
         }
       }
     },
+    "Изменить книгу — «Изменить» на странице книги или долгое нажатие на обложку → «Изменить…»: обложка, название, автор, подзаголовок, серия, издатель, ISBN, язык, темы и описание. Что есть в самом файле (EPUB, FB2, MOBI, комиксы), заполняется само при добавлении книги." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To edit a book, tap “Edit” on the book page or long-press the cover → “Edit…”: cover, title, author, subtitle, series, publisher, ISBN, language, subjects and description. Whatever the file itself contains (EPUB, FB2, MOBI, comics) is filled in automatically when the book is added."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Изменить книгу — «Изменить» на странице книги или долгое нажатие на обложку → «Изменить…»: обложка, название, автор, подзаголовок, серия, издатель, ISBN, язык, темы и описание. Что есть в самом файле (EPUB, FB2, MOBI, комиксы), заполняется само при добавлении книги."
+          }
+        }
+      }
+    },
     "Изменить фото" : {
       "localizations" : {
         "en" : {
@@ -6989,6 +7357,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Изменить фото"
+          }
+        }
+      }
+    },
+    "Изменить…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit…"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Изменить…"
           }
         }
       }
@@ -7165,6 +7549,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Исключение: "
+          }
+        }
+      }
+    },
+    "Ищем…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Searching…"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ищем…"
           }
         }
       }
@@ -9393,6 +9793,22 @@
         }
       }
     },
+    "Название серии" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Series name"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Название серии"
+          }
+        }
+      }
+    },
     "Название темы" : {
       "localizations" : {
         "en" : {
@@ -9405,6 +9821,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Название темы"
+          }
+        }
+      }
+    },
+    "Название, автор, обложка, серия, описание и другие сведения о книге" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Title, author, cover, series, description and other book details"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Название, автор, обложка, серия, описание и другие сведения о книге"
+          }
+        }
+      }
+    },
+    "Найдено в Open Library" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Found in Open Library"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Найдено в Open Library"
           }
         }
       }
@@ -9533,6 +9981,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Направление: %@"
+          }
+        }
+      }
+    },
+    "Например, 1865 или 2008-06-27" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For example, 1865 or 2008-06-27"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Например, 1865 или 2008-06-27"
           }
         }
       }
@@ -9693,6 +10157,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Начать книгу с этого места?"
+          }
+        }
+      }
+    },
+    "Нашлась «%@», но нового для полей без замка в ней нет." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Found “%@”, but it has nothing new for the unlocked fields."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нашлась «%@», но нового для полей без замка в ней нет."
           }
         }
       }
@@ -9921,6 +10401,38 @@
         }
       }
     },
+    "Не сохранять" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Don't Save"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не сохранять"
+          }
+        }
+      }
+    },
+    "Не сохранять изменения?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discard changes?"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не сохранять изменения?"
+          }
+        }
+      }
+    },
     "Не удалось выбрать чтеца: LibriVox не ответил. Проверьте интернет и попробуйте ещё раз." : {
       "localizations" : {
         "en" : {
@@ -9981,6 +10493,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Не удалось открыть данные"
+          }
+        }
+      }
+    },
+    "Не удалось открыть эту картинку." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't open this image."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось открыть эту картинку."
           }
         }
       }
@@ -10257,6 +10785,22 @@
         }
       }
     },
+    "Нет связи с Open Library. Проверьте интернет и попробуйте ещё раз." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can't reach Open Library. Check your internet connection and try again."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нет связи с Open Library. Проверьте интернет и попробуйте ещё раз."
+          }
+        }
+      }
+    },
     "Нет связи с Project Gutenberg. Проверьте интернет и попробуйте ещё раз." : {
       "localizations" : {
         "en" : {
@@ -10285,6 +10829,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Нет слов"
+          }
+        }
+      }
+    },
+    "Нет — добавить" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "None — add"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нет — добавить"
           }
         }
       }
@@ -10673,6 +11233,54 @@
         }
       }
     },
+    "Номер в источнике" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Source identifier"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Номер в источнике"
+          }
+        }
+      }
+    },
+    "Номер в серии" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Number in series"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Номер в серии"
+          }
+        }
+      }
+    },
+    "Номер и «всего в серии» — числа, например 2 или 2.5." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The number and “books in series” must be numbers, for example 2 or 2.5."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Номер и «всего в серии» — числа, например 2 или 2.5."
+          }
+        }
+      }
+    },
     "Номер страницы" : {
       "localizations" : {
         "en" : {
@@ -10765,6 +11373,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Обзор"
+          }
+        }
+      }
+    },
+    "Обложка" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cover"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Обложка"
           }
         }
       }
@@ -11185,6 +11809,22 @@
         }
       }
     },
+    "Описание книги" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Book description"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Описание книги"
+          }
+        }
+      }
+    },
     "Освободится %@. Английские книги будет читать Piper или системный голос." : {
       "localizations" : {
         "en" : {
@@ -11565,6 +12205,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Открыть в книге"
+          }
+        }
+      }
+    },
+    "Открыть все" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unlock all"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открыть все"
           }
         }
       }
@@ -12769,6 +13425,22 @@
         }
       }
     },
+    "По языку выбираются голос для чтения вслух и перевод слов. «Авто» — язык определяется по тексту книги." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The language decides the read-aloud voice and word translation. “Auto” detects the language from the book's text."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "По языку выбираются голос для чтения вслух и перевод слов. «Авто» — язык определяется по тексту книги."
+          }
+        }
+      }
+    },
     "Повтор" : {
       "localizations" : {
         "en" : {
@@ -12913,6 +13585,22 @@
         }
       }
     },
+    "Под замком" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Locked"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Под замком"
+          }
+        }
+      }
+    },
     "Под серией дней — вкладки «Статистика · Игры · Уровни», выбранная запоминается." : {
       "localizations" : {
         "en" : {
@@ -12941,6 +13629,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Поделиться"
+          }
+        }
+      }
+    },
+    "Подзаголовок" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subtitle"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подзаголовок"
           }
         }
       }
@@ -13133,6 +13837,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Поиск аудиокниг"
+          }
+        }
+      }
+    },
+    "Поиск в интернете не меняет обложку под замком" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Internet search doesn't change a locked cover"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Поиск в интернете не меняет обложку под замком"
+          }
+        }
+      }
+    },
+    "Поиск в интернете не меняет поле под замком" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Internet search doesn't change a locked field"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Поиск в интернете не меняет поле под замком"
           }
         }
       }
@@ -14129,6 +14865,22 @@
         }
       }
     },
+    "Продолжить правку" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep Editing"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Продолжить правку"
+          }
+        }
+      }
+    },
     "Продолжить слушать: %@" : {
       "localizations" : {
         "en" : {
@@ -15105,6 +15857,22 @@
         }
       }
     },
+    "Сбросить изменения" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset changes"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сбросить изменения"
+          }
+        }
+      }
+    },
     "Сбросить макет" : {
       "localizations" : {
         "en" : {
@@ -15181,6 +15949,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Сбросить шрифт"
+          }
+        }
+      }
+    },
+    "Сведения и обложку найдём в Open Library — бесплатной базе книг — по ISBN или по названию и автору. Поля под замком не изменятся." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "We'll look up details and a cover in Open Library — a free book database — by ISBN or by title and author. Locked fields won't change."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сведения и обложку найдём в Open Library — бесплатной базе книг — по ISBN или по названию и автору. Поля под замком не изменятся."
+          }
+        }
+      }
+    },
+    "Свернуть" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show less"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Свернуть"
           }
         }
       }
@@ -15517,6 +16317,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Серия дней"
+          }
+        }
+      }
+    },
+    "Серия: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Series: %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Серия: %@"
           }
         }
       }
@@ -18449,6 +19265,22 @@
         }
       }
     },
+    "Темы" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subjects"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Темы"
+          }
+        }
+      }
+    },
     "Тетрис слов" : {
       "localizations" : {
         "en" : {
@@ -18845,6 +19677,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Убрать начало"
+          }
+        }
+      }
+    },
+    "Убрать обложку" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove cover"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Убрать обложку"
           }
         }
       }
@@ -19661,6 +20509,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Через %lld мин"
+          }
+        }
+      }
+    },
+    "Через запятую" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Separated by commas"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Через запятую"
           }
         }
       }
@@ -20529,6 +21393,22 @@
         }
       }
     },
+    "автор" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "author"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "автор"
+          }
+        }
+      }
+    },
     "американский" : {
       "localizations" : {
         "en" : {
@@ -20737,6 +21617,22 @@
         }
       }
     },
+    "дата издания" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "publication date"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "дата издания"
+          }
+        }
+      }
+    },
     "день" : {
       "localizations" : {
         "en" : {
@@ -20861,6 +21757,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "запись не удалась"
+          }
+        }
+      }
+    },
+    "издатель" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "publisher"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "издатель"
           }
         }
       }
@@ -21073,6 +21985,22 @@
         }
       }
     },
+    "название" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "title"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "название"
+          }
+        }
+      }
+    },
     "начата" : {
       "localizations" : {
         "en" : {
@@ -21153,6 +22081,38 @@
         }
       }
     },
+    "обложка" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "cover"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "обложка"
+          }
+        }
+      }
+    },
+    "описание" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "description"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "описание"
+          }
+        }
+      }
+    },
     "осталось в главе: %lld стр." : {
       "localizations" : {
         "en" : {
@@ -21197,6 +22157,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "перевод iOS"
+          }
+        }
+      }
+    },
+    "подзаголовок" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "subtitle"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "подзаголовок"
           }
         }
       }
@@ -21533,6 +22509,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "тем: %lld"
+          }
+        }
+      }
+    },
+    "темы" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "subjects"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "темы"
           }
         }
       }

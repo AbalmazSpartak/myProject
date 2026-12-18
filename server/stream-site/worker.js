@@ -3,8 +3,8 @@
 // /privacy  — политика конфиденциальности (Privacy Policy URL)
 // Сервер ничего не хранит и не записывает: отдаёт готовый текст.
 
-const UPDATED_RU = "17 декабря 2026";
-const UPDATED_EN = "December 17, 2026";
+const UPDATED_RU = "18 декабря 2026";
+const UPDATED_EN = "December 18, 2026";
 // Почта для связи на странице поддержки. Пока не выбрана — главная ведёт на политику
 const CONTACT = "";
 
@@ -61,6 +61,7 @@ const PRIVACY = page("Stream — политика конфиденциально
   <li><b>Голоса для чтения вслух.</b> Нейросетевые голоса скачиваются один раз — при первом чтении вслух или когда вы сами скачиваете голос в настройках — с сайтов huggingface.co и github.com. Они получают только запрос файла и обычные сведения о подключении (например, IP-адрес). Книгу голос читает на самом iPhone, её текст никуда не отправляется.</li>
   <li><b>Аудиокниги LibriVox и «Живой голос».</b> Когда вы ищете или слушаете аудиокнигу, приложение обращается к сайтам librivox.org и archive.org (поиск, обложки, звук). Они получают поисковый запрос и обычные сведения о подключении. Чтобы подсвечивать текст под запись, приложение распознаёт речь в записи на самом iPhone; звук никуда не отправляется.</li>
   <li><b>Каталоги OPDS, ленты RSS и встроенный браузер.</b> Когда вы сами открываете каталог OPDS, ленту или страницу во встроенном браузере, приложение обращается к сайту, адрес которого вы указали, и к страницам по ссылкам на нём (например, к следующим главам, если вы запустили «Собрать главы подряд»). Сайт получает обычные сведения о подключении (например, IP-адрес), как при открытии в Safari, и может сохранить свои cookie во встроенном браузере. Логин и пароль каталога, если вы их ввели, хранятся в связке ключей iPhone и отправляются только этому каталогу. Если в адресной строке браузера вы пишете не адрес, а слова, они уходят в поиск DuckDuckGo (duckduckgo.com). Текст страниц, которые вы добавили в книгу, остаётся на iPhone.</li>
+  <li><b>Сведения о книге из Open Library.</b> Когда вы сами нажимаете «Заполнить автоматически» или «Выбрать из найденного…» в окне «Изменить», приложение отправляет на сайт openlibrary.org название и автора книги (или её ISBN), а обложку скачивает с covers.openlibrary.org и archive.org. Сайты получают этот запрос и обычные сведения о подключении (например, IP-адрес). Текст книги никуда не отправляется.</li>
 </ul>
 
 <h2>Уведомления</h2>
@@ -96,6 +97,7 @@ const PRIVACY = page("Stream — политика конфиденциально
   <li><b>Voices for reading aloud.</b> Neural voices are downloaded once — the first time you use reading aloud or when you download a voice in settings yourself — from huggingface.co and github.com. These sites receive only the file request and usual connection details (such as your IP address). The voice reads the book on your iPhone; the book text is not sent anywhere.</li>
   <li><b>LibriVox audiobooks and “Human narration”.</b> When you search for or listen to an audiobook, the app connects to librivox.org and archive.org (search, covers, audio). They receive your search query and usual connection details. To highlight the text along with a recording, the app recognizes the speech in the recording on your iPhone; the audio is not sent anywhere.</li>
   <li><b>OPDS catalogs, RSS feeds and the built-in browser.</b> When you open an OPDS catalog, a feed or a page in the built-in browser yourself, the app connects to the site at the address you entered and to pages it links to (for example, the next chapters if you start “Collect Chapters in a Row”). The site receives usual connection details (such as your IP address), as when you open it in Safari, and may store its own cookies in the built-in browser. A catalog login and password, if you entered them, are kept in the iPhone keychain and sent only to that catalog. If you type words rather than an address in the browser’s address bar, they go to DuckDuckGo search (duckduckgo.com). The text of pages you add as books stays on your iPhone.</li>
+  <li><b>Book details from Open Library.</b> When you tap “Fill in automatically” or “Choose from results…” in the Edit window yourself, the app sends the book’s title and author (or its ISBN) to openlibrary.org and downloads the cover from covers.openlibrary.org and archive.org. These sites receive that request and usual connection details (such as your IP address). The book text is not sent anywhere.</li>
 </ul>
 
 <h2>Notifications</h2>
