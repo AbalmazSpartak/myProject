@@ -1860,6 +1860,150 @@ do {
     expect(false, "шрифт: EPUB не разобрался — \(error)")
 }
 
+// MARK: - Сведения о книге (BookMetadata, окно «Изменить книгу»)
+
+expectEqual(BookMetadata.isbn(from: "urn:isbn:978-0-14-143951-8") ?? "", "9780141439518", "isbn: из urn с дефисами")
+expectEqual(BookMetadata.isbn(from: "ISBN 0141439513") ?? "", "0141439513", "isbn: десять цифр")
+expect(BookMetadata.isbn(from: "1234567890") == nil, "isbn: не сходится контрольная цифра — не ISBN")
+expect(BookMetadata.isbn(from: "http://www.gutenberg.org/11") == nil, "isbn: адрес — не ISBN")
+expectEqual(BookMetadata.number(from: "2,5") ?? -1, 2.5, "серия: номер с запятой")
+expectEqual(BookMetadata.number(from: "#3") ?? -1, 3, "серия: номер с решёткой")
+expect(BookMetadata.number(from: "три") == nil, "серия: не число")
+expectEqual(BookMetadata.numberText(2), "2", "серия: целый номер без «.0»")
+expectEqual(BookMetadata.numberText(2.5), "2.5", "серия: дробный номер")
+expectEqual(BookMetadata.date("2008-06-27T00:00:00+00:00"), "2008-06-27", "дата: без времени")
+expectEqual(BookMetadata.date("0101-01-01T00:00:00+00:00"), "", "дата: «нет даты» Calibre — пусто")
+expectEqual(BookMetadata.subjects(from: "Fantasy, Adventure; fantasy"), ["Fantasy", "Adventure"], "темы: через запятую, без повторов")
+expectEqual((try? JSONDecoder().decode(BookMetadata.self, from: Data("{\"series\":\"S\"}".utf8)))?.series ?? "", "S",
+            "сведения: копия без части полей читается")
+
+let metadataOPF = """
+<package xmlns="http://www.idpf.org/2007/opf" unique-identifier="id" version="3.0">
+<metadata xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:opf="http://www.idpf.org/2007/opf">
+<dc:title id="t1">Alice's Adventures in Wonderland</dc:title>
+<dc:title id="t2">With Illustrations</dc:title>
+<meta refines="#t2" property="title-type">subtitle</meta>
+<dc:creator>Lewis Carroll</dc:creator>
+<dc:identifier id="id">http://www.gutenberg.org/11</dc:identifier>
+<dc:identifier opf:scheme="ISBN">978-0-14-143951-8</dc:identifier>
+<dc:publisher>Macmillan</dc:publisher>
+<dc:date opf:event="modification">2020-01-01</dc:date>
+<dc:date opf:event="publication">2008-06-27T00:00:00+00:00</dc:date>
+<dc:subject>Fantasy fiction</dc:subject>
+<dc:subject>Children's stories</dc:subject>
+<dc:subject>fantasy fiction</dc:subject>
+<dc:description>&lt;p&gt;Alice falls down a rabbit hole.&lt;/p&gt;&lt;p&gt;Second part.&lt;/p&gt;</dc:description>
+<meta name="calibre:series" content="Alice's Adventures"/>
+<meta name="calibre:series_index" content="1.0"/>
+</metadata></package>
+"""
+let opfMeta = EPUBDocument.metadata(in: metadataOPF, uniqueIdentifier: "http://www.gutenberg.org/11")
+expectEqual(opfMeta.subtitle, "With Illustrations", "epub: подзаголовок EPUB 3")
+expectEqual(opfMeta.publisher, "Macmillan", "epub: издатель")
+expectEqual(opfMeta.published, "2008-06-27", "epub: дата издания — с пометкой publication, без времени")
+expectEqual(opfMeta.isbn, "9780141439518", "epub: ISBN среди номеров")
+expectEqual(opfMeta.identifier, "http://www.gutenberg.org/11", "epub: номер книги")
+expectEqual(opfMeta.subjects, ["Fantasy fiction", "Children's stories"], "epub: темы без повтора")
+expectEqual(opfMeta.summary, "Alice falls down a rabbit hole.\n\nSecond part.", "epub: описание из разметки сущностями")
+expectEqual(opfMeta.series, "Alice's Adventures", "epub: серия Calibre с апострофом")
+expectEqual(opfMeta.seriesIndex ?? -1, 1, "epub: номер в серии Calibre")
+
+let collectionOPF = """
+<package unique-identifier="uid"><metadata>
+<dc:identifier id="uid">urn:uuid:0f5c1b4e-1b2a-4c3d-9e8f-0a1b2c3d4e5f</dc:identifier>
+<meta property="belongs-to-collection" id="c01">The Chronicles of Narnia</meta>
+<meta refines="#c01" property="collection-type">series</meta>
+<meta refines="#c01" property="group-position">2</meta>
+</metadata></package>
+"""
+let collectionMeta = EPUBDocument.metadata(in: collectionOPF, uniqueIdentifier: "urn:uuid:0f5c1b4e-1b2a-4c3d-9e8f-0a1b2c3d4e5f")
+expectEqual(collectionMeta.series, "The Chronicles of Narnia", "epub: серия EPUB 3")
+expectEqual(collectionMeta.seriesIndex ?? -1, 2, "epub: номер в серии EPUB 3")
+expectEqual(collectionMeta.identifier, "", "epub: UUID как номер книги не показываем")
+
+let metadataFB2 = """
+<?xml version="1.0" encoding="utf-8"?>
+<FictionBook><description><title-info>
+<genre>child_tale</genre><genre>unknown_code</genre>
+<author><first-name>Lewis</first-name><last-name>Carroll</last-name></author>
+<book-title>Alice</book-title>
+<annotation><p>Первый абзац.</p><p>Второй <emphasis>абзац</emphasis>.</p></annotation>
+<keywords>сказка, кролик</keywords>
+<date value="1865-11-26">1865</date>
+<sequence name="Алиса" number="1"/>
+</title-info>
+<publish-info><publisher>Азбука</publisher><year>2015</year><isbn>978-0-14-143951-8</isbn></publish-info>
+</description><body><section><p>Alice was beginning to get very tired.</p></section></body></FictionBook>
+"""
+do {
+    let book = try BookParser.parseFB2(Data(metadataFB2.utf8), fallbackTitle: "Файл")
+    expectEqual(book.metadata.summary, "Первый абзац.\n\nВторой абзац.", "fb2: аннотация")
+    expectEqual(book.metadata.subjects, ["Сказки", "сказка", "кролик"], "fb2: жанр названием и ключевые слова")
+    expectEqual(book.metadata.series, "Алиса", "fb2: серия")
+    expectEqual(book.metadata.seriesIndex ?? -1, 1, "fb2: номер в серии")
+    expectEqual(book.metadata.publisher, "Азбука", "fb2: издатель")
+    expectEqual(book.metadata.published, "2015", "fb2: год издания")
+    expectEqual(book.metadata.isbn, "9780141439518", "fb2: ISBN")
+    expectEqual(book.chapters.count, 1, "fb2: аннотация не стала главой")
+} catch { failures.append("parseFB2 со сведениями упал: \(error)") }
+
+var metadataEXTH = EXTH()
+metadataEXTH.strings[101] = ["Penguin"]
+metadataEXTH.strings[103] = ["<p>About &amp; more</p>"]
+metadataEXTH.strings[104] = ["0141439513"]
+metadataEXTH.strings[105] = ["Fiction; Classics", "Fiction"]
+metadataEXTH.strings[106] = ["2003-04-29T00:00:00+00:00"]
+let exthMeta = metadataEXTH.metadata
+expectEqual(exthMeta.publisher, "Penguin", "mobi: издатель")
+expectEqual(exthMeta.summary, "About & more", "mobi: описание без разметки")
+expectEqual(exthMeta.isbn, "0141439513", "mobi: ISBN")
+expectEqual(exthMeta.subjects, ["Fiction", "Classics"], "mobi: темы")
+expectEqual(exthMeta.published, "2003-04-29", "mobi: дата издания")
+
+let comicMeta = ComicBook.metadata("<ComicInfo><Title>The Beginning</Title><Series>Saga</Series><Number>3</Number><Count>54</Count><Publisher>Image</Publisher><Year>2012</Year><Month>5</Month><Genre>Sci-Fi, Fantasy</Genre><Summary>Space opera.</Summary></ComicInfo>")
+expectEqual(comicMeta.series, "Saga", "комикс: серия")
+expectEqual(comicMeta.seriesIndex ?? -1, 3, "комикс: номер выпуска")
+expectEqual(comicMeta.seriesTotal ?? -1, 54, "комикс: всего выпусков")
+expectEqual(comicMeta.subtitle, "The Beginning", "комикс: название выпуска — подзаголовок")
+expectEqual(comicMeta.published, "2012-05", "комикс: год и месяц")
+expectEqual(comicMeta.subjects, ["Sci-Fi", "Fantasy"], "комикс: жанры")
+
+// Open Library: разбор ответов без сети
+let olSearch = Data("""
+{"docs":[{"key":"/works/OL138052W","title":"Alice's Adventures in Wonderland","author_name":["Lewis Carroll"],"first_publish_year":1865,
+"publisher":["Macmillan"],"cover_i":10527843,"cover_edition_key":"OL31754751M"},{"title":"без ключа"}]}
+""".utf8)
+let olCandidates = OpenLibrary.candidates(from: olSearch, isbn: nil)
+expectEqual(olCandidates.count, 1, "open library: запись без ключа пропущена")
+expectEqual(olCandidates.first?.year ?? "", "1865", "open library: год")
+expectEqual(olCandidates.first?.editionKey ?? "", "OL31754751M", "open library: издание с обложкой")
+if let olCandidate = olCandidates.first {
+    let olResult = OpenLibrary.result(candidate: olCandidate,
+                                      work: ["description": ["type": "/type/text", "value": "A girl falls ([source][1]).\n\n----------\n[1]: https://example.org"],
+                                             "subjects": ["Fiction, fantasy, general", "JUVENILE FICTION", "Accessible book", "Alice (Fictitious character)", "nyt:children=2008"]],
+                                      edition: ["publishers": ["Macmillan and Co."], "publish_date": "1866", "isbn_13": ["9780141439518"]])
+    expectEqual(olResult.metadata.summary, "A girl falls.", "open library: описание без сносок")
+    expectEqual(olResult.metadata.subjects, ["Fiction, fantasy, general", "Juvenile fiction"], "open library: темы без служебных")
+    expectEqual(olResult.metadata.publisher, "Macmillan and Co.", "open library: издатель издания")
+    expectEqual(olResult.metadata.published, "1866", "open library: дата издания")
+    expectEqual(olResult.metadata.isbn, "9780141439518", "open library: ISBN издания")
+    // Черновик окна «Изменить книгу»: поля под замком поиск не трогает, пустое найденное не стирает вписанное
+    let editedBook = Book(ParsedBook(title: "Alice (издание 2)", author: "", cover: nil,
+                                     chapters: [BookChapter(title: "I", paragraphs: ["Alice was beginning to get very tired."])]))
+    editedBook.metadata = BookMetadata(series: "Alice", seriesIndex: 1, publisher: "Своё издательство")
+    expectEqual(editedBook.metadata.series, "Alice", "книга: сведения пишутся в поля и читаются обратно")
+    var draft = BookEditDraft(editedBook)
+    draft.locked = [.title, .publisher]
+    let changed = draft.apply(olResult)
+    expectEqual(draft.title, "Alice (издание 2)", "черновик: название под замком осталось")
+    expectEqual(draft.publisher, "Своё издательство", "черновик: издатель под замком остался")
+    expectEqual(draft.author, "Lewis Carroll", "черновик: автор без замка заполнен")
+    expectEqual(changed, [.author, .published, .isbn, .subjects, .summary], "черновик: список изменённых полей")
+    expectEqual(draft.metadata.seriesIndex ?? -1, 1, "черновик: серия, которую поиск не знает, осталась")
+}
+expectEqual(OpenLibrary.searchTitle("Alice (издание 2)"), "Alice", "open library: поиск без «(издание 2)»")
+expectEqual(OpenLibrary.searchTitle("Dune: Deluxe Edition"), "Dune", "open library: поиск без подзаголовка")
+
 // MARK: - Итог
 
 if failures.isEmpty {

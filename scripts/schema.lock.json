@@ -1,5 +1,5 @@
 {
-  "version": "2.0.0",
+  "version": "3.0.0",
   "models": {
     "Book": [
       "id: UUID",
@@ -22,7 +22,19 @@
       "isTextPending: Bool",
       "format: String",
       "groupName: String",
-      "tags: [String]"
+      "tags: [String]",
+      "subtitle: String",
+      "series: String",
+      "seriesIndex: Double?",
+      "seriesTotal: Int?",
+      "publisher: String",
+      "published: String",
+      "isbn: String",
+      "identifier: String",
+      "subjects: [String]",
+      "summary: String",
+      "language: String",
+      "lockedFields: [String]"
     ],
     "Category": [
       "id: UUID",

@@ -39,6 +39,21 @@ final class Book {
     var groupName: String = ""
     /// Свои теги книги, сколько угодно («фэнтези», «перечитать»…). С версии схемы 2
     var tags: [String] = []
+    /// Подзаголовок, серия, издание, темы и описание — поля BookMetadata (вместе — `metadata`). С версии схемы 3
+    var subtitle: String = ""
+    var series: String = ""
+    var seriesIndex: Double?
+    var seriesTotal: Int?
+    var publisher: String = ""
+    var published: String = ""
+    var isbn: String = ""
+    var identifier: String = ""
+    var subjects: [String] = []
+    var summary: String = ""
+    /// Язык, выбранный вручную в окне «Изменить книгу» («en», «ru»…); пусто — определяем по тексту. С версии схемы 3
+    var language: String = ""
+    /// Поля, которые поиск в интернете не меняет (BookMetadata.Field) — замки в окне «Изменить книгу». С версии схемы 3
+    var lockedFields: [String] = []
 
     /// JSON глав — для большой книги тяжёлый, поэтому `make` делает его в фоне
     nonisolated static func encodeChapters(_ chapters: [BookChapter]) -> Data {
@@ -74,6 +89,28 @@ final class Book {
         paragraphCount = parsed.chapters.reduce(0) { $0 + $1.paragraphs.count }
         self.gutenbergID = gutenbergID
         format = parsed.format
+        metadata = parsed.metadata.cleaned
+    }
+
+    /// Подзаголовок, серия, издание, темы и описание одним значением
+    var metadata: BookMetadata {
+        get {
+            BookMetadata(subtitle: subtitle, series: series, seriesIndex: seriesIndex, seriesTotal: seriesTotal,
+                         publisher: publisher, published: published, isbn: isbn, identifier: identifier,
+                         subjects: subjects, summary: summary)
+        }
+        set {
+            subtitle = newValue.subtitle
+            series = newValue.series
+            seriesIndex = newValue.seriesIndex
+            seriesTotal = newValue.seriesTotal
+            publisher = newValue.publisher
+            published = newValue.published
+            isbn = newValue.isbn
+            identifier = newValue.identifier
+            subjects = newValue.subjects
+            summary = newValue.summary
+        }
     }
 
     var chapters: [BookChapter] {

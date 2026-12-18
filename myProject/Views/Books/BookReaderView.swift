@@ -646,7 +646,8 @@ struct BookReaderView: View {
         guard chapters.isEmpty else { return }
         chapters = decoded.0
         numbering = ChapterNumbering(titles: chapters.map(\.title))
-        language = decoded.1
+        // Язык, выбранный в «Изменить книгу», важнее определённого по тексту
+        language = book.language.isEmpty ? decoded.1 : book.language
         speech.language = isEnglish ? nil : language
         // Запуск в режиме «Чтение» загрузит Kokoro заранее, только если последняя книга английская
         UserDefaults.standard.set(language, forKey: KokoroML.lastBookLanguageKey)

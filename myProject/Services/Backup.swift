@@ -130,6 +130,10 @@ nonisolated struct BackupFile: Codable, Sendable {
         /// Своя группа и теги — в копиях до 2026-12-17 их нет
         var groupName: String?
         var tags: [String]?
+        /// Подзаголовок, серия, издание, описание; язык, выбранный вручную; замки полей — в копиях до 2026-12-18 их нет
+        var metadata: BookMetadata?
+        var language: String?
+        var lockedFields: [String]?
     }
 
     /// Что в копии — для подтверждения перед восстановлением
@@ -219,7 +223,8 @@ enum Backup {
                                   chaptersData: book.chaptersData, position: book.position, furthest: book.furthest,
                                   translationData: book.translationData, alignmentData: book.alignmentData,
                                   bookmarksData: book.bookmarksData, notesData: book.notesData, format: book.format,
-                                  inkData: book.inkData, groupName: book.groupName, tags: book.tags)
+                                  inkData: book.inkData, groupName: book.groupName, tags: book.tags,
+                                  metadata: book.metadata, language: book.language, lockedFields: book.lockedFields)
         } : []
         return BackupFile(includesMedia: includeMedia, words: words, lists: lists, categories: categories, profile: profile,
                           topics: topics, topicRatings: topicRatings, topicComments: topicComments, books: books,
@@ -426,6 +431,9 @@ enum Backup {
             book.hasInk = record.inkData != nil
             book.groupName = record.groupName ?? ""
             book.tags = record.tags ?? []
+            if let metadata = record.metadata { book.metadata = metadata.cleaned }
+            book.language = record.language ?? ""
+            book.lockedFields = record.lockedFields ?? []
             context.insert(book)
         }
 

@@ -34,6 +34,8 @@ struct BookDetailView: View {
     @State private var isConfirmingDelete = false
     @State private var isShowingChapters = false
     @State private var isShowingLabels = false
+    @State private var isEditing = false
+    @State private var isSummaryExpanded = false
     @AppStorage(NeuralVoice.multiVoiceKey) private var multiVoice = false
     @AppStorage(NeuralVoice.dialogueVoiceKey) private var dialogueVoiceID = -1
     /// Разметка говорящих для этой книги (тест «голоса по героям»); nil — нет
@@ -51,6 +53,15 @@ struct BookDetailView: View {
         let titles: [String]
         /// Сколько глав на самом деле: без титула и содержания
         var realChapters: Int { ChapterNumbering(titles: titles).count }
+    }
+
+    /// Язык книги: выбранный в «Изменить книгу», иначе определённый по тексту; nil — текст ещё разбирается
+    private var bookLanguage: String? {
+        book.language.isEmpty ? details?.language : book.language
+    }
+
+    private func language(_ details: Details) -> String {
+        book.language.isEmpty ? details.language : book.language
     }
 
     /// Средняя скорость чтения про себя, слов в минуту
@@ -71,7 +82,11 @@ struct BookDetailView: View {
                     actions.padding(.top, 18)
                     if book.isComic {
                         // Комикс — картинки без текста: ни слов, ни озвучки, ни словаря
-                        row(String(localized: "Страниц"), "\(book.paragraphCount)").padding(.top, 14)
+                        VStack(spacing: 0) {
+                            row(String(localized: "Страниц"), "\(book.paragraphCount)")
+                            editionRows
+                        }
+                        .padding(.top, 14)
                     } else {
                         bookWordsCard.padding(.top, 14)
                         aboutRows.padding(.top, 14)
@@ -82,6 +97,8 @@ struct BookDetailView: View {
                         }
                         if AppScope.hasBookDictionary, AppMode.tapTranslationEnabled { dictionaryButton.padding(.top, 12) }
                     }
+                    if !book.summary.isEmpty { summaryBlock.padding(.top, 22) }
+                    if !book.subjects.isEmpty { subjectsBlock.padding(.top, 18) }
                 }
                 .padding(.horizontal, 24)
                 .padding(.top, 20)
@@ -96,6 +113,16 @@ struct BookDetailView: View {
         .toolbar(.visible, for: .navigationBar)
         .toolbarBackground(.hidden, for: .navigationBar)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button("Изменить") { isEditing = true }
+                    .accessibilityHint("Название, автор, обложка, серия, описание и другие сведения о книге")
+            }
+        }
+        .sheet(isPresented: $isEditing) {
+            BookEditView(book: book)
+                .appThemedColorScheme()
+        }
         .navigationDestination(isPresented: $isReading) {
             if book.isComic {
                 ComicReaderView(book: book)
@@ -143,6 +170,15 @@ struct BookDetailView: View {
             await refreshPersonal()
         }
         .onChange(of: readerLevel) { _, _ in updatePersonal() }
+        // Язык поменяли в «Изменить книгу»: уровень считается только у английских книг
+        .onChange(of: book.language) { _, _ in
+            difficulty = nil
+            personal = nil
+            Task {
+                await loadDifficulty()
+                await refreshPersonal()
+            }
+        }
         // Слова могли выучить в читалке или в карточках книги — пересчитать «Для вас»
         .onChange(of: isReading) { _, reading in if !reading { Task { await refreshPersonal() } } }
         .onChange(of: isReviewingBookWords) { _, reviewing in if !reviewing { Task { await refreshPersonal() } } }
@@ -178,19 +214,41 @@ struct BookDetailView: View {
                 .scaledFont(size: 28, weight: .semibold, design: .serif)
                 .foregroundStyle(Color.brandDark)
                 .multilineTextAlignment(.center)
+            if !book.subtitle.isEmpty {
+                Text(book.subtitle)
+                    .scaledFont(size: 17, design: .serif)
+                    .foregroundStyle(Color.brandDark.opacity(0.8))
+                    .multilineTextAlignment(.center)
+            }
             if !book.author.isEmpty {
                 Text(book.author)
                     .scaledFont(size: 14)
                     .foregroundStyle(Color.brandMuted)
             }
+            if let seriesLine {
+                Text(seriesLine)
+                    .scaledFont(size: 13)
+                    .foregroundStyle(Color.brandMuted)
+                    .multilineTextAlignment(.center)
+            }
         }
+    }
+
+    /// «Хроники Нарнии · книга 2 из 7»
+    private var seriesLine: String? {
+        let series = book.series
+        guard !series.isEmpty else { return nil }
+        let number = BookMetadata.numberText(book.seriesIndex)
+        if number.isEmpty { return String(localized: "Серия: \(series)") }
+        if let total = book.seriesTotal { return String(localized: "\(series) · книга \(number) из \(total)") }
+        return String(localized: "\(series) · книга \(number)")
     }
 
     /// Язык, сколько прочитано, формат файла, сколько читать осталось
     private var chips: some View {
         FlowLayout(spacing: 8) {
-            if let details {
-                chip(Self.languageName(details.language), isSoft: true)
+            if let bookLanguage {
+                chip(Self.languageName(bookLanguage), isSoft: true)
             }
             if let difficulty {
                 Button { isShowingLevel = true } label: {
@@ -421,13 +479,14 @@ struct BookDetailView: View {
     private var aboutRows: some View {
         VStack(spacing: 0) {
             if let details {
-                row(String(localized: "Язык"), Self.languageName(details.language))
+                row(String(localized: "Язык"), Self.languageName(language(details)))
                 LXDivider()
                 row(String(localized: "Глав"), "\(details.realChapters)")
                 LXDivider()
                 row(String(localized: "Слов в книге"), details.words.formatted())
                 LXDivider()
                 row(String(localized: "Всего читать"), duration(minutes: Double(details.words) / Self.wordsPerMinute))
+                editionRows
             } else {
                 ProgressView()
                     .frame(maxWidth: .infinity)
@@ -435,6 +494,48 @@ struct BookDetailView: View {
             }
         }
         .frame(maxWidth: .infinity)
+    }
+
+    /// Издатель, дата издания, ISBN — те, что известны
+    @ViewBuilder
+    private var editionRows: some View {
+        let rows = [(String(localized: "Издатель"), book.publisher), (String(localized: "Издано"), book.published),
+                    (String(localized: "ISBN"), book.isbn)].filter { !$0.1.isEmpty }
+        ForEach(rows, id: \.0) { title, value in
+            LXDivider()
+            row(title, value)
+        }
+    }
+
+    /// Описание: пять строк, «Ещё» — целиком
+    private var summaryBlock: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            LXSectionLabel(text: String(localized: "Описание"))
+            Text(book.summary)
+                .scaledFont(size: 15)
+                .foregroundStyle(Color.brandDark)
+                .lineLimit(isSummaryExpanded ? nil : 5)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            if book.summary.count > 260 || book.summary.contains("\n") {
+                Button(isSummaryExpanded ? String(localized: "Свернуть") : String(localized: "Ещё")) {
+                    withAnimation(.easeInOut(duration: 0.2)) { isSummaryExpanded.toggle() }
+                }
+                .scaledFont(size: 14, weight: .semibold)
+                .foregroundStyle(AppDesign.isSketch ? Color.brandDark : Color.brandTint)
+                .buttonStyle(.plain)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var subjectsBlock: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            LXSectionLabel(text: String(localized: "Темы"))
+            FlowLayout(spacing: 8, centered: false) {
+                ForEach(book.subjects, id: \.self) { chip($0, isSoft: false) }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func row(_ title: String, _ value: String) -> some View {
@@ -455,7 +556,7 @@ struct BookDetailView: View {
 
     /// Голос, которым сейчас читается книга; nil — нейросетевого нет, записать нечего
     private var audiobookVoice: NeuralVoice.BookVoice? {
-        details.flatMap { NeuralVoice.shared.bookVoice(language: $0.language) }
+        bookLanguage.flatMap { NeuralVoice.shared.bookVoice(language: $0) }
     }
 
     /// Ключ записи: у многоголосой — вместе с голосом реплик (это отдельная запись)
@@ -575,7 +676,7 @@ struct BookDetailView: View {
                     multiVoiceControls
                     if !complete {
                         audiobookButton(recordedChapters == 0 && startedSet.isEmpty ? String(localized: "Записать озвучку") : String(localized: "Продолжить запись"), systemImage: "arrow.down.circle") {
-                            recorder.start(bookID: book.id, title: book.title, chaptersData: book.chaptersData, language: details.language)
+                            recorder.start(bookID: book.id, title: book.title, chaptersData: book.chaptersData, language: language(details))
                         }
                     }
                     if audioSize > 0 {
@@ -657,7 +758,7 @@ struct BookDetailView: View {
                 isReading = true
             } else if !isBusy, audiobookVoice != nil {
                 recorder.start(bookID: book.id, title: book.title, chaptersData: book.chaptersData,
-                               language: details.language, only: [index])
+                               language: language(details), only: [index])
             }
         } label: {
             HStack(spacing: 10) {
@@ -713,7 +814,7 @@ struct BookDetailView: View {
         // ~150 слов в минуту речи
         let estimate = Double(details.words) / 150 * AudiobookStore.megabytesPerMinute
         let dialogue = multiVoice ? narratorKokoroID.map { String(localized: ", реплики — \(dialogueVoice(narrator: $0).name)") } ?? "" : ""
-        return String(localized: "Не записана. Размер около \(Int(estimate.rounded())) МБ, запись идёт, пока приложение открыто. Голос: \(NeuralVoice.shared.bookVoiceTitle(details.language))\(dialogue).")
+        return String(localized: "Не записана. Размер около \(Int(estimate.rounded())) МБ, запись идёт, пока приложение открыто. Голос: \(NeuralVoice.shared.bookVoiceTitle(language(details)))\(dialogue).")
     }
 
     private func audiobookButton(_ title: String, systemImage: String, role: ButtonRole? = nil, action: @escaping () -> Void) -> some View {
@@ -768,7 +869,7 @@ struct BookDetailView: View {
 
     /// Уровень английской книги: из сохранённого или подсчётом в фоне (секунда-две на толстой книге)
     private func loadDifficulty() async {
-        guard difficulty == nil, details?.language == BookLanguage.english else { return }
+        guard difficulty == nil, bookLanguage == BookLanguage.english else { return }
         let data = book.chaptersData
         let key = BookDifficulty.cacheKey(book: book.id, textSize: data.count)
         difficulty = await Task.detached(priority: .utility) {

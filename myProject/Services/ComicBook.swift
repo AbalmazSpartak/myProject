@@ -52,7 +52,30 @@ nonisolated enum ComicBook {
         let (title, author) = details(info, fileName: fileName)
         return ParsedBook(title: title, author: author, cover: cover(from: firstImage),
                           chapters: [BookChapter(title: "Страницы", paragraphs: pages.map(\.name))],
-                          format: "CBZ", comicArchive: file)
+                          format: "CBZ", comicArchive: file, metadata: metadata(info))
+    }
+
+    /// Серия, номер выпуска, издатель, год, жанры и описание из ComicInfo.xml
+    static func metadata(_ info: String?) -> BookMetadata {
+        guard let info else { return BookMetadata() }
+        func value(_ tag: String) -> String {
+            guard let text = EPUBDocument.firstMatch("<\(tag)>([\\s\\S]*?)</\(tag)>", in: info) else { return "" }
+            return HTMLText.decoded(text).trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        var result = BookMetadata()
+        result.series = value("Series")
+        result.seriesIndex = BookMetadata.number(from: value("Number"))
+        result.seriesTotal = Int(value("Count"))
+        // Название выпуска — подзаголовок, когда названием книги стала «Серия #номер»
+        if !result.series.isEmpty { result.subtitle = value("Title") }
+        result.publisher = value("Publisher")
+        result.published = [value("Year"), value("Month"), value("Day")].prefix { !$0.isEmpty }
+            .enumerated().map { $0.offset == 0 ? $0.element : String(repeating: "0", count: max(0, 2 - $0.element.count)) + $0.element }
+            .joined(separator: "-")
+        result.subjects = BookMetadata.subjects(from: value("Genre")) + BookMetadata.subjects(from: value("Tags"))
+        result.summary = value("Summary")
+        result.isbn = BookMetadata.isbn(from: value("GTIN")) ?? ""
+        return result.cleaned
     }
 
     /// Название и автор из ComicInfo.xml (стандарт ComicRack): «Серия #номер» или <Title>, автор — <Writer>; иначе имя файла
