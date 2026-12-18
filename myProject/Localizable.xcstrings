@@ -2241,6 +2241,22 @@
         }
       }
     },
+    "Библиотеку" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Library"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Библиотеку"
+          }
+        }
+      }
+    },
     "Бирюзовый" : {
       "localizations" : {
         "en" : {
@@ -8337,6 +8353,22 @@
         }
       }
     },
+    "Книга — та, что в «Библиотеке» в «Продолжить чтение»: откроется там, где вы остановились, а закроете — будет библиотека. Срабатывает, когда приложение запускается заново; из фона оно и так возвращается туда, где вы были." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The book is the one under “Continue reading” in the Library: it opens where you left off, and closing it takes you to the Library. This works when the app starts from scratch; coming back from the background, it already returns to where you were."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Книга — та, что в «Библиотеке» в «Продолжить чтение»: откроется там, где вы остановились, а закроете — будет библиотека. Срабатывает, когда приложение запускается заново; из фона оно и так возвращается туда, где вы были."
+          }
+        }
+      }
+    },
     "Книга, в которую издатель вложил свой шрифт, идёт им. Остальные — шрифтом, выбранным выше." : {
       "localizations" : {
         "en" : {
@@ -12177,6 +12209,22 @@
         }
       }
     },
+    "Открывать" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открывать"
+          }
+        }
+      }
+    },
     "Открываю книгу…" : {
       "localizations" : {
         "en" : {
@@ -14541,6 +14589,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Предыдущая глава"
+          }
+        }
+      }
+    },
+    "При запуске" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "At launch"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "При запуске"
           }
         }
       }
@@ -20593,6 +20657,22 @@
         }
       }
     },
+    "Читаемую книгу" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Current book"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Читаемую книгу"
+          }
+        }
+      }
+    },
     "Читает книги" : {
       "localizations" : {
         "en" : {
@@ -20845,6 +20925,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Что значит уровень и как его считали"
+          }
+        }
+      }
+    },
+    "Чтобы при запуске сразу открывалась книга, которую вы читаете, — Настройки → «При запуске» → «Читаемую книгу»." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To open the book you’re reading right away at launch: Settings → “At launch” → “Current book”."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чтобы при запуске сразу открывалась книга, которую вы читаете, — Настройки → «При запуске» → «Читаемую книгу»."
           }
         }
       }

@@ -70,6 +70,8 @@ struct ContentView: View {
             case .reading: ReaderTabsView(onProfile: $onProfile)
             }
         }
+        // Настройки → «При запуске» → «Читаемую книгу»
+        .task { await openBookAtLaunch() }
         .onOpenURL { url in
             // Файл книги из «Файлов» или «Поделиться»: импортируем и сразу открываем
             if url.isFileURL, BookImport.isBookFile(url) {
@@ -177,6 +179,20 @@ struct ContentView: View {
         default:
             return
         }
+    }
+
+    /// Запуск с «Читаемой книгой» (LaunchScreen): последняя открытая книга — в той же читалке, что у виджета; закрыли — главная.
+    /// Только в «Чтении» и не поверх выбора режима. Виджет, файл, Siri и поиск iPhone важнее: их ссылка приходит
+    /// чуть позже первого кадра, поэтому сначала короткая пауза
+    private func openBookAtLaunch() async {
+        guard LaunchScreen.takeLaunch(), LaunchScreen.current == .book else { return }
+        let reading = readerOnly || (!learningOnly && mode == .reading)
+        guard reading, modeChosen, !asksOnLaunch else { return }
+        do { try await Task.sleep(for: .milliseconds(400)) } catch { return }
+        guard widgetBook == nil, !routedReview, routedWord == nil, lastOpened == nil, !isOpeningFile, pendingImport == nil,
+              let book = LaunchScreen.book(in: modelContext) else { return }
+        widgetListens = false
+        widgetBook = book
     }
 
     /// Уже открыто что-то из ссылок — сначала закрыть: два окна поверх одного места SwiftUI не покажет

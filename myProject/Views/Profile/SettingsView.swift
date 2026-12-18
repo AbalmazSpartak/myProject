@@ -27,6 +27,7 @@ struct SettingsView: View {
     @AppStorage(AppMode.learningOnlyKey) private var learningOnly = false
     @AppStorage(BookPersonalFit.levelKey) private var readerLevel = ""
     @AppStorage(AppLanguage.storageKey) private var appLanguage = ""
+    @AppStorage(LaunchScreen.storageKey) private var launchScreen = LaunchScreen.home
     @State private var askRestart = false
     /// После перестройки из «Оформления» — сразу открыть его снова
     @State private var showAppearance = false
@@ -144,6 +145,20 @@ struct SettingsView: View {
         }
     }
 
+    /// Что открыть при запуске: библиотеку или книгу, которую читаете (LaunchScreen). Только в «Чтении»
+    private var launchSection: some View {
+        Section {
+            Picker("Открывать", selection: $launchScreen) {
+                ForEach(LaunchScreen.allCases) { Text($0.title).tag($0) }
+            }
+        } header: {
+            Self.header(String(localized: "При запуске"))
+        } footer: {
+            Text("Книга — та, что в «Библиотеке» в «Продолжить чтение»: откроется там, где вы остановились, а закроете — будет библиотека. Срабатывает, когда приложение запускается заново; из фона оно и так возвращается туда, где вы были.")
+                .textSelection(.enabled)
+        }
+    }
+
     /// Язык интерфейса: действует со следующего запуска (как выбор языка приложения в Настройках iPhone)
     private var languageSection: some View {
         Section {
@@ -218,6 +233,8 @@ struct SettingsView: View {
                         modeSection
                         speechLink
                     }
+
+                    if mode == .reading { launchSection }
 
                     if AppScope.hasLanguageSwitch { languageSection }
 
