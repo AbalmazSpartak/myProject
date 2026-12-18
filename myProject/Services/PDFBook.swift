@@ -59,7 +59,9 @@ nonisolated enum PDFBook {
             chapters = try BookParser.parseText(Data(all.joined(separator: "\n\n").utf8), title: title).chapters
         }
         chapters = withMarkedHeadings(chapters)
+        // Знак оглавления снимается после чистки: иначе строки «Глава 1», «Глава 2»… из оглавления она примет за начала глав
         chapters = withoutRepeatedChapters(BookCleanup.clean(chapters, title: title, author: author)).map(withTitleFromFirstParagraph)
+            .map(withoutContentsMarks)
         guard !chapters.isEmpty else { throw Failure.noText }
         return chapters
     }
@@ -143,10 +145,11 @@ nonisolated enum PDFBook {
         return BookChapter(title: heading + ". " + sentenceCase(first), paragraphs: Array(chapter.paragraphs.dropFirst()))
     }
 
-    /// Строка со знаком headingMark начинает новую главу (если она не первая в главе); знаки разметки — долой
+    /// Строка со знаком headingMark начинает новую главу (если она не первая в главе); знак headingMark — долой
+    /// (contentsMark остаётся до конца разбора — его снимает withoutContentsMarks)
     static func withMarkedHeadings(_ chapters: [BookChapter]) -> [BookChapter] {
         func unmarked(_ text: String) -> String {
-            text.replacingOccurrences(of: contentsMark, with: "").replacingOccurrences(of: headingMark, with: "")
+            text.replacingOccurrences(of: headingMark, with: "")
         }
         return chapters.flatMap { chapter -> [BookChapter] in
             // «ЧАСТЬ ПЕРВАЯ. Стоимость компании. Оглавление первой части. Глава 1» (заглавные строки после «Часть …» склеились
@@ -158,7 +161,7 @@ nonisolated enum PDFBook {
                     .map { unmarked($0).trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
                 title = String(title[..<cut.lowerBound])
             }
-            var result = [BookChapter(title: unmarked(title), paragraphs: head)]
+            var result = [BookChapter(title: unmarked(title).replacingOccurrences(of: contentsMark, with: ""), paragraphs: head)]
             for paragraph in chapter.paragraphs {
                 if paragraph.hasPrefix(headingMark), !result[result.count - 1].paragraphs.isEmpty {
                     result.append(BookChapter(title: unmarked(paragraph), paragraphs: []))
@@ -168,6 +171,11 @@ nonisolated enum PDFBook {
             }
             return result.filter { !$0.paragraphs.isEmpty }
         }
+    }
+
+    static func withoutContentsMarks(_ chapter: BookChapter) -> BookChapter {
+        func unmarked(_ text: String) -> String { text.replacingOccurrences(of: contentsMark, with: "") }
+        return BookChapter(title: unmarked(chapter.title), paragraphs: chapter.paragraphs.map(unmarked))
     }
 
     /// «Глава 21» встречается дважды, и первая стоит не по порядку (до неё нет «Главы 20», после — нет «Главы 22»):
@@ -230,6 +238,8 @@ nonisolated enum PDFBook {
     /// Текст страницы скана: строки сверху вниз, а на месте схемы или таблицы — строка-картинка (если её удалось сохранить)
     static func scanText(image: CGImage, lines: [PDFFigures.Line], writer: PDFFigureWriter?) -> String {
         let lines = lines.map { PDFFigures.Line(text: fixedHeading($0.text), box: $0.box) }
+        // Оглавление — пунктами, без картинок (ряды точек похожи на линейки таблицы)
+        if isContentsLayout(lines) { return contentsText(lines) }
         guard let writer, let ink = PDFFigures.InkGrid(image: image) else {
             return PDFFigures.pageText(lines: lines, regions: [], ids: [])
         }
@@ -471,6 +481,8 @@ nonisolated enum PDFBook {
         }
         for line in lines {
             if line.isEmpty { flush(); continue }
+            // Пункт оглавления — всегда с новой строки (и первый на странице не клеится к последнему на прошлой)
+            if line.hasPrefix(contentsMark) { flush() }
             if let figure = PDFFigures.figureLine(line) {
                 waiting.append(figure)
                 if current.isEmpty { flush() }

@@ -237,6 +237,50 @@ expect(PDFBook.isContentsPage(contentsLines), "три строки «Глава 
 expect(PDFBook.withoutContentsHeadings(contentsLines).dropFirst().allSatisfy { !BookParser.isHeading($0) },
        "строки оглавления не похожи на начало главы")
 expect(!PDFBook.isContentsPage(["Глава 1", "Текст главы, обычная строка."]), "начало главы — не оглавление")
+// Оглавление скана: номер страницы Vision читает отдельной строкой у правого края — страница узнаётся по виду,
+// пункт с переносом — одной строкой, без точек, номеров и шапки «viii Содержание»
+func scanLine(_ text: String, x: CGFloat, y: CGFloat, width: CGFloat = 0.05, height: CGFloat = 0.015) -> PDFFigures.Line {
+    PDFFigures.Line(text: text, box: CGRect(x: x, y: y, width: width, height: height))
+}
+let contentsScan: [PDFFigures.Line] = [
+    scanLine("viii Содержание", x: 0.8, y: 0.97),
+    scanLine("Глава 9. Анализ результатов", x: 0.002, y: 0.93), scanLine("180", x: 0.95, y: 0.93),
+    scanLine("ДРУГИЕ ПОДХОДЫ ..", x: 0.04, y: 0.90), scanLine(".176", x: 0.95, y: 0.90),
+    scanLine("Использование реальных, вместо номинальных,", x: 0.084, y: 0.87),
+    scanLine("денежных потоков и ставок", x: 0.116, y: 0.85), scanLine(". 177", x: 0.95, y: 0.85),
+    scanLine("Покрытие процента ...", x: 0.08, y: 0.82), scanLine("... 199", x: 0.94, y: 0.82),
+    scanLine("Норма инвестирования", x: 0.08, y: 0.79), scanLine("201", x: 0.95, y: 0.79),
+    scanLine("Коэффициент выплат", x: 0.08, y: 0.76), scanLine("—", x: 0.97, y: 0.76),
+    scanLine("Медицинское обеспечение", x: 0.08, y: 0.73),
+    scanLine("Капитализация расходов", x: 0.08, y: 0.70), scanLine("203", x: 0.95, y: 0.70),
+    scanLine("РЕЗЮМЕ.", x: 0.04, y: 0.67), scanLine("205", x: 0.95, y: 0.67),
+    scanLine("Глава 10. Затраты на капитал", x: 0.002, y: 0.62), scanLine("228", x: 0.95, y: 0.62),
+]
+expect(PDFBook.isContentsLayout(contentsScan), "номера у правого края и ряды точек — страница оглавления")
+expectEqual(PDFBook.contentsText(contentsScan).components(separatedBy: "\n\n"),
+            ["Глава 9. Анализ результатов", "ДРУГИЕ ПОДХОДЫ", "Использование реальных, вместо номинальных, денежных потоков и ставок",
+             "Покрытие процента", "Норма инвестирования", "Коэффициент выплат", "Медицинское обеспечение", "Капитализация расходов",
+             "РЕЗЮМЕ", "Глава 10. Затраты на капитал"].map { PDFBook.contentsMark + $0 },
+            "оглавление скана — пунктами, перенос склеен, без точек, номеров и шапки")
+let titledContents = [scanLine("Содержание", x: 0.35, y: 0.96, width: 0.3, height: 0.034)] + contentsScan.dropFirst()
+expectEqual(PDFBook.contentsText(titledContents).components(separatedBy: "\n\n").first ?? "", PDFBook.contentsMark + "Содержание",
+            "крупное «Содержание» посередине — заголовок, остаётся")
+let tableScan = (0..<10).flatMap { row -> [PDFFigures.Line] in
+    let y = 0.9 - CGFloat(row) * 0.03
+    return [scanLine("Компания \(row)", x: 0.05, y: y), scanLine("\(row * 7)", x: 0.5, y: y), scanLine("\(row * 3)", x: 0.95, y: y)]
+}
+expect(!PDFBook.isContentsLayout(tableScan), "таблица с числами в нескольких столбцах — не оглавление")
+expect(!PDFBook.isContentsLayout([scanLine("Обычный текст страницы.", x: 0.05, y: 0.9), scanLine("17", x: 0.95, y: 0.97)]),
+       "страница текста с номером — не оглавление")
+// Строки «Глава 1», «Глава 2» из оглавления не перекраивают книгу (общая чистка глав видит их только без знака)
+let contentsPage = (["Глава 1. Начало"] + (1...5).map { "Раздел \($0)" } + ["Глава 2. Конец"] + (6...10).map { "Раздел \($0)" })
+    .map { PDFBook.contentsMark + $0 }.joined(separator: "\n\n")
+let chapterText = "Это обычный текст главы, в нём много слов и длинные строки, как на странице книги.\nИ вторая строка того же абзаца тоже длинная, до конца."
+let contentsBook = (try? PDFBook.bookChapters(pageTexts: [contentsPage, "ГЛАВА 1\nНачало\n" + chapterText, chapterText, "ГЛАВА 2\nКонец\n" + chapterText],
+                                              outline: [], pageCount: 4, title: "Книга", author: "")) ?? []
+expectEqual(contentsBook.map(\.title).suffix(2), ["Глава 1. Начало", "Глава 2. Конец"], "главы — по настоящим заголовкам, не по оглавлению")
+expect(contentsBook.first?.paragraphs.contains("Раздел 5") == true, "оглавление осталось в начале книги")
+expect(!contentsBook.flatMap(\.paragraphs).contains { $0.contains(PDFBook.contentsMark) }, "знак оглавления снят")
 // «Приложение» вверху страницы — новая глава с названием из строк ниже; «Предметный / указатель» — тоже
 let appendixPage = PDFBook.withJoinedTitles(["ПРИЛОЖЕНИЕ", "Еще о модели", "приведенной стоимости", "В главе 8 мы описали модель скорректированной приведенной стоимости."])
 let appendixBook = PDFBook.withMarkedHeadings([BookChapter(title: "Глава 22", paragraphs: ["Текст главы."] + PDFBook.paragraphs(from: [appendixPage.joined(separator: "\n")]))])
