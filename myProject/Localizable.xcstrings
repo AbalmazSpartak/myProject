@@ -673,6 +673,22 @@
         }
       }
     },
+    "Open Library просит подождать: слишком много запросов подряд. Попробуйте через минуту." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Library asks you to wait: too many requests in a row. Please try again in a minute."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Library просит подождать: слишком много запросов подряд. Попробуйте через минуту."
+          }
+        }
+      }
+    },
     "Open Library сейчас не отвечает — сбой на их стороне. Попробуйте позже." : {
       "localizations" : {
         "en" : {
