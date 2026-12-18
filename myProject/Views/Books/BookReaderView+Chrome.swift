@@ -45,6 +45,10 @@ extension BookReaderView {
                 }
                 .accessibilityLabel(listeningIsPlaying ? "Пауза" : "Слушать")
             }
+            // Добавляется книга (файл из «Поделиться» или «Файлов»): ход — здесь, у ▶, а не окном поверх текста
+            if BookImportProgress.shared.isRunning {
+                BookImportCapsule(color: style.text)
+            }
             Spacer()
             // Выделил и отпустил палец — сразу выбранное действие, без меню выделения
             ReaderQuickActionButton(color: style.text)

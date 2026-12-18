@@ -12225,6 +12225,22 @@
         }
       }
     },
+    "Открываю книгу" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opening the book"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открываю книгу"
+          }
+        }
+      }
+    },
     "Открываю книгу…" : {
       "localizations" : {
         "en" : {
@@ -13725,6 +13741,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Подписки"
+          }
+        }
+      }
+    },
+    "Подробнее" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Details"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подробнее"
           }
         }
       }
@@ -15473,6 +15505,22 @@
         }
       }
     },
+    "Распознаю скан: %lld%%, страница %lld из %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recognizing the scan: %lld%%, page %lld of %lld"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Распознаю скан: %lld%%, страница %lld из %lld"
+          }
+        }
+      }
+    },
     "Распознаю текст: страница %lld из %lld" : {
       "localizations" : {
         "en" : {
@@ -16509,6 +16557,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Системный голос"
+          }
+        }
+      }
+    },
+    "Скан %lld%%" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scan %lld%%"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скан %lld%%"
           }
         }
       }
@@ -21277,6 +21341,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Это скан, поэтому дольше обычного"
+          }
+        }
+      }
+    },
+    "Это скан, поэтому дольше обычного. Можно читать дальше — книга откроется сама, когда будет готова." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It’s a scan, so it takes longer than usual. You can keep reading — the book will open by itself when it’s ready."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Это скан, поэтому дольше обычного. Можно читать дальше — книга откроется сама, когда будет готова."
           }
         }
       }

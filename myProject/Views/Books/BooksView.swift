@@ -24,8 +24,6 @@ struct BooksView: View {
     @State private var isShowingOPDS = false
     @State private var isShowingFeed = false
     @State private var isShowingBrowser = false
-    @State private var isParsing = false
-    @State private var importProgress = BookImportProgress()
     @State private var errorMessage: String?
     /// Файл похож на книгу из библиотеки — ждёт решения человека
     @State private var pendingImport: PendingBookImport?
@@ -113,9 +111,6 @@ struct BooksView: View {
                 CatHouseView(width: 104)
                     .padding(.trailing, 6)
             }
-        }
-        .overlay {
-            if isParsing { BookImportProgressView(progress: importProgress) }
         }
         .bookImportPrompts(pending: $pendingImport, books: books, onAdded: { openedBook = $0 }, onOpenExisting: { openedBook = $0 })
         .navigationDestination(item: $openedBook) { book in
@@ -473,11 +468,12 @@ struct BooksView: View {
     // MARK: - Загрузка из «Файлов»
 
     private func importBook(_ url: URL) async {
-        isParsing = true
-        importProgress.reset()
-        defer { isParsing = false }
+        // Ход — капсулой (BookImportProgress): над нижней панелью, в шапке читалки у ▶ или вверху экрана
+        let progress = BookImportProgress.shared
+        progress.begin()
+        defer { progress.end() }
         do {
-            let report = importProgress.report
+            let report = progress.report
             let parsed = try await Task.detached(priority: .userInitiated) { try BookImport.parse(url, progress: report) }.value
             // Дубль или другое издание — спросим; новая книга добавляется сразу
             if let book = await BookImportCheck.add(parsed, books: books, context: modelContext, pending: $pendingImport) {

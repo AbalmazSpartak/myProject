@@ -534,16 +534,29 @@ private struct SketchTabBarInset: ViewModifier {
     private var hasModeToggle: Bool { !readerOnly && !learningOnly }
 
     func body(content: Content) -> some View {
+        // Ход добавления книги (скан распознаётся) — капсулой над нижней панелью, как мини-плеер: вверху она закрывала бы кнопки экранов
         if let config {
             content
                 .toolbar(.hidden, for: .tabBar)
                 .safeAreaInset(edge: .bottom, spacing: 0) {
-                    if !isKeyboardShown { bar(config) }
+                    if !isKeyboardShown {
+                        bar(config)
+                            .overlay(alignment: .top) {
+                                BookImportFloatingCapsule()
+                                    .alignmentGuide(.top) { $0[.bottom] + 10 }
+                            }
+                    }
                 }
+                .bookImportHost()
                 .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in isKeyboardShown = true }
                 .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in isKeyboardShown = false }
         } else {
             content
+                .overlay(alignment: .bottom) {
+                    BookImportFloatingCapsule()
+                        .padding(.bottom, 10)
+                }
+                .bookImportHost()
         }
     }
 
