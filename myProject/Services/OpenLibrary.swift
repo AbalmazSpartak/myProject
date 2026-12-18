@@ -5,6 +5,8 @@ import Foundation
 nonisolated enum OpenLibrary {
     /// Сайт ответил ошибкой сервера (5xx): у них сбой, интернет у человека в порядке
     struct ServerDown: Error {}
+    /// Слишком много запросов (429): Open Library пускает 1–3 запроса в секунду с одного адреса
+    struct TooManyRequests: Error {}
 
     /// Найденное произведение — строка в списке «Найдено в Open Library»
     struct Candidate: Identifiable, Hashable, Sendable {
@@ -168,6 +170,7 @@ nonisolated enum OpenLibrary {
         let (data, response) = try await URLSession.shared.data(for: request)
         guard let http = response as? HTTPURLResponse else { throw URLError(.badServerResponse) }
         if http.statusCode >= 500 { throw ServerDown() }
+        if http.statusCode == 429 { throw TooManyRequests() }
         guard http.statusCode == 200 else { throw URLError(.badServerResponse) }
         return data
     }
@@ -181,6 +184,9 @@ nonisolated enum OpenLibrary {
     static func failureText(_ error: Error) -> String {
         if error is ServerDown {
             return String(localized: "Open Library сейчас не отвечает — сбой на их стороне. Попробуйте позже.")
+        }
+        if error is TooManyRequests {
+            return String(localized: "Open Library просит подождать: слишком много запросов подряд. Попробуйте через минуту.")
         }
         return String(localized: "Нет связи с Open Library. Проверьте интернет и попробуйте ещё раз.")
     }
