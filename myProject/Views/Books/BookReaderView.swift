@@ -181,6 +181,8 @@ struct BookReaderView: View {
     @State var speech = ReaderSpeech()
     /// Глава дочитана вслух — следующую начать читать, как только она готова
     @State var continuesReading = false
+    /// Автопрокрутка: капсула внизу, страницы листаются сами, экран не гаснет
+    @State var autoScroll = ReaderAutoScroll()
     @AppStorage(ReaderSpeech.speedKey) var speechSpeed = 1.0
 
     nonisolated static let wordScheme = "wlword"
@@ -299,6 +301,7 @@ struct BookReaderView: View {
                     plainChapter: { chapters.indices.contains($0) ? chapters[$0].paragraphs : nil },
                     figures: figures,
                     onFigure: openFigure,
+                    autoScroll: autoScroll,
                     pages: readyPages?.pages ?? [],
                     page: readyPages?.page ?? 0,
                     paginatedKey: readyPages?.key ?? ""
@@ -356,7 +359,11 @@ struct BookReaderView: View {
                     panelInset: scrollBottomInset - bottomBarHeight,
                     figures: figures,
                     background: style.background,
-                    onFigure: openFigure
+                    onFigure: openFigure,
+                    autoScroll: autoScroll,
+                    onAutoScrollEnd: {
+                        if chapterIndex + 1 < chapters.count { go(to: chapterIndex + 1) } else { autoScroll.stop() }
+                    }
                 ) {
                     chapterNavigation
                 }
@@ -420,6 +427,8 @@ struct BookReaderView: View {
             // Вышли из плеера или посреди чтения вслух — место озвучки; на паузе в тексте место уже по прокрутке
             if isShowingPlayer || speech.isPlaying { rememberSpeechPlace() }
             speech.stop()
+            if autoScroll.isRunning { UIApplication.shared.isIdleTimerDisabled = false }
+            autoScroll.stop()
             // Вышли из книги — диктор тоже замолкает, как и нейроголос: звука, которым нечем управлять, не остаётся
             if livePlayer.isCurrent(book.id) { livePlayer.pause() }
         }
@@ -562,6 +571,10 @@ struct BookReaderView: View {
         .onChange(of: chapterIndex) { old, new in
             if new == old + 1 { catCelebrate += 1 }
         }
+        // Автопрокрутка — капсула над нижней строкой страницы и над мини-плеером
+        .modifier(ReaderAutoScrollHost(autoScroll: autoScroll, color: style.text, isHidden: isShowingPlayer,
+                                       bottom: max(style.layout == .pages ? style.page.bottom : 12, bottomOverlayHeight) + 6,
+                                       isVoicePlaying: speech.isPlaying || livePlayer.isPlaying))
         .overlay(alignment: .bottom) {
             if !mark.pageQuery.isEmpty {
                 Button { mark.pageQuery = "" } label: {

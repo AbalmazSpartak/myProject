@@ -61,6 +61,7 @@ extension BookReaderView {
                 }
                 .accessibilityLabel("Рисовать на странице")
             }
+            readingModeMenu
             LXMenu {
                 if AppScope.hasVoice {
                     Button { isShowingPlayer = true } label: {
@@ -176,7 +177,8 @@ extension BookReaderView {
     }
 
     func setChromeHidden(_ hidden: Bool) {
-        guard hidden != isChromeHidden else { return }
+        // Пока идёт автопрокрутка, шапки нет — внизу её капсула; выключили (✕) — шапка снова по нажатию
+        guard hidden != isChromeHidden, hidden || !autoScroll.isOn else { return }
         withAnimation(.easeInOut(duration: 0.2)) { isChromeHidden = hidden }
     }
 
@@ -488,6 +490,59 @@ extension BookReaderView {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+    }
+
+    /// Кнопка режима чтения: значок — текущий режим. Страницы и прокрутка — то же, что в «Оформлении»;
+    /// автопрокрутка — с открытой страницы; абзац и быстрое чтение — пока серые, «Скоро»
+    private var readingModeMenu: some View {
+        LXMenu {
+            LXMenuPicker(title: String(localized: "Режим чтения"), selection: layoutBinding, options: ReaderLayout.allCases) { layout in
+                Label(layout.title, systemImage: layout.icon)
+            }
+            Section {
+                Button(action: startAutoScroll) {
+                    Label("Автопрокрутка", systemImage: "play.square")
+                }
+                comingSoon("Режим абзаца", icon: "text.alignleft")
+                comingSoon("Режим быстрого чтения", icon: "hare")
+            }
+        } label: {
+            Image(systemName: style.layout.icon)
+                .scaledFont(size: 21)
+                .foregroundColor(style.text)
+        }
+        .accessibilityLabel("Режим чтения")
+    }
+
+    /// Автопрокрутка с открытой страницы: голос и рисование останавливаются, шапка прячется
+    func startAutoScroll() {
+        finishDrawing()
+        if speech.isPlaying || speech.paragraph != nil { speech.stop() }
+        if livePlayer.isPlaying { livePlayer.pause() }
+        setChromeHidden(true)
+        autoScroll.start()
+    }
+
+    private func comingSoon(_ title: LocalizedStringKey, icon: String) -> some View {
+        Button {} label: {
+            Label {
+                Text(title)
+                Text("Скоро")
+            } icon: {
+                Image(systemName: icon)
+            }
+        }
+        .disabled(true)
+    }
+
+    private var layoutBinding: Binding<ReaderLayout> {
+        Binding(
+            get: { style.layout },
+            set: { layout in
+                UserDefaults.standard.set(layout.rawValue, forKey: ReaderSettings.layoutKey)
+                style = .current(book: book.id)
+            }
+        )
     }
 
     var isNight: Bool { (style.colorScheme ?? systemScheme) == .dark }

@@ -164,6 +164,14 @@ enum ReaderLayout: String, CaseIterable, Identifiable {
         case .scroll: return String(localized: "Прокрутка")
         }
     }
+
+    /// Значок кнопки режима в шапке читалки
+    var icon: String {
+        switch self {
+        case .pages: return "book.pages"
+        case .scroll: return "scroll"
+        }
+    }
 }
 
 /// Анимация листания страниц

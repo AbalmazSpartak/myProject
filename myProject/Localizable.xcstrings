@@ -1777,6 +1777,22 @@
         }
       }
     },
+    "Автопрокрутка" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auto-scroll"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Автопрокрутка"
+          }
+        }
+      }
+    },
     "Автор" : {
       "localizations" : {
         "en" : {
@@ -2161,6 +2177,22 @@
         }
       }
     },
+    "Без сглаживания" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No smoothing"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Без сглаживания"
+          }
+        }
+      }
+    },
     "Без тегов" : {
       "localizations" : {
         "en" : {
@@ -2349,6 +2381,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Бумага"
+          }
+        }
+      }
+    },
+    "Быстрее" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Faster"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Быстрее"
           }
         }
       }
@@ -4353,6 +4401,22 @@
         }
       }
     },
+    "Выключить автопрокрутку" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn off auto-scroll"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выключить автопрокрутку"
+          }
+        }
+      }
+    },
     "Выражение · %@" : {
       "localizations" : {
         "en" : {
@@ -5165,6 +5229,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Группы"
+          }
+        }
+      }
+    },
+    "Дальше" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resume"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Дальше"
           }
         }
       }
@@ -9101,6 +9181,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Маркер"
+          }
+        }
+      }
+    },
+    "Медленнее" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slower"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Медленнее"
           }
         }
       }
@@ -15601,6 +15697,54 @@
         }
       }
     },
+    "Режим абзаца" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paragraph mode"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Режим абзаца"
+          }
+        }
+      }
+    },
+    "Режим быстрого чтения" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speed reading"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Режим быстрого чтения"
+          }
+        }
+      }
+    },
+    "Режим чтения" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reading mode"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Режим чтения"
+          }
+        }
+      }
+    },
     "Режим: Обучение" : {
       "localizations" : {
         "en" : {
@@ -16321,6 +16465,22 @@
         }
       }
     },
+    "Сглаживание линий" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Line smoothing"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сглаживание линий"
+          }
+        }
+      }
+    },
     "Сдвиг" : {
       "localizations" : {
         "en" : {
@@ -16541,6 +16701,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Серия: %lld %@. Рекорд %lld"
+          }
+        }
+      }
+    },
+    "Сильное" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Strong"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сильное"
           }
         }
       }
@@ -17121,6 +17297,22 @@
         }
       }
     },
+    "Скоро" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coming soon"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скоро"
+          }
+        }
+      }
+    },
     "Скоро: график появится, когда приложение начнёт считать." : {
       "localizations" : {
         "en" : {
@@ -17185,6 +17377,22 @@
         }
       }
     },
+    "Скорость автопрокрутки" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auto-scroll speed"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скорость автопрокрутки"
+          }
+        }
+      }
+    },
     "Скорость речи" : {
       "localizations" : {
         "en" : {
@@ -17245,6 +17453,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Скрыть рисунки"
+          }
+        }
+      }
+    },
+    "Слабое" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Light"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Слабое"
           }
         }
       }
@@ -18717,6 +18941,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Сразу читать вслух"
+          }
+        }
+      }
+    },
+    "Среднее" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Medium"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Среднее"
           }
         }
       }

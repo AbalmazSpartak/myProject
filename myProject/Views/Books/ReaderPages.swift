@@ -84,6 +84,8 @@ struct ReaderPagedText: View, Equatable {
     /// Картинки книги (схемы со сканов) и нажатие на картинку — открыть её крупно
     var figures: ReaderFigures = .none
     var onFigure: (Int) -> Void = { _ in }
+    /// Автопрокрутка: шторка поверх страницы, страницы листаются сами
+    var autoScroll: ReaderAutoScroll?
 
     /// Страницы могут прийти готовыми (из chapterCache) — тогда глава открывается сразу, без загрузки
     @State var pages: [[ReaderPaginator.Segment]] = []
@@ -163,6 +165,9 @@ struct ReaderPagedText: View, Equatable {
                         AnyView(pageContent(index, width: proxy.size.width, textWidth: textSize.width))
                     }
                     .id("\(curl)-\(animated)")
+                    if let autoScroll {
+                        autoScrollCurtain(autoScroll, width: proxy.size.width, textWidth: textSize.width, height: proxy.size.height)
+                    }
                     if isDrawing, let inkController {
                         drawingPanel(inkController)
                     } else {
@@ -204,6 +209,7 @@ struct ReaderPagedText: View, Equatable {
         })
         .onChange(of: page) { _, page in
             clearSelection()
+            autoScroll?.restartPage()
             if page == -1 { onPrevious(); return }
             if page == pages.count, hasNext { onNext(); return }
             // Место — первый абзац, который НАЧИНАЕТСЯ на странице: книга открывается на странице, где абзац начинается,
@@ -218,6 +224,10 @@ struct ReaderPagedText: View, Equatable {
                 onPageTurn()
             }
         }
+        // Автопрокрутка: страница «прочитана» — следующая. Глава только открылась или поделилась — счёт с начала страницы
+        .task(id: autoScrollKey) { await runAutoScroll() }
+        .onChange(of: pages.isEmpty) { _, empty in if !empty { autoScroll?.restartPage() } }
+        .onAppear { autoScroll?.restartPage() }
         .onChange(of: selection == nil) { _, none in
             onSelectionChange(!none)
             if none { selectionPanelOpen = false }
@@ -250,7 +260,7 @@ struct ReaderPagedText: View, Equatable {
 
     /// Страница целиком: -1 и pages.count — переходы в соседние главы
     @ViewBuilder
-    private func pageContent(_ index: Int, width: CGFloat, textWidth: CGFloat) -> some View {
+    func pageContent(_ index: Int, width: CGFloat, textWidth: CGFloat) -> some View {
         // Края — соседние главы: их настоящая страница, если уже готова, иначе — надпись
         if index == -1 {
             if let preview = neighborPage(chapterID - 1, last: true) {

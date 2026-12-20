@@ -50,6 +50,9 @@ struct ReaderChapterText<Navigation: View>: View, Equatable {
     var figures: ReaderFigures = .none
     var background: Color = .clear
     var onFigure: (Int) -> Void = { _ in }
+    /// Автопрокрутка: текст плавно едет вверх; дошли до конца главы — onAutoScrollEnd
+    var autoScroll: ReaderAutoScroll?
+    var onAutoScrollEnd: () -> Void = {}
     @ViewBuilder let navigation: () -> Navigation
 
     /// Видимые абзацы — в обычном объекте, а не в @State: их смена при прокрутке не перерисовывает главу
@@ -102,6 +105,12 @@ struct ReaderChapterText<Navigation: View>: View, Equatable {
                 .padding(.top, 18)
                 .padding(.bottom, 18 + bottomInset)
                 .coordinateSpace(.named(Self.contentSpace))
+                .background {
+                    if let autoScroll, autoScroll.isOn {
+                        ReaderAutoScrollDriver(autoScroll: autoScroll, isRunning: autoScroll.isRunning,
+                                               pointsPerCharacter: autoScrollPointsPerCharacter, onEnd: onAutoScrollEnd)
+                    }
+                }
             }
             .scrollDisabled(dragMode != nil)
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { textWidth = $0 - 44 }
@@ -207,7 +216,7 @@ struct ReaderChapterText<Navigation: View>: View, Equatable {
                         let last = layout.rect(of: NSMaxRange(selection.range) - 1)
                         if hypot(point.x - first.minX, point.y - first.midY) < 34 { dragMode = .start }
                         else if hypot(point.x - last.maxX, point.y - last.midY) < 34 { dragMode = .end }
-                    } else {
+                    } else if autoScroll?.isOn != true {
                         touch.longPress?.cancel()
                         let location = value.startLocation
                         touch.longPress = Task {
@@ -227,6 +236,11 @@ struct ReaderChapterText<Navigation: View>: View, Equatable {
                 let current = (moved: touch.moved, long: touch.long)
                 touch.isDown = false
                 dragMode = nil
+                // Автопрокрутка: нажатие — пауза, слова не открываются
+                if let autoScroll, autoScroll.isOn {
+                    if !wasDragging, !current.moved { autoScroll.togglePause() }
+                    return
+                }
                 // Долгое нажатие и протягивание края — выделение остаётся, под ним панель; свайп — это прокрутка.
                 // Выбрано быстрое действие (кнопка в шапке) — после долгого нажатия сразу оно, без панели
                 if current.long { runQuickAction() }
@@ -288,6 +302,14 @@ struct ReaderChapterText<Navigation: View>: View, Equatable {
     private func paragraphFont(_ index: Int) -> Font {
         guard isBlock(index) else { return font }
         return Font(ReaderBlock.font(base: uiFont) as CTFont)
+    }
+
+    /// Высота текста на один знак: строка (с интервалом) делится на число знаков в ней — по средней ширине буквы шрифта
+    private var autoScrollPointsPerCharacter: CGFloat {
+        let sample = "the quick brown fox jumps over the lazy dog, "
+        let letter = (sample as NSString).size(withAttributes: [.font: uiFont]).width / CGFloat(sample.count)
+        let perLine = max(10, textWidth / max(letter, 1))
+        return (uiFont.lineHeight + lineSpacing) / perLine
     }
 
     private func isBlock(_ index: Int) -> Bool {

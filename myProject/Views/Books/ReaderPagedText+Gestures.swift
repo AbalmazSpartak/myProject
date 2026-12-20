@@ -16,7 +16,8 @@ extension ReaderPagedText {
                         let last = layout.shownRect(of: NSMaxRange(selection.range) - 1)
                         if hypot(point.x - first.minX, point.y - first.midY) < 34 { dragMode = .start }
                         else if hypot(point.x - last.maxX, point.y - last.midY) < 34 { dragMode = .end }
-                    } else {
+                    } else if autoScroll?.isOn != true {
+                        // При автопрокрутке сверху видна уже следующая страница — выделять нечего
                         longPress?.cancel()
                         longPress = Task {
                             try? await Task.sleep(for: .milliseconds(450))
@@ -60,12 +61,23 @@ extension ReaderPagedText {
                     clearSelection()
                     return
                 }
+                let x = value.location.x
+                // Автопрокрутка: края листают сами, середина — пауза. Слова не нажимаются: под пальцем может быть уже другая страница
+                if let autoScroll, autoScroll.isOn {
+                    if x < width * Self.edgeZone {
+                        turn(-1)
+                    } else if x > width * (1 - Self.edgeZone) {
+                        turn(1)
+                    } else {
+                        autoScroll.togglePause()
+                    }
+                    return
+                }
                 // Значок рукописной заметки на полях — открыть её, а не листать
                 if let sketch = sketchHit(at: value.location, page: index, width: width, textWidth: textWidth) {
                     onOpenSketch(sketch)
                     return
                 }
-                let x = value.location.x
                 if x < width * Self.edgeZone {
                     turn(-1)
                 } else if x > width * (1 - Self.edgeZone) {
