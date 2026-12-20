@@ -493,7 +493,7 @@ extension BookReaderView {
     }
 
     /// Кнопка режима чтения: значок — текущий режим. Страницы и прокрутка — то же, что в «Оформлении»;
-    /// автопрокрутка — с открытой страницы; абзац и быстрое чтение — пока серые, «Скоро»
+    /// автопрокрутка — с открытой страницы, быстрое чтение — окно «с какого места»; абзац — пока серый, «Скоро»
     private var readingModeMenu: some View {
         LXMenu {
             LXMenuPicker(title: String(localized: "Режим чтения"), selection: layoutBinding, options: ReaderLayout.allCases) { layout in
@@ -504,7 +504,9 @@ extension BookReaderView {
                     Label("Автопрокрутка", systemImage: "play.square")
                 }
                 comingSoon("Режим абзаца", icon: "text.alignleft")
-                comingSoon("Режим быстрого чтения", icon: "hare")
+                Button { isChoosingRSVP = true } label: {
+                    Label("Режим быстрого чтения", systemImage: "hare")
+                }
             }
         } label: {
             Image(systemName: style.layout.icon)
@@ -521,6 +523,19 @@ extension BookReaderView {
         if livePlayer.isPlaying { livePlayer.pause() }
         setChromeHidden(true)
         autoScroll.start()
+    }
+
+    /// Абзац главы, с которого открыта страница, — «С текущей страницы» в быстром чтении
+    var rsvpPageParagraph: Int {
+        chapterStarts.indices.contains(chapterIndex) ? max(book.position - chapterStarts[chapterIndex], 0) : 0
+    }
+
+    /// Быстрое чтение открывается — в читалке тишина: голос, диктор, автопрокрутка и рисование останавливаются
+    func prepareRSVP() {
+        finishDrawing()
+        speech.stop()
+        autoScroll.stop()
+        if livePlayer.isPlaying { livePlayer.pause() }
     }
 
     private func comingSoon(_ title: LocalizedStringKey, icon: String) -> some View {

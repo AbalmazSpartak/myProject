@@ -186,7 +186,7 @@ enum Backup {
         SpeechSettings.accentKey, SpeechSettings.rateKey, SpeechSettings.bookRateKey, NeuralVoice.wordHighlightKey, SpeechSettings.autoSpeakKey, SpeechSettings.voiceKey,
         DailyNewWords.limitKey, "new_words_day", "new_words_count", SessionLength.key, StudyScope.storageKey,
         "books_order", LaunchScreen.storageKey,
-    ] + [ReaderSettings.hyphenationKey, ReaderSettings.savedThemesKey, ReaderQuickAction.storageKey, ReaderAutoScroll.speedKey] + ReaderSettings.layoutKeys
+    ] + [ReaderSettings.hyphenationKey, ReaderSettings.savedThemesKey, ReaderQuickAction.storageKey, ReaderAutoScroll.speedKey] + ReaderSettings.layoutKeys + RSVPSettings.allKeys
         + NeuralVoice.PiperVoice.languages.map { NeuralVoice.bookChoiceKey($0.code) } + RaceGhost.allKeys
     /// Общие с виджетом: оценки по дням, серия дней
     private static let sharedKeys = ["daily_study_ratings", "daily_study_totals", "streak_days", "streak_best", StudyScope.storageKey]

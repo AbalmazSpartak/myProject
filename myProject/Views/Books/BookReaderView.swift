@@ -183,6 +183,8 @@ struct BookReaderView: View {
     @State var continuesReading = false
     /// Автопрокрутка: капсула внизу, страницы листаются сами, экран не гаснет
     @State var autoScroll = ReaderAutoScroll()
+    /// Окно «Начать чтение RSVP» (быстрое чтение) открыто
+    @State var isChoosingRSVP = false
     @AppStorage(ReaderSpeech.speedKey) var speechSpeed = 1.0
 
     nonisolated static let wordScheme = "wlword"
@@ -575,6 +577,10 @@ struct BookReaderView: View {
         .modifier(ReaderAutoScrollHost(autoScroll: autoScroll, color: style.text, isHidden: isShowingPlayer,
                                        bottom: max(style.layout == .pages ? style.page.bottom : 12, bottomOverlayHeight) + 6,
                                        isVoicePlaying: speech.isPlaying || livePlayer.isPlaying))
+        // Быстрое чтение: окно «с какого места», потом экран со словами
+        .modifier(ReaderRSVPHost(isChoosing: $isChoosingRSVP, book: book, chapters: chapters, chapterIndex: chapterIndex,
+                                 pageParagraph: rsvpPageParagraph, style: style, figures: figures, language: speech.language,
+                                 onOpen: prepareRSVP))
         .overlay(alignment: .bottom) {
             if !mark.pageQuery.isEmpty {
                 Button { mark.pageQuery = "" } label: {

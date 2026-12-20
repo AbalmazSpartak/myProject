@@ -289,6 +289,22 @@
         }
       }
     },
+    "%lld мс" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld ms"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld мс"
+          }
+        }
+      }
+    },
     "%lld пт" : {
       "localizations" : {
         "en" : {
@@ -301,6 +317,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld пт"
+          }
+        }
+      }
+    },
+    "%lld с" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld s"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld с"
           }
         }
       }
@@ -4081,6 +4113,22 @@
         }
       }
     },
+    "Выберите, где начать чтение" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose where to start reading"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выберите, где начать чтение"
+          }
+        }
+      }
+    },
     "Выбор можно поменять в Настройках, ничего не пропадёт." : {
       "localizations" : {
         "en" : {
@@ -4417,6 +4465,22 @@
         }
       }
     },
+    "Выключить голос" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn off voice"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выключить голос"
+          }
+        }
+      }
+    },
     "Выражение · %@" : {
       "localizations" : {
         "en" : {
@@ -4621,6 +4685,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Глав — не больше"
+          }
+        }
+      }
+    },
+    "Глава" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chapter"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Глава"
           }
         }
       }
@@ -6349,6 +6429,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Задержите палец в конце линии — она станет прямой."
+          }
+        }
+      }
+    },
+    "Задержка на длинных словах" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delay on long words"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Задержка на длинных словах"
+          }
+        }
+      }
+    },
+    "Задержка на знаках препинания" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delay on punctuation"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Задержка на знаках препинания"
+          }
+        }
+      }
+    },
+    "Задержка старта" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start delay"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Задержка старта"
           }
         }
       }
@@ -8705,6 +8833,22 @@
         }
       }
     },
+    "Контекст" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Context"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Контекст"
+          }
+        }
+      }
+    },
     "Копировать" : {
       "localizations" : {
         "en" : {
@@ -9601,6 +9745,38 @@
         }
       }
     },
+    "На 15 слов вперёд" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "15 words forward"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На 15 слов вперёд"
+          }
+        }
+      }
+    },
+    "На 15 слов назад" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "15 words back"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На 15 слов назад"
+          }
+        }
+      }
+    },
     "На других устройствах после смены пароля придётся войти заново." : {
       "localizations" : {
         "en" : {
@@ -10333,6 +10509,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Начать книгу с этого места?"
+          }
+        }
+      }
+    },
+    "Начать с того места, где вы сейчас читаете" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start where you are reading now"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Начать с того места, где вы сейчас читаете"
+          }
+        }
+      }
+    },
+    "Начать чтение RSVP" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start RSVP reading"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Начать чтение RSVP"
+          }
+        }
+      }
+    },
+    "Начать чтение с начала главы" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start reading from the beginning of the chapter"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Начать чтение с начала главы"
           }
         }
       }
@@ -14929,6 +15153,22 @@
         }
       }
     },
+    "Прогресс главы" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chapter progress"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Прогресс главы"
+          }
+        }
+      }
+    },
     "Прогресс по уровням" : {
       "localizations" : {
         "en" : {
@@ -15117,6 +15357,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Продолжить правку"
+          }
+        }
+      }
+    },
+    "Продолжить с того места, где вы остановились" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continue where you left off"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Продолжить с того места, где вы остановились"
           }
         }
       }
@@ -15553,6 +15809,22 @@
         }
       }
     },
+    "Разгон" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ramp up"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Разгон"
+          }
+        }
+      }
+    },
     "Раздел" : {
       "localizations" : {
         "en" : {
@@ -15597,6 +15869,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Раздел, где вы настраиваете, как приложение произносит слова и читает книги вслух."
+          }
+        }
+      }
+    },
+    "Разделить дефисы" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Split hyphens"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Разделить дефисы"
           }
         }
       }
@@ -16081,6 +16369,22 @@
         }
       }
     },
+    "С начала главы" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From chapter start"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "С начала главы"
+          }
+        }
+      }
+    },
     "С небольшим усилием" : {
       "localizations" : {
         "en" : {
@@ -16109,6 +16413,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "С сервера сотрутся почта и пароль, на всех устройствах будет выполнен выход. Отменить это нельзя. Слова, книги и прогресс на этом устройстве останутся."
+          }
+        }
+      }
+    },
+    "С текущей страницы" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From current page"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "С текущей страницы"
           }
         }
       }
@@ -17473,6 +17793,22 @@
         }
       }
     },
+    "Следует за аудио" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Follows audio"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Следует за аудио"
+          }
+        }
+      }
+    },
     "Следующая" : {
       "localizations" : {
         "en" : {
@@ -17709,6 +18045,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Слов за подход"
+          }
+        }
+      }
+    },
+    "Слов за показ" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Words per flash"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Слов за показ"
           }
         }
       }
@@ -18129,6 +18481,22 @@
         }
       }
     },
+    "Слово %@ из %@ · осталось %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Word %@ of %@ · %@ left"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Слово %@ из %@ · осталось %@"
+          }
+        }
+      }
+    },
     "Слово в контексте" : {
       "localizations" : {
         "en" : {
@@ -18141,6 +18509,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Слово в контексте"
+          }
+        }
+      }
+    },
+    "Слово вперёд" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next word"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Слово вперёд"
           }
         }
       }
@@ -18237,6 +18621,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Слово или фраза — найдутся все места в книге, без учёта регистра."
+          }
+        }
+      }
+    },
+    "Слово назад" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Previous word"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Слово назад"
           }
         }
       }
@@ -19761,6 +20161,22 @@
         }
       }
     },
+    "Темп аудио" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Audio pace"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Темп аудио"
+          }
+        }
+      }
+    },
     "Темы" : {
       "localizations" : {
         "en" : {
@@ -20833,6 +21249,22 @@
         }
       }
     },
+    "Фокус" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Focus"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Фокус"
+          }
+        }
+      }
+    },
     "Фокус дня" : {
       "localizations" : {
         "en" : {
@@ -21229,6 +21661,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Читать вслух с этого слова"
+          }
+        }
+      }
+    },
+    "Читать голосом" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Read aloud"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Читать голосом"
           }
         }
       }
