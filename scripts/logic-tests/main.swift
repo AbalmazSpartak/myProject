@@ -430,6 +430,70 @@ let bulletParagraphs = PDFBook.paragraphs(from: [[
 expectEqual(bulletParagraphs.count, 3, "вступление и два пункта")
 expectEqual(bulletParagraphs.last ?? "", "• Как нам согласовать наши управленческие процессы с задачей создания стоимости?",
             "пункт с переносом — целиком, без номера страницы и лишнего значка")
+// Буквица: крупное пятно краски у левого края на две строки, верх — вровень с первой строкой; рядом — две строки текста.
+// Её уменьшенная копия встаёт вплотную перед первой буквой строки, высотой с заглавную
+func capPage(capRows: Range<Int>, besideLines: Int) -> (PDFDropCap.Gray, [PDFFigures.Line]) {
+    var pixels = [UInt8](repeating: 255, count: 1000 * 1000)
+    func paint(_ rows: Range<Int>, _ columns: Range<Int>) {
+        for row in rows { for column in columns { pixels[row * 1000 + column] = 0 } }
+    }
+    paint(capRows, 100..<140)
+    var lines: [PDFFigures.Line] = []
+    for index in 0..<8 {
+        let mid = 0.9 - CGFloat(index) * 0.03, beside = index < besideLines
+        let left = beside ? 0.16 : 0.1
+        lines.append(PDFFigures.Line(text: "Строка \(index)", box: CGRect(x: left, y: mid - 0.01, width: 0.9 - left, height: 0.02)))
+        // строчные буквы: от верха «о» до строки, как у набора
+        let baseline = Int((1 - mid + 0.006) * 1000)
+        for letter in 0..<20 { paint((baseline - 12)..<baseline, (Int(left * 1000) + letter * 16)..<(Int(left * 1000) + letter * 16 + 10)) }
+    }
+    return (PDFDropCap.Gray(width: 1000, height: 1000, pixels: pixels), lines)
+}
+let (capGray, capLines) = capPage(capRows: 92..<140, besideLines: 2)
+let foundCap = PDFDropCap.find(capGray, lines: capLines)
+expect(foundCap.map { abs($0.box.minX - 0.1) < 0.002 && abs($0.box.width - 0.04) < 0.002 } == true, "буквица на две строки — найдена")
+if let foundCap, let rect = PDFDropCap.place(foundCap, in: capGray) {
+    // буквица 48 точек на две строки с шагом 30: заглавная — 48 − 30 = 18 точек, верх — вровень с буквицей
+    expect(rect.maxX < 160 && rect.maxX > 155 && abs(rect.height - 18) < 1 && rect.minY == 92,
+           "уменьшенная буквица — вплотную перед строкой, высотой с заглавную")
+} else {
+    expect(false, "место для уменьшенной буквицы")
+}
+// После распознавания заново: «Э та» — одно слово, «В главе» — два
+func recognizedAgain(_ first: String) -> String {
+    guard let image = capGray.image() else { return "" }
+    let again = PDFDropCap.fixed(image: image, lines: capLines) { _ in
+        [PDFFigures.Line(text: first, box: CGRect(x: 0.14, y: 0.89, width: 0.76, height: 0.02))] + Array(capLines.dropFirst())
+    }
+    return again?.first?.text ?? ""
+}
+expectEqual(recognizedAgain("Э та книга повествует"), "Эта книга повествует", "буквица — к остатку слова")
+expectEqual(recognizedAgain("В главе 1 мы говорили"), "В главе 1 мы говорили", "буквица-предлог остаётся словом")
+expectEqual(recognizedAgain("Вглаве 1 мы говорили"), PDFDropCap.mark + "Вглаве 1 мы говорили", "слитное «Вглаве» — решит словарь книги")
+// Буквица-цифра: Vision читает её сам («1 октября»), страница не распознаётся заново
+let digitLines = [PDFFigures.Line(text: "1 октября 1974 г. газета", box: CGRect(x: 0.1, y: 0.89, width: 0.8, height: 0.02))] + Array(capLines.dropFirst())
+expect(capGray.image().flatMap { image in PDFDropCap.fixed(image: image, lines: digitLines) { _ in [] } } == nil, "буквица-цифра — без второго распознавания")
+let spacedCaps = PDFDropCap.withSpacedDropCaps([PDFDropCap.mark + "Вглаве 1 мы говорили\nо стоимости.", "В этой главе и в главе 2.",
+                                                PDFDropCap.mark + "Вопрос стоит так.", "опрос показал, что вопрос важен."])
+expectEqual(spacedCaps, ["В главе 1 мы говорили\nо стоимости.", "В этой главе и в главе 2.", "Вопрос стоит так.", "опрос показал, что вопрос важен."],
+            "«Вглаве» → «В главе», «Вопрос» остаётся (слово есть в книге)")
+// Заголовок крупным шрифтом у левого края: рядом с большой буквой — одна (высокая) строка, текст — ниже
+let titleLines = [PDFFigures.Line(text: "Создание стоимости", box: CGRect(x: 0.1, y: 0.86, width: 0.6, height: 0.052))]
+    + (0..<8).map { PDFFigures.Line(text: "Строка \($0)", box: CGRect(x: 0.1, y: 0.79 - CGFloat($0) * 0.03, width: 0.8, height: 0.02)) }
+var titlePixels = [UInt8](repeating: 255, count: 1000 * 1000)
+for row in 92..<140 { for column in 100..<140 { titlePixels[row * 1000 + column] = 0 } }
+for letter in 0..<12 { for row in 92..<140 { for column in (160 + letter * 50)..<(190 + letter * 50) { titlePixels[row * 1000 + column] = 0 } } }
+for line in 0..<8 {
+    let baseline = Int((1 - (0.79 - CGFloat(line) * 0.03 + 0.01) + 0.006) * 1000)
+    for letter in 0..<40 { for row in (baseline - 12)..<baseline { for column in (100 + letter * 20)..<(110 + letter * 20) { titlePixels[row * 1000 + column] = 0 } } }
+}
+expect(PDFDropCap.find(PDFDropCap.Gray(width: 1000, height: 1000, pixels: titlePixels), lines: titleLines) == nil,
+       "крупная буква заголовка с одной строкой рядом — не буквица")
+expect(PDFDropCap.find(capPage(capRows: 92..<500, besideLines: 2).0, lines: capLines) == nil, "высокое пятно у края (рамка, линейка) — не буквица")
+expect(PDFDropCap.find(capPage(capRows: 92..<110, besideLines: 2).0, lines: capLines) == nil, "пятно в одну строку — обычная буква")
+// Язык книги для распознавания — по буквам
+expect(PDFBook.alphabets("Большинство компаний, McKinsey").cyrillic == 19 && PDFBook.alphabets("Большинство компаний, McKinsey").latin == 8,
+       "буквы кириллицы и латиницы считаются отдельно")
 // Название под «ГЛАВА 6» через пустую строку (большой промежуток) — всё равно одной строкой
 expectEqual(PDFBook.withJoinedTitles(["ГЛАВА 6", "", "Создание", "стоимости", "", "Большинство компаний ставит перед собой задачу."])
     .filter { !$0.isEmpty }, ["ГЛАВА 6", "Создание стоимости", "Большинство компаний ставит перед собой задачу."],

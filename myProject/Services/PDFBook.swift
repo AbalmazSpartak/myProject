@@ -259,15 +259,39 @@ nonisolated enum PDFBook {
         let total = document.pageCount
         progress?(0, total)
         let writer = PDFFigureWriter()
+        // Язык книги — по первым страницам с текстом: русская книга дальше распознаётся с русским первым
+        var languages = scanLanguages, letters = (cyrillic: 0, latin: 0), decided = false
         let texts = (0..<total).map { index in
             let text = autoreleasepool { () -> String in
-                guard let page = document.page(at: index), let scan = scanned(page) else { return "" }
+                guard let page = document.page(at: index), let scan = scanned(page, languages: languages) else { return "" }
+                if !decided {
+                    letters = scan.lines.reduce(into: letters) { counts, line in
+                        let found = alphabets(line.text)
+                        counts.cyrillic += found.cyrillic
+                        counts.latin += found.latin
+                    }
+                    if letters.cyrillic + letters.latin >= 800 {
+                        decided = true
+                        if letters.cyrillic > letters.latin { languages = ["ru-RU", "en-US"] }
+                    }
+                }
                 return scanText(image: scan.image, lines: scan.lines, writer: writer)
             }
             progress?(index + 1, total)
             return text
         }
-        return (texts, writer?.finish())
+        return (PDFDropCap.withSpacedDropCaps(texts), writer?.finish())
+    }
+
+    /// Языки распознавания сканов, пока язык книги не ясен: английский первым (в спорных местах — его буквы)
+    static let scanLanguages = ["en-US", "ru-RU"]
+
+    /// Сколько в строке букв кириллицы и латиницы
+    static func alphabets(_ text: String) -> (cyrillic: Int, latin: Int) {
+        text.unicodeScalars.reduce(into: (cyrillic: 0, latin: 0)) { counts, scalar in
+            if (0x400...0x4FF).contains(scalar.value) { counts.cyrillic += 1 }
+            else if ("a"..."z").contains(scalar) || ("A"..."Z").contains(scalar) { counts.latin += 1 }
+        }
     }
 
     /// Текст страницы скана: строки сверху вниз, а на месте схемы или таблицы — строка-картинка (если её удалось сохранить)
@@ -298,8 +322,9 @@ nonisolated enum PDFBook {
         return "ГЛАВА " + digits
     }
 
-    /// Картинка страницы (длинная сторона ~2400 пикселей: мельче Vision хуже читает, крупнее — дольше без пользы) и её строки
-    static func scanned(_ page: PDFPage) -> (image: CGImage, lines: [PDFFigures.Line])? {
+    /// Картинка страницы (длинная сторона ~2400 пикселей: мельче Vision хуже читает, крупнее — дольше без пользы) и её строки;
+    /// languages — языки распознавания, первый важнее. Страница с буквицей распознаётся второй раз (см. PDFDropCap)
+    static func scanned(_ page: PDFPage, languages: [String] = scanLanguages) -> (image: CGImage, lines: [PDFFigures.Line])? {
         let box = page.bounds(for: .mediaBox)
         guard box.width > 0, box.height > 0 else { return nil }
         let scale = 2400 / max(box.width, box.height)
@@ -311,19 +336,27 @@ nonisolated enum PDFBook {
         context.scaleBy(x: scale, y: scale)
         page.draw(with: .mediaBox, to: context)
         guard let image = context.makeImage() else { return nil }
+        let lines = recognized(image, languages: languages)
+        let fixed = PDFDropCap.fixed(image: image, lines: lines) { recognized($0, languages: languages) }
+        return (image, fixed ?? lines)
+    }
+
+    /// Строки картинки (Vision, точно). Если с выбранным порядком языков распознать не вышло (ошибка Vision) —
+    /// ещё раз с обычным порядком
+    static func recognized(_ image: CGImage, languages: [String]) -> [PDFFigures.Line] {
         let request = VNRecognizeTextRequest()
         request.recognitionLevel = .accurate
         request.usesLanguageCorrection = true
         request.automaticallyDetectsLanguage = true
-        let wanted = ["en-US", "ru-RU"]
         if let supported = try? request.supportedRecognitionLanguages() {
-            request.recognitionLanguages = wanted.filter(supported.contains)
+            request.recognitionLanguages = languages.filter(supported.contains)
         }
-        guard (try? VNImageRequestHandler(cgImage: image).perform([request])) != nil else { return (image, []) }
-        let lines = (request.results ?? []).compactMap { observation -> PDFFigures.Line? in
+        guard (try? VNImageRequestHandler(cgImage: image).perform([request])) != nil else {
+            return languages == scanLanguages ? [] : recognized(image, languages: scanLanguages)
+        }
+        return (request.results ?? []).compactMap { observation -> PDFFigures.Line? in
             observation.topCandidates(1).first.map { PDFFigures.Line(text: $0.string, box: observation.boundingBox) }
         }
-        return (image, lines)
     }
 
     /// Закладки PDF, которые не оглавление: имена файлов страниц («002.bmp» — так их оставляют программы сканирования),
