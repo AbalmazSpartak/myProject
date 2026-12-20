@@ -1,4 +1,6 @@
 import AVFoundation
+import CoreGraphics
+import CoreText
 import Foundation
 import SwiftData
 
@@ -281,6 +283,46 @@ let contentsBook = (try? PDFBook.bookChapters(pageTexts: [contentsPage, "ГЛА�
 expectEqual(contentsBook.map(\.title).suffix(2), ["Глава 1. Начало", "Глава 2. Конец"], "главы — по настоящим заголовкам, не по оглавлению")
 expect(contentsBook.first?.paragraphs.contains("Раздел 5") == true, "оглавление осталось в начале книги")
 expect(!contentsBook.flatMap(\.paragraphs).contains { $0.contains(PDFBook.contentsMark) }, "знак оглавления снят")
+// Скан «как фото»: PDF из одних картинок — скан, с текстом — нет; страницы — номерами, сам PDF — копией к книге
+func makePDF(_ name: String, pages: Int, text: String?) -> URL {
+    let url = FileManager.default.temporaryDirectory.appending(path: "\(name)-\(UUID().uuidString).pdf")
+    var box = CGRect(x: 0, y: 0, width: 200, height: 300)
+    let context = CGContext(url as CFURL, mediaBox: &box, nil)!
+    for _ in 0..<pages {
+        context.beginPDFPage(nil)
+        context.setFillColor(CGColor(gray: 0.3, alpha: 1))
+        context.fill(CGRect(x: 20, y: 20, width: 160, height: 260))
+        if let text {
+            let font = CTFontCreateWithName("Helvetica" as CFString, 14, nil)
+            let line = CTLineCreateWithAttributedString(NSAttributedString(string: text, attributes: [NSAttributedString.Key(kCTFontAttributeName as String): font]))
+            context.textPosition = CGPoint(x: 30, y: 150)
+            CTLineDraw(line, context)
+        }
+        context.endPDFPage()
+    }
+    context.closePDF()
+    return url
+}
+let scanFile = makePDF("Скан", pages: 3, text: nil)
+let textFile = makePDF("Текст", pages: 2, text: "Обычный текст страницы")
+expect(PDFBook.isScan(scanFile), "PDF из одних картинок — скан")
+expect(!PDFBook.isScan(textFile), "PDF с текстом — не скан")
+if let pagesBook = try? PDFBook.parsePages(scanFile) {
+    expectEqual(pagesBook.chapters.flatMap(\.paragraphs), ["1", "2", "3"], "скан «как фото» — страницы номерами")
+    expectEqual(pagesBook.format, ComicStore.scanFormat, "формат «как фото» — книга листается как комикс")
+    expect(pagesBook.comicArchive.map { FileManager.default.fileExists(atPath: $0.path) } == true, "копия PDF для книги")
+    expectEqual(pagesBook.comicArchive?.pathExtension, "pdf", "копия — PDF (ComicStore кладёт её отдельно от комиксов)")
+    if let copy = pagesBook.comicArchive {
+        let image = ScanPDF(url: copy)?.image(page: 2, maxPixel: 600)
+        expectEqual(image.map { [$0.width, $0.height] }, [400, 600], "страница картинкой — по большей стороне")
+        expect(ScanPDF(url: copy)?.image(page: 4, maxPixel: 600) == nil, "страницы за концом нет")
+        try? FileManager.default.removeItem(at: copy)
+    }
+} else {
+    expect(false, "скан «как фото» разобрался")
+}
+try? FileManager.default.removeItem(at: scanFile)
+try? FileManager.default.removeItem(at: textFile)
 // «Приложение» вверху страницы — новая глава с названием из строк ниже; «Предметный / указатель» — тоже
 let appendixPage = PDFBook.withJoinedTitles(["ПРИЛОЖЕНИЕ", "Еще о модели", "приведенной стоимости", "В главе 8 мы описали модель скорректированной приведенной стоимости."])
 let appendixBook = PDFBook.withMarkedHeadings([BookChapter(title: "Глава 22", paragraphs: ["Текст главы."] + PDFBook.paragraphs(from: [appendixPage.joined(separator: "\n")]))])

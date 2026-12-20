@@ -434,8 +434,9 @@ private struct WebBrowserScreen: View {
 
     private func addDownloaded(_ file: URL) async {
         defer { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
+        guard let mode = await ScanImportChoice.ask(file) else { return }
         do {
-            let parsed = try await Task.detached(priority: .userInitiated) { try BookImport.parse(file) }.value
+            let parsed = try await Task.detached(priority: .userInitiated) { try BookImport.parse(file, asPages: mode == .pages) }.value
             if let book = await BookImportCheck.add(parsed, books: books, context: modelContext, pending: $pendingImport) {
                 message = .added(book)
             }

@@ -3041,6 +3041,22 @@
         }
       }
     },
+    "В этом PDF только картинки страниц.\n\nКак фото — откроется сразу: листать и увеличивать, как бумажную книгу.\n\nРаспознать текст — книгу можно озвучивать, переводить и искать, схемы и таблицы останутся картинками. Большая книга распознаётся несколько минут." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This PDF contains only page images.\n\nAs photos — opens right away: flip and zoom like a paper book.\n\nRecognize text — you can read the book aloud, translate and search it; diagrams and tables stay as pictures. A large book takes a few minutes."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В этом PDF только картинки страниц.\n\nКак фото — откроется сразу: листать и увеличивать, как бумажную книгу.\n\nРаспознать текст — книгу можно озвучивать, переводить и искать, схемы и таблицы останутся картинками. Большая книга распознаётся несколько минут."
+          }
+        }
+      }
+    },
     "В этом предложении" : {
       "localizations" : {
         "en" : {
@@ -15521,6 +15537,22 @@
         }
       }
     },
+    "Распознать текст" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recognize Text"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Распознать текст"
+          }
+        }
+      }
+    },
     "Распознаю скан: %lld%%, страница %lld из %lld" : {
       "localizations" : {
         "en" : {
@@ -16605,6 +16637,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Скан %lld%%"
+          }
+        }
+      }
+    },
+    "Скан без текста" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scan Without Text"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скан без текста"
           }
         }
       }
@@ -19073,6 +19121,22 @@
         }
       }
     },
+    "Страницы как фото" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pages as Photos"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Страницы как фото"
+          }
+        }
+      }
+    },
     "Страницы комикса не найдены" : {
       "localizations" : {
         "en" : {
@@ -19117,6 +19181,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Страницы по месяцам"
+          }
+        }
+      }
+    },
+    "Страницы скана не найдены" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scan pages not found"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Страницы скана не найдены"
           }
         }
       }
@@ -20445,6 +20525,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Файл не скачался. Проверьте интернет и попробуйте ещё раз."
+          }
+        }
+      }
+    },
+    "Файл скана пропал — например, книгу восстановили из резервной копии. Добавьте PDF заново." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The scan file is missing — for example, the book was restored from a backup. Add the PDF again."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Файл скана пропал — например, книгу восстановили из резервной копии. Добавьте PDF заново."
           }
         }
       }

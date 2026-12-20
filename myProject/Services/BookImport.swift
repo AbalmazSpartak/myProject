@@ -9,9 +9,10 @@ nonisolated enum BookImport {
         ["epub", "fb2", "zip", "txt", "text", "pdf", "html", "htm", "xhtml", "md", "markdown", "mobi", "azw", "azw3", "prc", "cbz"].contains(url.pathExtension.lowercased())
     }
 
-    static func parse(_ url: URL, progress: PDFBook.Progress? = nil) throws -> ParsedBook {
+    /// asPages — скан PDF «как фото» (страницы-картинки без распознавания, ScanImportChoice)
+    static func parse(_ url: URL, asPages: Bool = false, progress: PDFBook.Progress? = nil) throws -> ParsedBook {
         switch url.pathExtension.lowercased() {
-        case "pdf": try PDFBook.parse(url, progress: progress)
+        case "pdf": try asPages ? PDFBook.parsePages(url) : PDFBook.parse(url, progress: progress)
         case "zip": try parseArchive(url, progress: progress)
         case "cbz": try ComicBook.parse(url)
         default: try BookParser.parse(url)

@@ -469,13 +469,17 @@ struct BooksView: View {
     // MARK: - Загрузка из «Файлов»
 
     private func importBook(_ url: URL) async {
+        // Скан без текста — спросим: страницы как фото или распознать текст
+        guard let mode = await ScanImportChoice.ask(url) else { return }
         // Ход — капсулой (BookImportProgress): над нижней панелью, в шапке читалки у ▶ или вверху экрана
         let progress = BookImportProgress.shared
         progress.begin()
         defer { progress.end() }
         do {
             let report = progress.report
-            let parsed = try await Task.detached(priority: .userInitiated) { try BookImport.parse(url, progress: report) }.value
+            let parsed = try await Task.detached(priority: .userInitiated) {
+                try BookImport.parse(url, asPages: mode == .pages, progress: report)
+            }.value
             // Дубль или другое издание — спросим; новая книга добавляется сразу
             if let book = await BookImportCheck.add(parsed, books: books, context: modelContext, pending: $pendingImport) {
                 openedBook = book

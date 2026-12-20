@@ -36,7 +36,7 @@ nonisolated struct ParsedBook: Sendable {
     var format = ""
     /// Основной шрифт текста из CSS книги (EPUB); nil — книга шрифт не задаёт, читаем шрифтом из «Оформления»
     var font: BookFont?
-    /// Комикс (CBZ): временная копия архива со страницами; Book.make переносит её в ComicStore
+    /// Комикс (CBZ) или скан PDF «как фото»: временная копия архива или PDF со страницами; Book.make переносит её в ComicStore
     var comicArchive: URL?
     /// Картинки в тексте (схемы и таблицы со скана PDF): временная папка с файлами BookFigureStore; Book.make переносит её к книге
     var figures: URL?

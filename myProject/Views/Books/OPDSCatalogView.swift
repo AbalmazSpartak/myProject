@@ -386,7 +386,8 @@ struct OPDSFeedView: View {
         do {
             let file = try await OPDS.download(link, title: entry.title, catalog: page.catalog)
             defer { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
-            var parsed = try await Task.detached(priority: .userInitiated) { try BookImport.parse(file) }.value
+            guard let mode = await ScanImportChoice.ask(file) else { return }
+            var parsed = try await Task.detached(priority: .userInitiated) { try BookImport.parse(file, asPages: mode == .pages) }.value
             // У файла бывает своё «Unknown» — из каталога название и автор точнее
             if parsed.author.isEmpty { parsed.author = entry.author }
             // Описание из каталога — если в самом файле его нет

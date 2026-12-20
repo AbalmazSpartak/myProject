@@ -114,23 +114,38 @@ nonisolated enum ComicBook {
 }
 
 #if canImport(UIKit)
-/// Страницы открытого комикса: архив из ComicStore отображён в память, картинка распаковывается и уменьшается в фоне
+/// Страницы открытого комикса: архив из ComicStore отображён в память, картинка распаковывается и уменьшается в фоне.
+/// У скана «как фото» вместо архива — PDF, страница рисуется по номеру
 nonisolated final class ComicPages: Sendable {
     let names: [String]
     private let archive: ZipArchive?
     private let entries: [String: ZipArchive.Entry]
+    private let scan: ScanPDF?
 
-    init(book: UUID, names: [String]) {
+    init(book: UUID, names: [String], isScan: Bool = false) {
         self.names = names
+        if isScan {
+            archive = nil
+            entries = [:]
+            scan = ScanPDF(url: ComicStore.scan(book: book))
+            return
+        }
         let archive = (try? Data(contentsOf: ComicStore.archive(book: book), options: .alwaysMapped)).flatMap { ZipArchive(data: $0) }
         self.archive = archive
         entries = Dictionary((archive?.entries ?? []).map { ($0.name, $0) }, uniquingKeysWith: { first, _ in first })
+        scan = nil
     }
 
-    /// Архива нет (книгу восстановили из копии без файлов комикса или файл удалён)
-    var isMissing: Bool { archive == nil }
+    /// Архива (или PDF) нет — книгу восстановили из копии без файлов страниц или файл удалён
+    var isMissing: Bool { archive == nil && scan == nil }
 
     func image(named name: String, maxPixel: Int) async -> UIImage? {
+        if let scan {
+            guard let number = Int(name) else { return nil }
+            return await Task.detached(priority: .userInitiated) {
+                scan.image(page: number, maxPixel: maxPixel).map { UIImage(cgImage: $0) }
+            }.value
+        }
         guard let archive, let entry = entries[name] else { return nil }
         return await Task.detached(priority: .userInitiated) {
             guard let data = archive.contents(of: entry), let image = ComicBook.thumbnail(data, maxPixel: maxPixel) else { return nil }

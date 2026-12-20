@@ -69,7 +69,7 @@ final class Book {
             let id = book.id
             await Task.detached(priority: .userInitiated) { BookFontStore.save(font, book: id) }.value
         }
-        // Комикс: архив со страницами — к книге (ComicStore)
+        // Комикс или скан «как фото»: архив или PDF со страницами — к книге (ComicStore)
         if let archive = parsed.comicArchive {
             let id = book.id
             await Task.detached(priority: .userInitiated) { ComicStore.save(archive, book: id) }.value
@@ -122,8 +122,12 @@ final class Book {
         (try? JSONDecoder().decode([BookChapter].self, from: chaptersData)) ?? []
     }
 
-    /// Комикс (CBZ): «абзацы» — имена картинок страниц в архиве, position — номер страницы; открывается ComicReaderView
-    var isComic: Bool { format == "CBZ" }
+    /// Книга из картинок страниц, без текста — комикс (CBZ: «абзацы» — имена картинок в архиве) или скан PDF «как фото»
+    /// (isPhotoScan: «абзацы» — номера страниц); position — номер страницы; открывается ComicReaderView, без озвучки и языка
+    var isComic: Bool { format == "CBZ" || isPhotoScan }
+
+    /// Скан PDF, добавленный «как фото»: сам PDF — в ComicStore.scan
+    var isPhotoScan: Bool { format == ComicStore.scanFormat }
 
     /// Прочитано, от 0 до 1
     var progress: Double {

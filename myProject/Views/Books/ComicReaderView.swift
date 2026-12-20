@@ -2,7 +2,7 @@ import SwiftUI
 import SwiftData
 import UIKit
 
-/// Комикс (CBZ): страницы-картинки на весь экран, листание вбок, масштаб щипком и двойным касанием.
+/// Комикс (CBZ) или скан PDF «как фото»: страницы-картинки на весь экран, листание вбок, масштаб щипком и двойным касанием.
 /// Одно касание — показать/спрятать панели (закрыть, номер страницы, ползунок). Место — book.position (номер страницы)
 struct ComicReaderView: View {
     @Bindable var book: Book
@@ -30,8 +30,8 @@ struct ComicReaderView: View {
         .preferredColorScheme(.dark)
         .task {
             guard pages == nil else { return }
-            let id = book.id, names = book.chapters.first?.paragraphs ?? []
-            let loaded = await Task.detached(priority: .userInitiated) { ComicPages(book: id, names: names) }.value
+            let id = book.id, names = book.chapters.first?.paragraphs ?? [], isScan = book.isPhotoScan
+            let loaded = await Task.detached(priority: .userInitiated) { ComicPages(book: id, names: names, isScan: isScan) }.value
             // Дочитанный до конца комикс (position = число страниц) открывается на последней странице
             page = min(max(book.position, 0), max(loaded.names.count - 1, 0))
             pages = loaded
@@ -114,9 +114,11 @@ struct ComicReaderView: View {
         VStack(spacing: 12) {
             Image(systemName: "photo.on.rectangle.angled")
                 .font(.system(size: 40))
-            Text("Страницы комикса не найдены")
+            Text(book.isPhotoScan ? String(localized: "Страницы скана не найдены") : String(localized: "Страницы комикса не найдены"))
                 .scaledFont(size: 17, weight: .semibold)
-            Text("Файл комикса пропал — например, книгу восстановили из резервной копии. Добавьте комикс заново.")
+            Text(book.isPhotoScan
+                 ? String(localized: "Файл скана пропал — например, книгу восстановили из резервной копии. Добавьте PDF заново.")
+                 : String(localized: "Файл комикса пропал — например, книгу восстановили из резервной копии. Добавьте комикс заново."))
                 .scaledFont(size: 14)
                 .multilineTextAlignment(.center)
                 .foregroundStyle(.white.opacity(0.7))

@@ -21,10 +21,7 @@ nonisolated enum PDFBook {
         guard let document = PDFDocument(url: url) else { throw BookParser.ParseError.unreadable }
         if document.isLocked { throw Failure.locked }
 
-        let fileName = url.deletingPathExtension().lastPathComponent
-        let title = (document.documentAttributes?[PDFDocumentAttribute.titleAttribute] as? String)
-            .flatMap { $0.trimmingCharacters(in: .whitespaces).isEmpty ? nil : $0 } ?? fileName
-        let author = (document.documentAttributes?[PDFDocumentAttribute.authorAttribute] as? String) ?? ""
+        let (title, author, cover) = details(document, url: url)
 
         var pageTexts = (0..<document.pageCount).map { document.page(at: $0)?.string ?? "" }
         // Скан без текстового слоя: страницы — картинки, текст распознаёт Vision на устройстве; схемы и таблицы — картинками
@@ -33,14 +30,22 @@ nonisolated enum PDFBook {
         if isScan { (pageTexts, figures) = scannedPages(document, progress: progress) }
         let outline = document.outlineRoot.map { outlineItems($0, document: document) } ?? []
         let chapters = try bookChapters(pageTexts: pageTexts, outline: outline, pageCount: document.pageCount, title: title, author: author)
+        return ParsedBook(title: title, author: author, cover: cover, chapters: chapters, format: isScan ? "PDF (скан)" : "PDF",
+                          figures: figures)
+    }
 
+    /// Название (из PDF, а нет — имя файла), автор и обложка — первая страница
+    static func details(_ document: PDFDocument, url: URL) -> (title: String, author: String, cover: Data?) {
+        let fileName = url.deletingPathExtension().lastPathComponent
+        let title = (document.documentAttributes?[PDFDocumentAttribute.titleAttribute] as? String)
+            .flatMap { $0.trimmingCharacters(in: .whitespaces).isEmpty ? nil : $0 } ?? fileName
+        let author = (document.documentAttributes?[PDFDocumentAttribute.authorAttribute] as? String) ?? ""
         #if canImport(UIKit)
         let cover = document.page(at: 0)?.thumbnail(of: CGSize(width: 360, height: 520), for: .mediaBox).jpegData(compressionQuality: 0.8)
         #else
         let cover: Data? = nil
         #endif
-        return ParsedBook(title: title, author: author, cover: cover, chapters: chapters, format: isScan ? "PDF (скан)" : "PDF",
-                          figures: figures)
+        return (title, author, cover)
     }
 
     /// Текст страниц → главы: колонтитулы долой, главы — по оглавлению PDF, а без него (или с бесполезным) — по строкам «Глава …»

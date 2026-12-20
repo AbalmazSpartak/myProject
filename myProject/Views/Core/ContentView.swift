@@ -75,13 +75,17 @@ struct ContentView: View {
                 if let last = lastOpened, last.url == url, Date().timeIntervalSince(last.at) < 5 { return }
                 lastOpened = (url, Date())
                 Task {
+                    // Скан без текста — спросим: страницы как фото или распознать текст
+                    guard let mode = await ScanImportChoice.ask(url) else { return }
                     // Ход — капсулой (BookImportProgress): над нижней панелью, в шапке читалки у ▶ или вверху экрана; читать можно дальше
                     let progress = BookImportProgress.shared
                     progress.begin()
                     defer { progress.end() }
                     do {
                         let report = progress.report
-                        let parsed = try await Task.detached(priority: .userInitiated) { try BookImport.parse(url, progress: report) }.value
+                        let parsed = try await Task.detached(priority: .userInitiated) {
+                            try BookImport.parse(url, asPages: mode == .pages, progress: report)
+                        }.value
                         let books = (try? modelContext.fetch(FetchDescriptor<Book>())) ?? []
                         libraryForPrompt = books
                         if let book = await BookImportCheck.add(parsed, books: books, context: modelContext, pending: $pendingImport) {
