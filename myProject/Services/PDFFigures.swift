@@ -491,21 +491,23 @@ nonisolated enum PDFFigures {
     /// Строки страницы сверху вниз; вместо картинки и её подписей — одна строка «знак␟над␟под» (PDFBook.paragraphs ставит её
     /// после абзаца, который картинка прервала). ids — номера картинок по порядку regions; nil — картинку сохранить не вышло,
     /// тогда её надписи остаются текстом, как раньше
+    /// Сноска внизу страницы — одной строкой со знаком footnoteMark (её тоже ставит после прерванного абзаца),
+    /// большой промежуток между строками текста — пустой строкой (граница абзаца), см. laidOut
     static func pageText(lines: [Line], regions: [Region], ids: [Int?]) -> String {
         var hidden = Set<Int>()
-        var items: [(top: CGFloat, text: String)] = []
+        var items: [(top: CGFloat, text: String, line: Line?)] = []
         for (number, region) in regions.enumerated() {
             guard number < ids.count, let id = ids[number] else { continue }
             hidden.formUnion(region.inside + region.above + region.below)
             let above = region.above.map { lines[$0].text }.joined(separator: " ")
             let below = region.below.map { lines[$0].text }.joined(separator: " ")
             let top = region.above.map { lines[$0].box.maxY }.max() ?? region.box.maxY
-            items.append((top, [BookFigure.marker(id), above, below].joined(separator: partSeparator)))
+            items.append((top, [BookFigure.marker(id), above, below].joined(separator: partSeparator), nil))
         }
         for index in lines.indices where !hidden.contains(index) {
-            items.append((lines[index].box.midY, lines[index].text))
+            items.append((lines[index].box.midY, lines[index].text, lines[index]))
         }
-        return items.sorted { $0.top > $1.top }.map(\.text).joined(separator: "\n")
+        return laidOut(items.sorted { $0.top > $1.top }.map { (text: $0.text, line: $0.line) })
     }
 
     /// Строка-картинка из pageText: номер-знак, подпись над и под; nil — обычная строка

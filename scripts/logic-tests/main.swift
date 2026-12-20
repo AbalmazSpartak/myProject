@@ -360,6 +360,80 @@ let partContents = [BookChapter(title: "Глава 13", paragraphs: ["Текст
                     BookChapter(title: "Часть третья", paragraphs: ["Оглавление третьей части"] + (14...40).flatMap { ["ГЛАВА \($0)", "Название главы \($0) 337"] }),
                     BookChapter(title: "Глава 14", paragraphs: ["Текст."])]
 expectEqual(PDFBook.withSectionsInChapters(partContents).count, 3, "часть с длинным оглавлением (короткие строки) — часть книги")
+// Сноска внизу страницы скана (за большим промежутком, мельче шрифт — больше букв на ту же ширину) — отдельным абзацем
+// после абзаца, который она прервала, а не посреди него
+func pageLine(_ text: String, y: CGFloat, width: CGFloat = 0.95, height: CGFloat = 0.018) -> PDFFigures.Line {
+    PDFFigures.Line(text: text, box: CGRect(x: 0.03, y: y - height / 2, width: width, height: height))
+}
+func filledLine(_ start: String, _ length: Int, end: String = "") -> String {
+    var text = start
+    while text.count + end.count < length { text += " слово" }
+    return String(text.prefix(length - end.count)) + end
+}
+let bodyLines = (0..<30).map { pageLine(filledLine("Строка \($0) абзаца", 66), y: 0.9 - CGFloat($0) * 0.021) }
+let notePage = bodyLines + [
+    pageLine(filledLine("Последняя строка", 66, end: " абзац продол-"), y: 0.27),
+    pageLine(filledLine("Особая благодарность соавтору этой главы", 84), y: 0.2, width: 0.97, height: 0.014),
+    pageLine(filledLine("за помощь", 60, end: "."), y: 0.182, width: 0.69, height: 0.014),
+    pageLine("105", y: 0.02, width: 0.05)
+]
+let notePageText = PDFFigures.pageText(lines: notePage, regions: [], ids: [])
+expect(notePageText.components(separatedBy: "\n").last?.hasPrefix(PDFFigures.footnoteMark + "Особая благодарность") == true,
+       "мелкий блок внизу страницы — сноска, одной строкой в конце страницы")
+let noteParagraphs = PDFBook.paragraphs(from: [notePageText, "жается на следующей странице и кончается здесь."])
+expectEqual(noteParagraphs.count, 2, "абзац и сноска")
+expect(noteParagraphs.first?.hasSuffix("абзац продолжается на следующей странице и кончается здесь.") == true, "сноска не рвёт абзац")
+expect(noteParagraphs.last?.hasPrefix("Особая благодарность") == true && noteParagraphs.last?.hasSuffix(".") == true,
+       "сноска — после абзаца, обе её строки")
+// Сноска с номером: хватит и промежутка поменьше; тем же шрифтом, если текст над ней оборвался на полуслове
+let numberedNote = PDFFigures.pageText(lines: bodyLines + [
+    pageLine(filledLine("Последняя строка кончает предложение", 66, end: "."), y: 0.27),
+    pageLine(filledLine("1 Подробное описание моделей см. в главе 8", 84), y: 0.23, width: 0.97, height: 0.014)
+], regions: [], ids: [])
+expect(numberedNote.hasSuffix(PDFFigures.footnoteMark + filledLine("1 Подробное описание моделей см. в главе 8", 84)), "сноска «1 …»")
+let sameFontNote = PDFFigures.pageText(lines: bodyLines + [
+    pageLine(filledLine("Последняя строка", 66, end: " абзац продол-"), y: 0.27),
+    pageLine(filledLine("Мы выражаем благодарность соавтору", 66), y: 0.2)
+], regions: [], ids: [])
+expect(sameFontNote.contains(PDFFigures.footnoteMark + "Мы выражаем"), "блок тем же шрифтом после оборванной строки — сноска")
+// Большой промежуток после конца предложения — граница абзаца (заголовок внизу страницы не клеится к прошлому абзацу);
+// заголовок с текстом под ним — не сноска; со строчной буквы — фраза продолжается
+let sectionPage = PDFFigures.pageText(lines: bodyLines + [
+    pageLine(filledLine("Последняя строка раздела", 66, end: "."), y: 0.27),
+    pageLine("Новый раздел", y: 0.2, width: 0.3),
+    pageLine(filledLine("Текст нового раздела", 66), y: 0.179),
+    pageLine(filledLine("и его вторая строка", 66, end: "."), y: 0.158)
+], regions: [], ids: [])
+expect(!sectionPage.contains(PDFFigures.footnoteMark), "заголовок с текстом внизу страницы — не сноска")
+let sectionParagraphs = PDFBook.paragraphs(from: [sectionPage])
+expectEqual(sectionParagraphs.count, 3, "абзац, заголовок, абзац")
+expectEqual(sectionParagraphs.count > 1 ? sectionParagraphs[1] : "", "Новый раздел", "заголовок после промежутка — отдельно")
+let lowercasePage = PDFFigures.pageText(lines: bodyLines.prefix(10) + [
+    pageLine(filledLine("Строка кончается, как на рис", 66, end: "."), y: 0.69),
+    pageLine(filledLine("и фраза продолжается", 66), y: 0.6)
+], regions: [], ids: [])
+expect(!lowercasePage.contains("\n\n"), "со строчной буквы после промежутка — без границы абзаца")
+let bigTypePage = PDFFigures.pageText(lines: [pageLine("Создание стоимости.", y: 0.85, width: 0.6, height: 0.05)] + (0..<10).map {
+    pageLine(filledLine("Строка \($0) текста", 66), y: 0.7 - CGFloat($0) * 0.021)
+}, regions: [], ids: [])
+expect(!bigTypePage.contains("\n\n"), "крупный шрифт названия — промежуток после него не граница абзаца")
+// Пункт «• …» — новый абзац; «• 57» — номер страницы; «•» после переноса — мусор распознавания
+let bulletParagraphs = PDFBook.paragraphs(from: [[
+    filledLine("Для этого компании нужно ответить на вопросы", 66, end: ":"),
+    "• Как нам выработать набор нормативов, которые содействовали бы",
+    "достижению нашей цели?",
+    "• Как нам согласовать наши управленческие процессы с задачей",
+    "• 57",
+    "создания стои-",
+    "•мости?"
+].joined(separator: "\n")])
+expectEqual(bulletParagraphs.count, 3, "вступление и два пункта")
+expectEqual(bulletParagraphs.last ?? "", "• Как нам согласовать наши управленческие процессы с задачей создания стоимости?",
+            "пункт с переносом — целиком, без номера страницы и лишнего значка")
+// Название под «ГЛАВА 6» через пустую строку (большой промежуток) — всё равно одной строкой
+expectEqual(PDFBook.withJoinedTitles(["ГЛАВА 6", "", "Создание", "стоимости", "", "Большинство компаний ставит перед собой задачу."])
+    .filter { !$0.isEmpty }, ["ГЛАВА 6", "Создание стоимости", "Большинство компаний ставит перед собой задачу."],
+            "название главы через пустую строку")
 
 // FB2 одним разделом: главы — подзаголовки «Глава …», под ними подзаголовок заглавными; имена из книги — с большой
 let oneSection = """

@@ -111,29 +111,36 @@ nonisolated enum PDFBook {
     /// короткие строки сразу после «ГЛАВА 1» до первой длинной — одно название, отдельным абзацем
     static func withJoinedTitles(_ lines: [String]) -> [String] {
         var lines = lines
+        // Пустые строки (большой промежуток на странице) — не в счёт
+        func filled() -> [Int] { lines.indices.filter { !lines[$0].trimmingCharacters(in: .whitespaces).isEmpty } }
         // «Предметный» / «указатель» двумя строками — одна строка
-        if let index = lines.prefix(4).firstIndex(where: {
-            $0.trimmingCharacters(in: .whitespaces).range(of: "^(предметный|алфавитный|именной)$", options: [.regularExpression, .caseInsensitive]) != nil
-        }), index + 1 < lines.count, lines[index + 1].trimmingCharacters(in: .whitespaces).lowercased() == "указатель" {
-            lines[index] = lines[index].trimmingCharacters(in: .whitespaces) + " " + lines[index + 1].trimmingCharacters(in: .whitespaces)
-            lines.remove(at: index + 1)
+        let first = filled()
+        if let at = first.prefix(4).firstIndex(where: {
+            lines[$0].trimmingCharacters(in: .whitespaces).range(of: "^(предметный|алфавитный|именной)$", options: [.regularExpression, .caseInsensitive]) != nil
+        }), at + 1 < first.count, lines[first[at + 1]].trimmingCharacters(in: .whitespaces).lowercased() == "указатель" {
+            let index = first[at], next = first[at + 1]
+            lines[index] = lines[index].trimmingCharacters(in: .whitespaces) + " " + lines[next].trimmingCharacters(in: .whitespaces)
+            lines.removeSubrange((index + 1)...next)
         }
-        guard let heading = lines.prefix(4).firstIndex(where: { isBareHeading($0) || isAppendix($0) || isIndexHeading($0) }) else { return lines }
+        guard let heading = filled().prefix(4).first(where: { isBareHeading(lines[$0]) || isAppendix(lines[$0]) || isIndexHeading(lines[$0]) })
+        else { return lines }
         let isIndex = isIndexHeading(lines[heading])
         if isIndex || isAppendix(lines[heading]) {
             lines[heading] = headingMark + lines[heading].trimmingCharacters(in: .whitespaces)
         }
         guard !isIndex else { return lines }
-        var end = heading + 1
-        while end < lines.count, end - heading <= 6, PDFFigures.figureLine(lines[end]) == nil {
-            let line = lines[end].trimmingCharacters(in: .whitespaces)
-            guard !line.isEmpty, line.count <= 30, !line.hasSuffix(".") || line.count <= 3, !line.hasPrefix(contentsMark),
+        var index = heading + 1, end = heading + 1, title: [String] = []
+        while index < lines.count, title.count < 6, PDFFigures.figureLine(lines[index]) == nil {
+            let line = lines[index].trimmingCharacters(in: .whitespaces)
+            index += 1
+            if line.isEmpty { continue }
+            guard line.count <= 30, !line.hasSuffix(".") || line.count <= 3, !line.hasPrefix(contentsMark),
                   line.range(of: "^(оглавление|содержание)", options: [.regularExpression, .caseInsensitive]) == nil else { break }
-            end += 1
+            title.append(line)
+            end = index
         }
-        guard end > heading + 1 else { return lines }
-        let title = lines[(heading + 1)..<end].map { $0.trimmingCharacters(in: .whitespaces) }.joined(separator: " ")
-        return Array(lines[...heading]) + ["", title, ""] + Array(lines[end...])
+        guard !title.isEmpty else { return lines }
+        return Array(lines[...heading]) + ["", title.joined(separator: " "), ""] + Array(lines[end...])
     }
 
     /// Глава «ГЛАВА 1», а первый абзац — её название («Почему стоит ценить СТОИМОСТЬ?») → «Глава 1. Почему стоит ценить стоимость?»
@@ -470,7 +477,7 @@ nonisolated enum PDFBook {
             guard !running.isEmpty else { continue }
             result = result.map { lines in
                 let drop = Set(edgeIndices(lines).filter { lines[$0].count <= 120 && running.contains(key(lines[$0])) })
-                return drop.isEmpty ? lines : lines.indices.filter { !drop.contains($0) }.map { lines[$0] }
+                return drop.isEmpty ? lines : trimmed(lines.indices.filter { !drop.contains($0) }.map { lines[$0] })
             }
         }
         return result
@@ -486,13 +493,17 @@ nonisolated enum PDFBook {
         let rawLines = pageTexts.flatMap { $0.components(separatedBy: .newlines) }
             .map { $0.trimmingCharacters(in: .whitespaces) }
         // Обычная длина строки считается без «колонок одной строкой», иначе короткие строки примут за заголовки
-        let lengths = rawLines.filter { PDFFigures.figureLine($0) == nil }.map(\.count).filter { $0 > 0 && $0 <= longLine }.sorted()
+        // (картинки и сноски — одной строкой: их не считаем и не режем)
+        func isWhole(_ line: String) -> Bool { PDFFigures.figureLine(line) != nil || line.hasPrefix(PDFFigures.footnoteMark) }
+        let lengths = rawLines.filter { !isWhole($0) }.map(\.count).filter { $0 > 0 && $0 <= longLine }.sorted()
         let usual = lengths.isEmpty ? 80 : lengths[min(lengths.count - 1, Int(Double(lengths.count) * 0.9))]
-        let lines = rawLines.flatMap(splitLongLine)
+        let lines = rawLines.flatMap { isWhole($0) ? [$0] : splitLongLine($0) }
         var result: [String] = []
         var current = ""
         // Картинки (схемы со скана), которые прервали абзац: встают после него, с подписями
         var waiting: [(marker: String, above: String, below: String)] = []
+        // Сноски внизу страницы, прервавшие абзац: встают после него (и после картинок)
+        var notes: [String] = []
         func clean(_ text: String) -> String {
             text.replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression).trimmingCharacters(in: .whitespaces)
         }
@@ -506,9 +517,16 @@ nonisolated enum PDFBook {
                 if !clean(figure.below).isEmpty { result.append(clean(figure.below)) }
             }
             waiting = []
+            for note in notes where !clean(note).isEmpty { result.append(clean(note)) }
+            notes = []
         }
-        for line in lines {
+        for var line in lines {
             if line.isEmpty { flush(); continue }
+            if line.hasPrefix(PDFFigures.footnoteMark) {
+                notes.append(String(line.dropFirst()))
+                if current.isEmpty { flush() }
+                continue
+            }
             // Пункт оглавления — всегда с новой строки (и первый на странице не клеится к последнему на прошлой)
             if line.hasPrefix(contentsMark) { flush() }
             if let figure = PDFFigures.figureLine(line) {
@@ -518,7 +536,17 @@ nonisolated enum PDFBook {
             }
             // Номер страницы одной строкой; «2 - 1719» внизу страницы — номер листа типографии
             if line.count <= 4, line.allSatisfy(\.isNumber) { continue }
+            // «• 57» — номер страницы, у которого точка над ним распозналась значком списка
+            if line.count <= 8, line.range(of: "^[•·]\\s*\\d{1,4}$", options: .regularExpression) != nil { continue }
             if line.count <= 12, line.range(of: "^\\d{1,3}\\s*[-–—]\\s*\\d{3,5}$", options: .regularExpression) != nil { continue }
+            // Пункт списка «• …» — всегда новый абзац; но после переноса («стои-» / «•мости») значок — мусор распознавания
+            if let first = line.first, "•▪●■◦".contains(first) {
+                if current.range(of: "\\p{L}-$", options: .regularExpression) != nil {
+                    line = String(line.dropFirst()).trimmingCharacters(in: .whitespaces)
+                } else {
+                    flush()
+                }
+            }
             // Короткая строка «Глава VII» / «Chapter 3» — всегда отдельный абзац, даже если прошлая строка не кончила абзац
             if BookParser.isHeading(line) || line.hasPrefix(headingMark), line.count < Int(Double(usual) * 0.5),
                !endsSentence(line) || line.count < 15 {
