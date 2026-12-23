@@ -91,6 +91,7 @@ struct GlassSurface<S: InsettableShape>: ViewModifier {
 
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.glassPageTone) private var pageTone
 
     /// Тон: заданный, иначе от страницы книги (если стекло в читалке), иначе из темы
@@ -108,7 +109,8 @@ struct GlassSurface<S: InsettableShape>: ViewModifier {
 
     @ViewBuilder
     private func base(dark: Bool) -> some View {
-        if reduceTransparency {
+        // «Уменьшить прозрачность» и «Увеличить контраст» — плотный фон: над тёмной обложкой серый текст на стекле бледнеет
+        if reduceTransparency || contrast == .increased {
             shape.fill(solidColor(dark: dark))
         } else {
             ZStack {
@@ -181,14 +183,15 @@ extension View {
     }
 }
 
-/// Плотное стекло во весь лист: материал и тон из темы (лист — в теме приложения), при «Уменьшить прозрачность» — плотный цвет
+/// Плотное стекло во весь лист: материал и тон из темы (лист — в теме приложения), при «Уменьшить прозрачность» и «Увеличить контраст» — плотный цвет
 private struct GlassSheetFill: View {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
         let dark = scheme == .dark
-        if reduceTransparency {
+        if reduceTransparency || contrast == .increased {
             GlassLevel.thick.solid(dark: dark)
         } else {
             ZStack {
