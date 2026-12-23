@@ -508,6 +508,11 @@ extension BookReaderView {
                     Label("Режим быстрого чтения", systemImage: "hare")
                 }
             }
+            Section {
+                Button { isShowingAmbient = true } label: {
+                    Label("Фоновые звуки", systemImage: AmbientPlayer.shared.isPlaying ? "speaker.wave.2" : "cloud.rain")
+                }
+            }
         } label: {
             Image(systemName: style.layout.icon)
                 .scaledFont(size: 21)

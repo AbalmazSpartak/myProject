@@ -183,6 +183,8 @@ struct BookReaderView: View {
     @State var continuesReading = false
     /// Автопрокрутка: капсула внизу, страницы листаются сами, экран не гаснет
     @State var autoScroll = ReaderAutoScroll()
+    /// Панель «Фоновые звуки» открыта
+    @State var isShowingAmbient = false
     /// Окно «Начать чтение RSVP» (быстрое чтение) открыто
     @State var isChoosingRSVP = false
     @AppStorage(ReaderSpeech.speedKey) var speechSpeed = 1.0
@@ -431,6 +433,8 @@ struct BookReaderView: View {
             speech.stop()
             if autoScroll.isRunning { UIApplication.shared.isIdleTimerDisabled = false }
             autoScroll.stop()
+            // Фоновые звуки играют только в книге
+            if AmbientPlayer.shared.isPlaying { AmbientPlayer.shared.pause() }
             // Вышли из книги — диктор тоже замолкает, как и нейроголос: звука, которым нечем управлять, не остаётся
             if livePlayer.isCurrent(book.id) { livePlayer.pause() }
         }
@@ -577,6 +581,8 @@ struct BookReaderView: View {
         .modifier(ReaderAutoScrollHost(autoScroll: autoScroll, color: style.text, isHidden: isShowingPlayer,
                                        bottom: max(style.layout == .pages ? style.page.bottom : 12, bottomOverlayHeight) + 6,
                                        isVoicePlaying: speech.isPlaying || livePlayer.isPlaying))
+        // Фоновые звуки: панель из меню «Режим чтения»; под голос — тише
+        .modifier(ReaderAmbientHost(isShowing: $isShowingAmbient, isVoicePlaying: speech.isPlaying || livePlayer.isPlaying))
         // Быстрое чтение: окно «с какого места», потом экран со словами
         .modifier(ReaderRSVPHost(isChoosing: $isChoosingRSVP, book: book, chapters: chapters, chapterIndex: chapterIndex,
                                  pageParagraph: rsvpPageParagraph, style: style, figures: figures, language: speech.language,

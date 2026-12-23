@@ -2353,6 +2353,77 @@ if let olCandidate = olCandidates.first {
 expectEqual(OpenLibrary.searchTitle("Alice (издание 2)"), "Alice", "open library: поиск без «(издание 2)»")
 expectEqual(OpenLibrary.searchTitle("Dune: Deluxe Edition"), "Dune", "open library: поиск без подзаголовка")
 
+// MARK: - Фоновые звуки читалки
+
+/// Звук одного вида: громкость по полсекунды и общий пик (первые 3 секунды — нарастание, не считаем)
+func ambientWindows(_ kind: AmbientKind, seconds: Int) -> (windows: [Float], peak: Float, finite: Bool) {
+    let mixer = AmbientMixer(seed: 2026)
+    mixer.setTarget(kind, 1)
+    mixer.setMaster(1)
+    let rate = Int(AmbientMixer.rate), half = rate / 2
+    var left = [Float](repeating: 0, count: half), right = [Float](repeating: 0, count: half)
+    var windows: [Float] = [], peak: Float = 0, finite = true
+    for index in 0..<(seconds * 2) {
+        left.withUnsafeMutableBufferPointer { l in
+            right.withUnsafeMutableBufferPointer { r in mixer.render(frames: half, left: l.baseAddress!, right: r.baseAddress!) }
+        }
+        guard index >= 6 else { continue }
+        var sum: Float = 0
+        for sample in 0..<half {
+            if !left[sample].isFinite || !right[sample].isFinite { finite = false }
+            sum += (left[sample] * left[sample] + right[sample] * right[sample]) / 2
+            peak = max(peak, abs(left[sample]), abs(right[sample]))
+        }
+        windows.append((sum / Float(half)).squareRoot())
+    }
+    return (windows, peak, finite)
+}
+
+for kind in AmbientKind.allCases {
+    let (windows, peak, finite) = ambientWindows(kind, seconds: 40)
+    let average = windows.reduce(0, +) / Float(windows.count)
+    expect(finite, "фоновый звук \(kind.rawValue): без NaN и бесконечностей")
+    expect(average > 0.06 && average < 0.25, "фоновый звук \(kind.rawValue): слышно, но не громко (средний уровень \(average))")
+    expect(peak <= 1, "фоновый звук \(kind.rawValue): не выходит за пределы (пик \(peak))")
+    expect(windows.min() ?? 0 > 0.01, "фоновый звук \(kind.rawValue): не пропадает в тишину")
+    if kind == .sea || kind == .wind {
+        let sorted = windows.sorted()
+        let ratio = sorted[sorted.count * 9 / 10] / max(sorted[sorted.count / 10], 0.0001)
+        expect(ratio > 1.8, "фоновый звук \(kind.rawValue): волны и порывы заметно меняют громкость (в \(ratio) раза)")
+    }
+    if kind == .storm {
+        let sorted = windows.sorted()
+        let median = sorted[sorted.count / 2]
+        // Первый гром — на 8-й секунде, окна считаются с 3-й
+        let early = windows.prefix(20).max() ?? 0
+        expect(early > median * 1.5, "гроза: первый гром слышен в первые 13 секунд")
+    }
+}
+do {
+    // Звук выключили — громкость плавно уходит в ноль, смеситель «молчит»
+    let mixer = AmbientMixer(seed: 7)
+    mixer.setTarget(.rain, 1)
+    mixer.setMaster(1)
+    var left = [Float](repeating: 0, count: 4800), right = left
+    func run(_ blocks: Int) {
+        for _ in 0..<blocks {
+            left.withUnsafeMutableBufferPointer { l in
+                right.withUnsafeMutableBufferPointer { r in mixer.render(frames: 4800, left: l.baseAddress!, right: r.baseAddress!) }
+            }
+        }
+    }
+    run(30)
+    expect(!mixer.isSilent, "фоновые звуки: дождь играет")
+    mixer.setTarget(.rain, 0)
+    run(5)
+    expect(!mixer.isSilent, "фоновые звуки: выключенный дождь затихает плавно, а не обрывается")
+    run(60)
+    expect(mixer.isSilent, "фоновые звуки: через несколько секунд после выключения — тишина")
+    expect(left.allSatisfy { $0 == 0 }, "фоновые звуки: в тишине нули")
+}
+expectEqual(AmbientMixer.softClip(0.5), 0.5, "фоновые звуки: тихое не трогаем")
+expect(AmbientMixer.softClip(3) <= 1 && AmbientMixer.softClip(-3) >= -1, "фоновые звуки: громкое скругляется в пределах ±1")
+
 // MARK: - Итог
 
 if failures.isEmpty {

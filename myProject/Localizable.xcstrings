@@ -3361,6 +3361,22 @@
         }
       }
     },
+    "Ветер" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wind"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ветер"
+          }
+        }
+      }
+    },
     "Взять этот перевод" : {
       "localizations" : {
         "en" : {
@@ -3517,6 +3533,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Включите озвучку книги в LexiStream, и здесь появится «Продолжить слушать»"
+          }
+        }
+      }
+    },
+    "Включить" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Play"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Включить"
           }
         }
       }
@@ -4065,6 +4097,22 @@
         }
       }
     },
+    "Выберите звук" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose a sound"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выберите звук"
+          }
+        }
+      }
+    },
     "Выберите издание: его сведения лягут в поля без замка. Сохранить их можно будет кнопкой «Сохранить»." : {
       "localizations" : {
         "en" : {
@@ -4417,6 +4465,22 @@
         }
       }
     },
+    "Выкл." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Off"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выкл."
+          }
+        }
+      }
+    },
     "Выключен" : {
       "localizations" : {
         "en" : {
@@ -4477,6 +4541,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Выключить голос"
+          }
+        }
+      }
+    },
+    "Выключить через" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn off in"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выключить через"
           }
         }
       }
@@ -5217,6 +5297,38 @@
         }
       }
     },
+    "Гроза" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thunderstorm"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Гроза"
+          }
+        }
+      }
+    },
+    "Громкость" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volume"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Громкость"
+          }
+        }
+      }
+    },
     "Группа" : {
       "localizations" : {
         "en" : {
@@ -5773,6 +5885,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Добрый день"
+          }
+        }
+      }
+    },
+    "Дождь" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rain"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Дождь"
           }
         }
       }
@@ -9713,6 +9841,22 @@
         }
       }
     },
+    "Море" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sea"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Море"
+          }
+        }
+      }
+    },
     "Моя тема %lld" : {
       "localizations" : {
         "en" : {
@@ -12269,6 +12413,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Основной цвет"
+          }
+        }
+      }
+    },
+    "Осталось %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ left"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Осталось %@"
           }
         }
       }
@@ -21293,6 +21453,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Фон: %@"
+          }
+        }
+      }
+    },
+    "Фоновые звуки" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Background sounds"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Фоновые звуки"
           }
         }
       }
