@@ -282,9 +282,11 @@ struct ProfileHeaderCard: View {
         }
         .foregroundColor(.brandDark)
         .frame(maxWidth: .infinity, minHeight: 40)
-        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(AppDesign.isSketch ? Color.clear : Color.brandBorder, lineWidth: 1.5))
-            .background(AppDesign.isSketch ? Color.cardBackground : Color.clear, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-            .sketchFrame(AppDesign.isSketch, radius: 12, shadow: NewStyle.blue, offset: 3)
+        .glassOr(.thin, in: Capsule()) {
+            $0.background(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(AppDesign.isSketch ? Color.clear : Color.brandBorder, lineWidth: 1.5))
+                .background(AppDesign.isSketch ? Color.cardBackground : Color.clear, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .sketchFrame(AppDesign.isSketch, radius: 12, shadow: NewStyle.blue, offset: 3)
+        }
     }
 
 }

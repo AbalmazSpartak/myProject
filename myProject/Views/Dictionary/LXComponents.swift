@@ -68,8 +68,9 @@ struct LXChipLabel: View {
     var isOn = false
     var chevron = false
 
+    @ViewBuilder
     var body: some View {
-        HStack(spacing: 6) {
+        let chip = HStack(spacing: 6) {
             if let status {
                 Image(systemName: status.symbol).scaledFont(size: 14).foregroundStyle(status.color)
             } else if let systemImage {
@@ -87,9 +88,15 @@ struct LXChipLabel: View {
         .foregroundStyle(isOn ? (AppDesign.isSketch ? NewStyle.onYellow : Color.brandOnSoft) : Color.brandDark)
         .padding(.horizontal, 14)
         .frame(height: 36)
-        .background(Capsule().fill(AppDesign.isSketch ? (isOn ? NewStyle.yellow : Color.cardBackground) : (isOn ? Color.brandAccent : Color.cardBackground)))
-        .overlay(Capsule().stroke(isOn || AppDesign.isSketch ? Color.clear : Color.brandBorder, lineWidth: 1))
-        .sketchFrame(AppDesign.isSketch, radius: 18, shadow: isOn ? NewStyle.yellowShadow : NewStyle.blue.opacity(0), offset: 2)
+        // «Стекло»: невыбранный чип — стеклянная капсула, выбранный остаётся залитым акцентом
+        if AppDesign.isGlass && !isOn {
+            chip.glassSurface(.thin, in: Capsule())
+        } else {
+            chip
+                .background(Capsule().fill(AppDesign.isSketch ? (isOn ? NewStyle.yellow : Color.cardBackground) : (isOn ? Color.brandAccent : Color.cardBackground)))
+                .overlay(Capsule().stroke(isOn || AppDesign.isSketch ? Color.clear : Color.brandBorder, lineWidth: 1))
+                .sketchFrame(AppDesign.isSketch, radius: 18, shadow: isOn ? NewStyle.yellowShadow : NewStyle.blue.opacity(0), offset: 2)
+        }
     }
 }
 
