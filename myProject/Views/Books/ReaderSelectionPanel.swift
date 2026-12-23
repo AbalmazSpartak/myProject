@@ -214,9 +214,12 @@ struct ReaderSelectionPanel: View {
             }
         }
         .padding(14)
-        .background(Color.cardBackground)
-        .cornerRadius(18)
-        .shadow(color: .black.opacity(0.15), radius: 12, y: 4)
+        // «Стекло» — обычная стеклянная панель с тоном страницы
+        .glassOr(.regular, in: RoundedRectangle(cornerRadius: 18, style: .continuous)) {
+            $0.background(Color.cardBackground)
+                .cornerRadius(18)
+                .shadow(color: .black.opacity(0.15), radius: 12, y: 4)
+        }
         .sheet(item: $googlePage) { page in
             SafariSheet(url: page.url)
                 .ignoresSafeArea()

@@ -715,6 +715,8 @@ struct BookReaderView: View {
         } message: {
             Text("Книга останется, исчезнет только перевод. Его можно добавить снова.")
         }
+        // «Стекло»: панели читалки (выделение, перевод, автопрокрутка) берут тон стекла от страницы книги
+        .environment(\.glassPageTone, AppDesign.isGlass ? GlassPageTone(color: style.background, isDark: pageIsDark) : nil)
     }
 
     // MARK: - Логика

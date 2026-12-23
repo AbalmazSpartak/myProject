@@ -100,7 +100,9 @@ struct ReaderMenuSheet: View {
         }
         .padding(.horizontal, 20)
         .padding(.bottom, 12)
-        .background(Color.brandBackground.ignoresSafeArea())
+        // «Стекло» — лист из плотного стекла (книга за ним размыта), тон — из темы приложения
+        .glassSheetBackground(Color.brandBackground)
+        .environment(\.glassPageTone, nil)
         .presentationDetents([.fraction(0.78), .large])
         .presentationDragIndicator(.visible)
         .presentationCornerRadius(24)

@@ -93,9 +93,12 @@ struct ReaderSelectionMenu: View {
         }
         .padding(.vertical, 4)
         .padding(.horizontal, 4)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Color.black.opacity(0.08), lineWidth: 1))
-        .shadow(color: .black.opacity(0.15), radius: 10, y: 3)
+        // «Стекло» — обычная стеклянная панель с тоном страницы
+        .glassOr(.regular, in: RoundedRectangle(cornerRadius: 16, style: .continuous)) {
+            $0.background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Color.black.opacity(0.08), lineWidth: 1))
+                .shadow(color: .black.opacity(0.15), radius: 10, y: 3)
+        }
     }
 
     /// «Ещё»: Google Переводчик (фраза), рукописная заметка, «Поделиться»
@@ -156,12 +159,13 @@ struct ReaderSelectionMenu: View {
             highlight()
         } label: {
             ZStack {
-                Circle().fill(.regularMaterial)
-                Circle().stroke(isOn ? Color.primary.opacity(0.8) : Color.black.opacity(0.08), lineWidth: isOn ? 2 : 1)
+                if !AppDesign.isGlass { Circle().fill(.regularMaterial) }
+                // «Стекло»: край — у стекла, кольцо — только у выбранного вида
+                Circle().stroke(isOn ? Color.primary.opacity(0.8) : AppDesign.isGlass ? Color.clear : Color.black.opacity(0.08), lineWidth: isOn ? 2 : 1)
                 styleSample(item)
             }
             .frame(width: Self.rowHeight, height: Self.rowHeight)
-            .shadow(color: .black.opacity(0.12), radius: 6, y: 2)
+            .glassOr(.thin, in: Circle()) { $0.shadow(color: .black.opacity(0.12), radius: 6, y: 2) }
         }
         .buttonStyle(.plain)
         .accessibilityLabel(item.name)
@@ -212,9 +216,11 @@ struct ReaderSelectionMenu: View {
         }
         .padding(.horizontal, 8)
         .frame(height: Self.rowHeight)
-        .background(.regularMaterial, in: Capsule())
-        .overlay(Capsule().stroke(Color.black.opacity(0.08), lineWidth: 1))
-        .shadow(color: .black.opacity(0.12), radius: 6, y: 2)
+        .glassOr(.thin, in: Capsule()) {
+            $0.background(.regularMaterial, in: Capsule())
+                .overlay(Capsule().stroke(Color.black.opacity(0.08), lineWidth: 1))
+                .shadow(color: .black.opacity(0.12), radius: 6, y: 2)
+        }
     }
 
     private func highlight() {

@@ -95,7 +95,8 @@ pass() {
 
 pass light
 xcrun simctl ui $UDID appearance dark
-step "wait 2"
+# Тема меняется не сразу: раньше первый тёмный кадр иногда выходил светлым
+step "wait 4"
 pass dark
 
 $HERE/drive quit > /dev/null

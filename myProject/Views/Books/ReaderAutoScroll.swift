@@ -97,9 +97,12 @@ struct ReaderAutoScrollBar: View {
         .foregroundStyle(color)
         .padding(.horizontal, 6)
         .frame(height: 54)
-        .background(Capsule().fill(.regularMaterial))
-        .overlay(Capsule().stroke(color.opacity(0.15), lineWidth: 1))
-        .shadow(color: .black.opacity(0.12), radius: 8, y: 2)
+        // «Стекло» — тонкая стеклянная капсула с тоном страницы
+        .glassOr(.thin, in: Capsule()) {
+            $0.background(Capsule().fill(.regularMaterial))
+                .overlay(Capsule().stroke(color.opacity(0.15), lineWidth: 1))
+                .shadow(color: .black.opacity(0.12), radius: 8, y: 2)
+        }
     }
 
     private func button(_ icon: String, action: @escaping () -> Void) -> some View {

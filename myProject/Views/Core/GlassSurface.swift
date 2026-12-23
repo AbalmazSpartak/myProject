@@ -61,6 +61,25 @@ nonisolated struct GlassShadow {
     let opacity: Double
 }
 
+/// Тон стекла от страницы книги: его ставит читалка в «Стекле» (BookReaderView), и все стеклянные панели внутри —
+/// выделение, перевод, автопрокрутка — берут цвет страницы сами. В листах с темой приложения — nil (тон из темы)
+nonisolated struct GlassPageTone: Equatable {
+    let color: Color
+    /// Тёмная ли страница; nil — как тема приложения
+    let isDark: Bool?
+}
+
+private struct GlassPageToneKey: EnvironmentKey {
+    static let defaultValue: GlassPageTone? = nil
+}
+
+extension EnvironmentValues {
+    var glassPageTone: GlassPageTone? {
+        get { self[GlassPageToneKey.self] }
+        set { self[GlassPageToneKey.self] = newValue }
+    }
+}
+
 /// Стеклянная подложка: материал, тон, блик сверху, светлый край изнутри и тёмный волосок снаружи, тени
 struct GlassSurface<S: InsettableShape>: ViewModifier {
     let level: GlassLevel
@@ -72,9 +91,13 @@ struct GlassSurface<S: InsettableShape>: ViewModifier {
 
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.glassPageTone) private var pageTone
+
+    /// Тон: заданный, иначе от страницы книги (если стекло в читалке), иначе из темы
+    private var toneColor: Color? { tint ?? pageTone?.color }
 
     func body(content: Content) -> some View {
-        let dark = tintIsDark ?? (scheme == .dark)
+        let dark = tintIsDark ?? pageTone?.isDark ?? (scheme == .dark)
         content.background {
             base(dark: dark)
                 .compositingGroup()
@@ -91,7 +114,7 @@ struct GlassSurface<S: InsettableShape>: ViewModifier {
             ZStack {
                 shape.fill(.ultraThinMaterial)
                     .environment(\.colorScheme, dark ? .dark : .light)
-                shape.fill((tint ?? GlassLevel.tone(dark: dark)).opacity(level.toneOpacity(dark: dark)))
+                shape.fill((toneColor ?? GlassLevel.tone(dark: dark)).opacity(level.toneOpacity(dark: dark)))
                 // Блик: сверху светлее, к середине сходит на нет
                 shape.fill(LinearGradient(stops: [
                     .init(color: .white.opacity(dark ? 0.06 : 0.28), location: 0),
@@ -102,8 +125,8 @@ struct GlassSurface<S: InsettableShape>: ViewModifier {
     }
 
     private func solidColor(dark: Bool) -> Color {
-        guard let tint else { return level.solid(dark: dark) }
-        return tint.mix(with: dark ? .white : .black, by: level.solidShift)
+        guard let toneColor else { return level.solid(dark: dark) }
+        return toneColor.mix(with: dark ? .white : .black, by: level.solidShift)
     }
 
     private func edge(dark: Bool) -> some View {
@@ -134,6 +157,45 @@ extension View {
     /// без tint тон берётся из темы системы: библиотека, вкладки, закладки, профиль
     func glassSurface<S: InsettableShape>(_ level: GlassLevel, in shape: S, tint: Color? = nil, tintIsDark: Bool? = nil) -> some View {
         modifier(GlassSurface(level: level, shape: shape, tint: tint, tintIsDark: tintIsDark))
+    }
+
+    /// В «Стекле» — стеклянная подложка, в остальных оформлениях — прежняя (classic), без изменений
+    @ViewBuilder
+    func glassOr<S: InsettableShape, Classic: View>(_ level: GlassLevel, in shape: S,
+                                                   classic: (Self) -> Classic) -> some View {
+        if AppDesign.isGlass {
+            glassSurface(level, in: shape)
+        } else {
+            classic(self)
+        }
+    }
+
+    /// Фон листа (sheet): в «Стекле» — плотное стекло во весь лист (страница за ним размыта), иначе — classic
+    @ViewBuilder
+    func glassSheetBackground<Classic: View>(_ classic: Classic) -> some View {
+        if AppDesign.isGlass {
+            presentationBackground { GlassSheetFill() }
+        } else {
+            background(classic.ignoresSafeArea())
+        }
+    }
+}
+
+/// Плотное стекло во весь лист: материал и тон из темы (лист — в теме приложения), при «Уменьшить прозрачность» — плотный цвет
+private struct GlassSheetFill: View {
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    var body: some View {
+        let dark = scheme == .dark
+        if reduceTransparency {
+            GlassLevel.thick.solid(dark: dark)
+        } else {
+            ZStack {
+                Rectangle().fill(.ultraThinMaterial)
+                GlassLevel.tone(dark: dark).opacity(GlassLevel.thick.toneOpacity(dark: dark))
+            }
+        }
     }
 }
 
