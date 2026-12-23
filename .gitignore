@@ -32,3 +32,6 @@ server/**/.dev.vars
 
 # Результаты навыков founder (заметки по бизнесу, не код приложения)
 founder/
+
+# Скриншоты экранов Stream (design/stream-glass/current) — большие, не в git
+design/stream-glass/current/

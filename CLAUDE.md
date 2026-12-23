@@ -25,6 +25,13 @@
   - The scheme is shared (`myProject.xcodeproj/xcshareddata/xcschemes/myProject.xcscheme`) since 2026-10-03; before that the auto-generated scheme once reported BUILD SUCCEEDED without compiling. If any build shows no `SwiftCompile` steps after source changes, don't trust it.
 - Install on the iPhone: the `/install` skill (`.claude/skills/install/`) builds, checks for `SwiftCompile` steps and the phone lock state, then installs.
 - Test: `./scripts/run_tests.sh` — word list checks plus logic tests (`scripts/logic-tests/main.swift`, compiled with `swiftc` on the Mac, no phone needed). There is no Xcode test target; UI is checked on the simulator/iPhone.
+- UI check (Stream, simulator): `./scripts/ui-check/run.sh <classic|sketch|glass>` walks 17 screens in light and dark and saves screenshots plus the list of controls; `./scripts/ui-check/compare.sh build/ui-check/classic build/ui-check/glass` fails if a control is missing. Build for the simulator first (`-derivedDataPath build/DerivedData`). Details — `scripts/ui-check/README.md`.
+
+## Glass design («Стекло», Stream)
+- Third `AppDesign` option next to «Классический» and «Скетч», rolled out screen by screen (mockup and spec — `design/stream-glass/`). Where a screen has no glass yet, it looks exactly like «Классический».
+- Only the look changes: same buttons, menus, gestures and order. Behaviour changes (hiding the clock, auto-hiding panels, removing the duplicate «Подписки») only with the user's yes. Feature list to keep — `design/stream-glass/FEATURES.md`.
+- Glass surfaces: `.glassSurface(.thin / .regular / .thick, in: shape, tint:)` (`Views/Core/GlassSurface.swift`); in the reader pass the page colour as `tint`.
+- After each stage: build, `./scripts/run_tests.sh`, the UI check (glass vs classic, and classic vs the baseline from before the stage), then the iPhone.
 
 ## Servers
 - `server/account` (login and account), `server/ai` (AI hints and book word translation, with quotas and a monthly budget), `server/word-race` — Cloudflare Workers deployed with `wrangler`.

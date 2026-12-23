@@ -1,0 +1,8 @@
+#!/bin/zsh
+# Отдать пульту (Driver) команды — по одной в аргументе — и дождаться ответа. Папка пульта — UICHECK_DIR.
+# Команды: tap <подпись> | tapxy x y | press x y [сек] | drag x1 y1 x2 y2 [сек] | wait сек | shot <путь> | screen <путь> | tree | quit
+D=${UICHECK_DIR:?UICHECK_DIR не задан}
+rm -f $D/out.txt
+printf '%s\n' "$@" > $D/cmd.tmp && mv $D/cmd.tmp $D/cmd.txt
+for i in $(seq 1 360); do [ -f $D/out.txt ] && break; sleep 0.25; done
+if [ -f $D/out.txt ]; then cat $D/out.txt; else echo "TIMEOUT: пульт не ответил за 90 с"; exit 1; fi

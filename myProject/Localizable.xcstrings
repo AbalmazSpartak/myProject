@@ -1521,6 +1521,22 @@
         }
       }
     },
+    "«Стекло» — полупрозрачные панели поверх книги, кнопки и экраны те же. Подключается к экранам по одному, остальные пока классические." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Glass” — translucent panels over the book; the buttons and screens stay the same. It is being added to screens one by one; the rest are classic for now."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Стекло» — полупрозрачные панели поверх книги, кнопки и экраны те же. Подключается к экранам по одному, остальные пока классические."
+          }
+        }
+      }
+    },
     "«Уровни»: прогресс по уровням A1–C2." : {
       "localizations" : {
         "en" : {
@@ -8509,6 +8525,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Классика на английском — бесплатно"
+          }
+        }
+      }
+    },
+    "Классический" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Classic"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Классический"
           }
         }
       }
@@ -17697,6 +17729,22 @@
         }
       }
     },
+    "Скетч" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sketch"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скетч"
+          }
+        }
+      }
+    },
     "Сколько дней подряд выполнена норма новых слов." : {
       "localizations" : {
         "en" : {
@@ -19677,6 +19725,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Статусы слов"
+          }
+        }
+      }
+    },
+    "Стекло" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glass"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Стекло"
           }
         }
       }
