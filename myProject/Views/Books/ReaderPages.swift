@@ -303,7 +303,7 @@ struct ReaderPagedText: View, Equatable {
                 .contentShape(Rectangle())
                 // Вместе со свайпом, а не вместо: сдвиг пальца — листание свайпом
                 // Пока рисуют — нажатия и свайпы забирает лист для рисования
-                .simultaneousGesture(pressGesture(page: index, width: width, textWidth: textWidth), including: isDrawing ? .subviews : .all)
+                .gesture(pressGesture(page: index, width: width, textWidth: textWidth))
         }
     }
 

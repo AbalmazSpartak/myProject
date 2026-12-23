@@ -4,9 +4,9 @@ import UIKit
 extension ReaderPagedText {
     // MARK: - Нажатия: края листают, слово в середине — перевод, долгое нажатие — перевод где угодно
 
-    func pressGesture(page index: Int, width: CGFloat, textWidth: CGFloat) -> some Gesture {
-        DragGesture(minimumDistance: 0)
-            .onChanged { value in
+    /// Пока рисуют на странице, нажатия по тексту выключены — палец ведёт перо
+    func pressGesture(page index: Int, width: CGFloat, textWidth: CGFloat) -> ReaderPress {
+        ReaderPress(isEnabled: !isDrawing, onChanged: { value in
                 if press == nil {
                     press = (Date(), value.startLocation, false, false)
                     if let selection, selection.page == index, let layout = selectionLayout {
@@ -32,8 +32,7 @@ extension ReaderPagedText {
                     fingerLocation = value.location
                     moveSelection(to: value.location)
                 }
-            }
-            .onEnded { value in
+            }, onEnded: { value in
                 longPress?.cancel()
                 defer {
                     press = nil
@@ -87,7 +86,12 @@ extension ReaderPagedText {
                 } else if !translate(at: value.location, page: index, textWidth: textWidth) {
                     onBackgroundTap()
                 }
-            }
+            }, onCancelled: {
+                longPress?.cancel()
+                press = nil
+                dragMode = nil
+                fingerLocation = nil
+            })
     }
 
     private func textPoint(_ location: CGPoint) -> CGPoint {

@@ -202,9 +202,8 @@ struct ReaderChapterText<Navigation: View>: View, Equatable {
 
     // MARK: - Выделение: долгое нажатие на слово, дальше палец или «ручки» тянут края; нажатие на слово — карточка
 
-    private func pressGesture(paragraph index: Int) -> some Gesture {
-        DragGesture(minimumDistance: 0)
-            .onChanged { value in
+    private func pressGesture(paragraph index: Int) -> ReaderPress {
+        ReaderPress(onChanged: { value in
                 if !touch.isDown {
                     touch.isDown = true
                     touch.moved = false
@@ -229,8 +228,7 @@ struct ReaderChapterText<Navigation: View>: View, Equatable {
                 }
                 if !touch.moved, hypot(value.translation.width, value.translation.height) > 10 { touch.moved = true }
                 if dragMode != nil { moveSelection(to: value.location) }
-            }
-            .onEnded { value in
+            }, onEnded: { value in
                 touch.longPress?.cancel()
                 let wasDragging = dragMode != nil
                 let current = (moved: touch.moved, long: touch.long)
@@ -251,7 +249,11 @@ struct ReaderChapterText<Navigation: View>: View, Equatable {
                     return
                 }
                 tapWord(at: value.location, paragraph: index)
-            }
+            }, onCancelled: {
+                touch.longPress?.cancel()
+                touch.isDown = false
+                dragMode = nil
+            })
     }
 
     /// Обычный абзац: слова нажимаются, долгое нажатие выделяет, ленточка закладки справа
@@ -270,7 +272,7 @@ struct ReaderChapterText<Navigation: View>: View, Equatable {
             // Абзац с меню — поверх следующих, иначе их текст лёг бы на меню
             .zIndex(selection?.paragraph == index ? 1 : 0)
             .contentShape(Rectangle())
-            .simultaneousGesture(pressGesture(paragraph: index))
+            .gesture(pressGesture(paragraph: index))
             .overlay(alignment: .topTrailing) {
                 if bookmarked.contains(index) {
                     BookmarkRibbon()
