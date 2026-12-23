@@ -90,6 +90,8 @@ struct ReaderPlayerView: View {
             }
         }
         .background(Color.brandBackground.ignoresSafeArea())
+        // Плеер на своём фоне, не на странице: тон стекла — от темы
+        .environment(\.glassPageTone, nil)
         .task(id: chapterTitle) { prepare() }
     }
 
@@ -111,7 +113,8 @@ struct ReaderPlayerView: View {
                 Color.brandTint.opacity(0.3)
             }
         }
-        .frame(height: 300)
+        // «Стекло»: размытая обложка выше, чтобы панели лежали на ней
+        .frame(height: AppDesign.isGlass ? 560 : 300)
         .clipped()
         .mask(LinearGradient(colors: [.black, .black, .clear], startPoint: .top, endPoint: .bottom))
         .frame(maxHeight: .infinity, alignment: .top)
@@ -340,8 +343,10 @@ struct ReaderPlayerView: View {
         .buttonStyle(.plain)
         .padding(.vertical, 6)
         .padding(.horizontal, 4)
-        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.cardBackground))
-        .sketchFrame(AppDesign.isSketch, radius: 14, shadow: NewStyle.blue, offset: 3)
+        .glassOr(.regular, in: RoundedRectangle(cornerRadius: 22, style: .continuous)) {
+            $0.background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.cardBackground))
+                .sketchFrame(AppDesign.isSketch, radius: 14, shadow: NewStyle.blue, offset: 3)
+        }
     }
 
     /// isOn — режим включён (повтор): мягкая подложка цвета акцента

@@ -84,6 +84,8 @@ struct LiveAudioPlayerView: View {
             }
         }
         .background(Color.brandBackground.ignoresSafeArea())
+        // Плеер на своём фоне, не на странице: тон стекла — от темы
+        .environment(\.glassPageTone, nil)
         .toolbar(.hidden, for: .navigationBar)
         .onAppear {
             // «Недавние» в «Аудио» — по последнему открытию, живой голос тоже считается
@@ -121,7 +123,8 @@ struct LiveAudioPlayerView: View {
                 Color.brandTint.opacity(0.3)
             }
         }
-        .frame(height: 300)
+        // «Стекло»: размытая обложка выше, чтобы панели лежали на ней
+        .frame(height: AppDesign.isGlass ? 560 : 300)
         .clipped()
         .mask(LinearGradient(colors: [.black, .black, .clear], startPoint: .top, endPoint: .bottom))
         .frame(maxHeight: .infinity, alignment: .top)
@@ -354,8 +357,10 @@ struct LiveAudioPlayerView: View {
         }
         .buttonStyle(.plain)
         .padding(.vertical, 12)
-        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.cardBackground))
-        .sketchFrame(AppDesign.isSketch, radius: 14, shadow: NewStyle.blue, offset: 3)
+        .glassOr(.regular, in: RoundedRectangle(cornerRadius: 22, style: .continuous)) {
+            $0.background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.cardBackground))
+                .sketchFrame(AppDesign.isSketch, radius: 14, shadow: NewStyle.blue, offset: 3)
+        }
     }
 
     private func tool(_ icon: String, _ title: String) -> some View {

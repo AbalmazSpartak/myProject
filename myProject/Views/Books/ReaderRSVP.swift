@@ -423,7 +423,9 @@ struct RSVPStartDialog: View {
                 .padding(.top, 8)
             }
             .padding(24)
-            .background(RoundedRectangle(cornerRadius: 28, style: .continuous).fill(Color(.secondarySystemBackground)))
+            .glassOr(.thick, in: RoundedRectangle(cornerRadius: 28, style: .continuous)) {
+                $0.background(RoundedRectangle(cornerRadius: 28, style: .continuous).fill(Color(.secondarySystemBackground)))
+            }
             .padding(.horizontal, 20)
         }
         .transition(.opacity)
@@ -493,6 +495,8 @@ struct ReaderRSVPView: View {
         .foregroundStyle(text)
         .background(style.background.ignoresSafeArea())
         .preferredColorScheme(style.colorScheme)
+        // «Стекло»: панели берут тон страницы
+        .environment(\.glassPageTone, AppDesign.isGlass ? GlassPageTone(color: style.background, isDark: style.colorScheme.map { $0 == .dark }) : nil)
         .animation(.easeInOut(duration: 0.2), value: showsSettings)
         .animation(.easeInOut(duration: 0.2), value: reader.isVoiceOn)
         .onChange(of: reader.voice.word) { _, _ in reader.followVoice() }
@@ -570,8 +574,10 @@ struct ReaderRSVPView: View {
             .padding(.horizontal, 14)
             .frame(height: 44)
             .frame(maxWidth: .infinity)
-            .background(Capsule().fill(text.opacity(0.05)))
-            .overlay(Capsule().stroke(text.opacity(0.18), lineWidth: 1))
+            .glassOr(.thin, in: Capsule()) {
+                $0.background(Capsule().fill(text.opacity(0.05)))
+                    .overlay(Capsule().stroke(text.opacity(0.18), lineWidth: 1))
+            }
             .contentShape(Capsule())
     }
 
@@ -583,7 +589,7 @@ struct ReaderRSVPView: View {
         .scaledFont(size: 16, weight: .medium)
         .padding(.horizontal, 16)
         .padding(.vertical, 8)
-        .background(Capsule().fill(text.opacity(0.08)))
+        .glassOr(.thin, in: Capsule()) { $0.background(Capsule().fill(text.opacity(0.08))) }
         .transition(.opacity)
     }
 
@@ -666,7 +672,7 @@ struct ReaderRSVPView: View {
             }
             control(label: "На 15 слов назад") { reader.step(by: -15) } content: {
                 HStack(spacing: 2) {
-                    Text(verbatim: "15").scaledFont(size: 16, weight: .semibold)
+                    fifteen
                     Image(systemName: "backward.end.fill")
                 }
             }
@@ -680,8 +686,9 @@ struct ReaderRSVPView: View {
             Button { reader.toggle() } label: {
                 Image(systemName: reader.isPlaying ? "pause.fill" : "play.fill")
                     .scaledFont(size: 28, weight: .bold)
+                    .foregroundStyle(AppDesign.isGlass ? Color.brandOnTint : text)
                     .frame(width: 64, height: 64)
-                    .background(Circle().fill(text.opacity(0.08)))
+                    .background(Circle().fill(AppDesign.isGlass ? Color.brandButton : text.opacity(0.08)))
             }
             .buttonStyle(.plain)
             .disabled(reader.words.isEmpty)
@@ -696,7 +703,7 @@ struct ReaderRSVPView: View {
             control(label: "На 15 слов вперёд") { reader.step(by: 15) } content: {
                 HStack(spacing: 2) {
                     Image(systemName: "forward.end.fill")
-                    Text(verbatim: "15").scaledFont(size: 16, weight: .semibold)
+                    fifteen
                 }
             }
             control(label: "Настройки") { showsSettings.toggle() } content: {
@@ -704,6 +711,16 @@ struct ReaderRSVPView: View {
                     .foregroundStyle(showsSettings ? focus : text)
             }
         }
+        .padding(.horizontal, AppDesign.isGlass ? 4 : 0)
+        .padding(.vertical, AppDesign.isGlass ? 6 : 0)
+        .glassOr(.regular, in: RoundedRectangle(cornerRadius: 26, style: .continuous)) { $0 }
+    }
+
+    /// «15» у кнопок ±15 слов. В «Стекле» — одной строкой: в узкой ячейке цифры иначе встают столбиком
+    private var fifteen: some View {
+        Text(verbatim: "15").scaledFont(size: 16, weight: .semibold)
+            .lineLimit(AppDesign.isGlass ? 1 : nil)
+            .minimumScaleFactor(AppDesign.isGlass ? 0.6 : 1)
     }
 
     private func control<Content: View>(label: LocalizedStringKey, action: @escaping () -> Void,
@@ -761,9 +778,11 @@ struct ReaderRSVPView: View {
             }
             .scaledFont(size: 16)
             .padding(.vertical, 6)
+            .padding(.horizontal, AppDesign.isGlass ? 14 : 0)
         }
         .frame(maxHeight: 250)
         .scrollBounceBehavior(.basedOnSize)
+        .glassOr(.regular, in: RoundedRectangle(cornerRadius: 20, style: .continuous)) { $0 }
         .transition(.move(edge: .bottom).combined(with: .opacity))
     }
 
@@ -790,8 +809,10 @@ struct ReaderRSVPView: View {
             }
             .padding(.horizontal, 12)
             .frame(height: 36)
-            .background(RoundedRectangle(cornerRadius: 8).fill(text.opacity(0.06)))
-            .overlay(RoundedRectangle(cornerRadius: 8).stroke(text.opacity(0.18), lineWidth: 1))
+            .glassOr(.thin, in: Capsule()) {
+                $0.background(RoundedRectangle(cornerRadius: 8).fill(text.opacity(0.06)))
+                    .overlay(RoundedRectangle(cornerRadius: 8).stroke(text.opacity(0.18), lineWidth: 1))
+            }
         }
     }
 
@@ -894,8 +915,10 @@ struct RSVPContextView: View {
             }
         }
         .padding(14)
-        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(color.opacity(0.05)))
-        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(color.opacity(0.15), lineWidth: 1))
+        .glassOr(.regular, in: RoundedRectangle(cornerRadius: 20, style: .continuous)) {
+            $0.background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(color.opacity(0.05)))
+                .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(color.opacity(0.15), lineWidth: 1))
+        }
     }
 
     private var scroller: some View {
