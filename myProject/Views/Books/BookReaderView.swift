@@ -238,7 +238,8 @@ struct BookReaderView: View {
                 // «Скетч»: линия под шапкой потолще и в цвет текста страницы — как линия над нижней панелью
                 Rectangle().fill(style.text.opacity(isChromeHidden ? 0 : 0.55)).frame(height: NewStyle.lineWidth)
             } else {
-                Divider().opacity(isChromeHidden ? 0 : 0.4)
+                // «Стекло»: у капсул шапки свой край — линии нет, но место под неё то же, текст не сдвигается
+                Divider().opacity(isChromeHidden || AppDesign.isGlass ? 0 : 0.4)
             }
             if let linkedParagraphs, style.layout == .pages, let chapter {
                 ReaderPagedText(

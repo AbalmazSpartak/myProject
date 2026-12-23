@@ -12,118 +12,157 @@ extension BookReaderView {
     }
 
     /// Шапка: назад, чтение вслух, рисование, остальное — в «…». Названия главы нет: оно в тонкой строке, когда шапка спрятана
+    @ViewBuilder
     var header: some View {
         // Без названия главы: оглавление — в «Меню»
-        buttonsBar
-            .padding(.horizontal, 16)
-            .padding(.vertical, 8)
+        if AppDesign.isGlass {
+            glassButtonsBar
+                .padding(.horizontal, 12)
+                .padding(.vertical, 5)
+        } else {
+            buttonsBar
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+        }
     }
 
     private var buttonsBar: some View {
         HStack(spacing: 14) {
-            Button(action: leave) {
-                Image(systemName: "chevron.left")
-                    .scaledFont(size: 20, weight: .semibold)
-                    .foregroundColor(style.text)
-                    .frame(width: 30, height: 34, alignment: .leading)
-                    .contentShape(Rectangle())
-            }
-            .accessibilityLabel("Книги")
-            // Выпуск-читалка (AppScope): чтения вслух нет
-            if AppScope.hasVoice {
-                Button(action: toggleListening) {
-                    if listeningIsLoading {
-                        // Голос готовит фразу или грузится запись — нажатие ставит на паузу, как обычно
-                        ProgressView()
-                            .tint(style.text)
-                            .frame(width: 26, height: 26)
-                    } else {
-                        Image(systemName: listeningIsPlaying ? "pause.circle.fill" : "play.circle.fill")
-                            .scaledFont(size: 24)
-                            .foregroundColor(style.text)
-                    }
-                }
-                .accessibilityLabel(listeningIsPlaying ? "Пауза" : "Слушать")
-            }
-            // Добавляется книга (файл из «Поделиться» или «Файлов»): ход — здесь, у ▶, а не окном поверх текста
-            if BookImportProgress.shared.isRunning {
-                BookImportCapsule(color: style.text)
-            }
+            leadingButtons
             Spacer()
-            // Выделил и отпустил палец — сразу выбранное действие, без меню выделения
-            ReaderQuickActionButton(color: style.text)
-            // Рисование — только на страницах: в прокрутке нет постоянных мест для рисунков
-            if style.layout == .pages {
-                Button(action: startDrawing) {
-                    Image(systemName: "pencil.tip.crop.circle")
-                        .scaledFont(size: 22)
+            trailingButtons
+        }
+    }
+
+    /// «Стекло»: те же кнопки — двумя тонкими стеклянными капсулами, тон стекла — от страницы книги
+    private var glassButtonsBar: some View {
+        HStack(spacing: 10) {
+            HStack(spacing: 14) { leadingButtons }
+                .padding(.horizontal, 14)
+                .frame(height: 40)
+                .glassSurface(.thin, in: Capsule(), tint: style.background, tintIsDark: pageIsDark)
+            Spacer()
+            HStack(spacing: 16) { trailingButtons }
+                .padding(.horizontal, 14)
+                .frame(height: 40)
+                .glassSurface(.thin, in: Capsule(), tint: style.background, tintIsDark: pageIsDark)
+        }
+    }
+
+    /// Тёмная ли страница книги (тема читалки); nil — как тема приложения. По ней выбирается материал стекла
+    var pageIsDark: Bool? {
+        style.colorScheme.map { $0 == .dark }
+    }
+
+    /// Левая часть шапки: назад, чтение вслух, ход добавления книги
+    @ViewBuilder
+    private var leadingButtons: some View {
+        Button(action: leave) {
+            Image(systemName: "chevron.left")
+                .scaledFont(size: 20, weight: .semibold)
+                .foregroundColor(style.text)
+                .frame(width: 30, height: 34, alignment: .leading)
+                .contentShape(Rectangle())
+        }
+        .accessibilityLabel("Книги")
+        // Выпуск-читалка (AppScope): чтения вслух нет
+        if AppScope.hasVoice {
+            Button(action: toggleListening) {
+                if listeningIsLoading {
+                    // Голос готовит фразу или грузится запись — нажатие ставит на паузу, как обычно
+                    ProgressView()
+                        .tint(style.text)
+                        .frame(width: 26, height: 26)
+                } else {
+                    Image(systemName: listeningIsPlaying ? "pause.circle.fill" : "play.circle.fill")
+                        .scaledFont(size: 24)
                         .foregroundColor(style.text)
                 }
-                .accessibilityLabel("Рисовать на странице")
             }
-            readingModeMenu
-            LXMenu {
-                if AppScope.hasVoice {
-                    Button { isShowingPlayer = true } label: {
-                        Label("Плеер", systemImage: "headphones")
-                    }
-                }
-                Button { isShowingNames = true } label: {
-                    Label("Герои и места", systemImage: "person.2")
-                }
-                if let current = currentBookmark {
-                    Button(role: .destructive) { removeBookmark(current) } label: {
-                        Label("Убрать закладку", systemImage: "bookmark.slash")
-                    }
-                } else {
-                    Button {
-                        bookmarkNote = ""
-                        isAddingBookmark = true
-                    } label: {
-                        Label("Добавить закладку", systemImage: "bookmark")
-                    }
-                }
-                Button { isShowingBookmarks = true } label: {
-                    Label("Закладки и заметки", systemImage: "list.bullet.rectangle")
-                }
-                Button(action: newPageSketch) {
-                    Label("Новая рукописная заметка", systemImage: "pencil.and.scribble")
-                }
-                if style.layout == .pages, !bookInk.isEmpty {
-                    Button { inkHidden.toggle() } label: {
-                        Label(inkHidden ? "Показать рисунки" : "Скрыть рисунки", systemImage: inkHidden ? "eye" : "eye.slash")
-                    }
-                }
-                if isEnglish, AppScope.hasBookDictionary, AppMode.tapTranslationEnabled {
-                    Button { isShowingDictionary = true } label: {
-                        Label("Словарь из книги", systemImage: "text.book.closed")
-                    }
-                }
-                translationMenu
-                if !AppScope.hasVoice {
-                } else if AppDesign.isSketch {
-                    Section("Скорость чтения вслух") {
-                        LXMenuPicker(title: "Скорость чтения вслух", selection: $speechSpeed, options: ReaderSpeech.speeds) { speed in
-                            Text(speed == 1 ? "Обычная" : "\(speed.formatted(.number.locale(AppLanguage.displayLocale)))×")
-                        }
-                    }
-                } else {
-                    Picker(selection: $speechSpeed) {
-                        ForEach(ReaderSpeech.speeds, id: \.self) { speed in
-                            Text(speed == 1 ? "Обычная" : "\(speed.formatted(.number.locale(AppLanguage.displayLocale)))×").tag(speed)
-                        }
-                    } label: {
-                        Label("Скорость чтения вслух", systemImage: "speedometer")
-                    }
-                    .pickerStyle(.menu)
-                }
-            } label: {
-                Image(systemName: "ellipsis.circle")
+            .accessibilityLabel(listeningIsPlaying ? "Пауза" : "Слушать")
+        }
+        // Добавляется книга (файл из «Поделиться» или «Файлов»): ход — здесь, у ▶, а не окном поверх текста
+        if BookImportProgress.shared.isRunning {
+            BookImportCapsule(color: style.text)
+        }
+    }
+
+    /// Правая часть шапки: быстрое действие, рисование, режим чтения, «…»
+    @ViewBuilder
+    private var trailingButtons: some View {
+        // Выделил и отпустил палец — сразу выбранное действие, без меню выделения
+        ReaderQuickActionButton(color: style.text)
+        // Рисование — только на страницах: в прокрутке нет постоянных мест для рисунков
+        if style.layout == .pages {
+            Button(action: startDrawing) {
+                Image(systemName: "pencil.tip.crop.circle")
                     .scaledFont(size: 22)
                     .foregroundColor(style.text)
             }
-            .accessibilityLabel("Ещё")
+            .accessibilityLabel("Рисовать на странице")
         }
+        readingModeMenu
+        LXMenu {
+            if AppScope.hasVoice {
+                Button { isShowingPlayer = true } label: {
+                    Label("Плеер", systemImage: "headphones")
+                }
+            }
+            Button { isShowingNames = true } label: {
+                Label("Герои и места", systemImage: "person.2")
+            }
+            if let current = currentBookmark {
+                Button(role: .destructive) { removeBookmark(current) } label: {
+                    Label("Убрать закладку", systemImage: "bookmark.slash")
+                }
+            } else {
+                Button {
+                    bookmarkNote = ""
+                    isAddingBookmark = true
+                } label: {
+                    Label("Добавить закладку", systemImage: "bookmark")
+                }
+            }
+            Button { isShowingBookmarks = true } label: {
+                Label("Закладки и заметки", systemImage: "list.bullet.rectangle")
+            }
+            Button(action: newPageSketch) {
+                Label("Новая рукописная заметка", systemImage: "pencil.and.scribble")
+            }
+            if style.layout == .pages, !bookInk.isEmpty {
+                Button { inkHidden.toggle() } label: {
+                    Label(inkHidden ? "Показать рисунки" : "Скрыть рисунки", systemImage: inkHidden ? "eye" : "eye.slash")
+                }
+            }
+            if isEnglish, AppScope.hasBookDictionary, AppMode.tapTranslationEnabled {
+                Button { isShowingDictionary = true } label: {
+                    Label("Словарь из книги", systemImage: "text.book.closed")
+                }
+            }
+            translationMenu
+            if !AppScope.hasVoice {
+            } else if AppDesign.isSketch {
+                Section("Скорость чтения вслух") {
+                    LXMenuPicker(title: "Скорость чтения вслух", selection: $speechSpeed, options: ReaderSpeech.speeds) { speed in
+                        Text(speed == 1 ? "Обычная" : "\(speed.formatted(.number.locale(AppLanguage.displayLocale)))×")
+                    }
+                }
+            } else {
+                Picker(selection: $speechSpeed) {
+                    ForEach(ReaderSpeech.speeds, id: \.self) { speed in
+                        Text(speed == 1 ? "Обычная" : "\(speed.formatted(.number.locale(AppLanguage.displayLocale)))×").tag(speed)
+                    }
+                } label: {
+                    Label("Скорость чтения вслух", systemImage: "speedometer")
+                }
+                .pickerStyle(.menu)
+            }
+        } label: {
+            Image(systemName: "ellipsis.circle")
+                .scaledFont(size: 22)
+                .foregroundColor(style.text)
+        }
+        .accessibilityLabel("Ещё")
     }
 
     @ViewBuilder
@@ -410,12 +449,16 @@ extension BookReaderView {
                 .accessibilityLabel("Настройки")
             }
         }
-        .padding(.horizontal, 20)
+        .padding(.horizontal, AppDesign.isGlass ? 18 : 20)
         .padding(.top, 12)
         .padding(.bottom, 8)
         .frame(maxWidth: .infinity)
+        .modifier(GlassBottomBar(isOn: AppDesign.isGlass, tint: style.background, tintIsDark: pageIsDark))
         .background {
-            if AppDesign.isSketch {
+            if AppDesign.isGlass {
+                // «Стекло»: подложка — у самой панели (GlassBottomBar), страница под ней видна
+                EmptyView()
+            } else if AppDesign.isSketch {
                 // «Скетч»: вместо тени — тонкая линия сверху
                 style.background.ignoresSafeArea(edges: .bottom)
                     .overlay(alignment: .top) { Rectangle().fill(style.text).frame(height: 1.5) }
@@ -575,5 +618,25 @@ extension BookReaderView {
         let next: ReaderTheme = isNight ? .paper : .night
         UserDefaults.standard.set(next.rawValue, forKey: ReaderSettings.themeKey)
         style = .current(book: book.id)
+    }
+}
+
+/// «Стекло»: нижняя строка читалки — плавающая стеклянная панель над страницей (тон — от страницы книги),
+/// с отступом от краёв экрана; на iPad не шире колонки. В других оформлениях — без изменений
+private struct GlassBottomBar: ViewModifier {
+    let isOn: Bool
+    let tint: Color
+    let tintIsDark: Bool?
+
+    func body(content: Content) -> some View {
+        if isOn {
+            content
+                .glassSurface(.regular, in: RoundedRectangle(cornerRadius: 28, style: .continuous), tint: tint, tintIsDark: tintIsDark)
+                .frame(maxWidth: 600)
+                .padding(.horizontal, 10)
+                .padding(.bottom, 2)
+        } else {
+            content
+        }
     }
 }
