@@ -1,7 +1,7 @@
 import SwiftUI
 import SwiftData
 
-/// Страница книги: обложка, название, автор, сколько прочитано, «Читать» и «Слушать».
+/// Страница книги: обложка, название, автор, сколько прочитано, «Читать» и «Плеер».
 /// Открывается нажатием на книгу в библиотеке; читалка — следующим шагом
 struct BookDetailView: View {
     @Bindable var book: Book
@@ -355,7 +355,7 @@ struct BookDetailView: View {
                     listenChapter = nil
                     isReading = true
                 } label: {
-                    NewButtonLabel(title: String(localized: "Слушать"), systemImage: "headphones")
+                    NewButtonLabel(title: String(localized: "Плеер"), systemImage: "headphones")
                 }
             }
         }
@@ -382,7 +382,7 @@ struct BookDetailView: View {
                     listenChapter = nil
                     isReading = true
                 } label: {
-                    Label("Слушать", systemImage: "headphones")
+                    Label("Плеер", systemImage: "headphones")
                         .scaledFont(size: 16, weight: .semibold)
                         // Значок и слово — одним цветом вместе с рамкой кнопки
                         .foregroundStyle(Color.brandButton)

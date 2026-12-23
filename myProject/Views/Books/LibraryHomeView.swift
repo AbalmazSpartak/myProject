@@ -129,7 +129,7 @@ struct LibraryHomeView<Search: View>: View {
                     .buttonStyle(.plain)
                 // В Stream озвучки нет (AppScope)
                 if AppScope.hasVoice, !book.isComic {
-                    Button { onListen(book) } label: { LibraryButton(title: String(localized: "Слушать"), systemImage: "headphones") }
+                    Button { onListen(book) } label: { LibraryButton(title: String(localized: "Плеер"), systemImage: "headphones") }
                         .buttonStyle(.plain)
                 }
             }
@@ -314,7 +314,7 @@ struct LibraryHomeView<Search: View>: View {
         .buttonStyle(.plain)
         .lxContextMenu {
             if AppScope.hasVoice, !book.isComic {
-                Button { onListen(book) } label: { Label("Слушать", systemImage: "headphones") }
+                Button { onListen(book) } label: { Label("Плеер", systemImage: "headphones") }
             }
             editButton(book)
             labelsButton(book)
@@ -394,7 +394,7 @@ struct LibraryHomeView<Search: View>: View {
                     Button { onRead(book) } label: { LibraryButton(title: String(localized: "Читать"), isMain: true, compact: true) }
                         .buttonStyle(.plain)
                     if AppScope.hasVoice, !book.isComic {
-                        Button { onListen(book) } label: { LibraryButton(title: String(localized: "Слушать"), compact: true) }
+                        Button { onListen(book) } label: { LibraryButton(title: String(localized: "Плеер"), compact: true) }
                             .buttonStyle(.plain)
                     }
                 }
