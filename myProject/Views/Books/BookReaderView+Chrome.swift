@@ -512,10 +512,7 @@ extension BookReaderView {
                 .scaledFont(size: 13, weight: .semibold)
                 .foregroundStyle(Color.brandOnSoft)
         }
-        .padding(.horizontal, 20)
-        .padding(.vertical, 8)
-        .background(Color.brandFill)
-        .overlay(alignment: .top) { LXDivider() }
+        .modifier(GlassMiniPlayer(isOn: AppDesign.isGlass, tint: style.background, tintIsDark: pageIsDark))
     }
 
     private func barButton(_ icon: String, _ title: String, action: @escaping () -> Void) -> some View {
@@ -618,6 +615,33 @@ extension BookReaderView {
         let next: ReaderTheme = isNight ? .paper : .night
         UserDefaults.standard.set(next.rawValue, forKey: ReaderSettings.themeKey)
         style = .current(book: book.id)
+    }
+}
+
+/// Мини-плеер: в «Стекле» — плавающая капсула тона страницы, иначе полоса во всю ширину
+private struct GlassMiniPlayer: ViewModifier {
+    let isOn: Bool
+    let tint: Color
+    let tintIsDark: Bool?
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if isOn {
+            content
+                .padding(.leading, 7)
+                .padding(.trailing, 18)
+                .padding(.vertical, 7)
+                .glassSurface(.regular, in: Capsule(), tint: tint, tintIsDark: tintIsDark)
+                .frame(maxWidth: 600)
+                .padding(.horizontal, 10)
+                .padding(.bottom, 6)
+        } else {
+            content
+                .padding(.horizontal, 20)
+                .padding(.vertical, 8)
+                .background(Color.brandFill)
+                .overlay(alignment: .top) { LXDivider() }
+        }
     }
 }
 

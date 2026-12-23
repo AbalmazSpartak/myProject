@@ -128,8 +128,10 @@ struct BookImportFloatingCapsule: View {
     var body: some View {
         if progress.isRunning {
             BookImportCapsule(progress: progress)
-                .background(Capsule().fill(.regularMaterial))
-                .shadow(color: .black.opacity(0.1), radius: 6, y: 2)
+                .glassOr(.thin, in: Capsule()) {
+                    $0.background(Capsule().fill(.regularMaterial))
+                        .shadow(color: .black.opacity(0.1), radius: 6, y: 2)
+                }
                 .transition(.opacity.combined(with: .scale(scale: 0.9)))
         }
     }

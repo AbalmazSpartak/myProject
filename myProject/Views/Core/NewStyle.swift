@@ -478,14 +478,16 @@ struct HeaderCircleLabel<Content: View>: View {
         content
             .foregroundStyle(Color.brandDark)
             .frame(width: 36, height: 36)
-            .background {
-                if AppDesign.isSketch {
-                    RoughRoundedRect(radius: 18, seed: 41).fill(Color.cardBackground)
-                } else {
-                    Circle().fill(Color.brandFill)
+            .glassOr(.thin, in: Circle()) {
+                $0.background {
+                    if AppDesign.isSketch {
+                        RoughRoundedRect(radius: 18, seed: 41).fill(Color.cardBackground)
+                    } else {
+                        Circle().fill(Color.brandFill)
+                    }
                 }
+                .sketchFrame(AppDesign.isSketch, radius: 18, offset: 2)
             }
-            .sketchFrame(AppDesign.isSketch, radius: 18, offset: 2)
             .frame(width: 44, height: 44)
             .contentShape(Rectangle())
     }
@@ -560,7 +562,31 @@ private struct SketchTabBarInset: ViewModifier {
         }
     }
 
+    @ViewBuilder
     private func bar(_ config: SketchTabBarConfig) -> some View {
+        if AppDesign.isGlass {
+            // «Стекло»: та же панель плавает над списком, сквозь неё видно обложки
+            barItems(config)
+                .padding(.horizontal, hasModeToggle ? 10 : 6)
+                .padding(.vertical, 6)
+                .glassSurface(.regular, in: Capsule())
+                .padding(.horizontal, 12)
+                .padding(.bottom, 2)
+        } else {
+            barItems(config)
+                .padding(.horizontal, hasModeToggle ? 8 : 0)
+                .padding(.top, 8)
+                .padding(.bottom, 6)
+                .background(Color.cardBackground.ignoresSafeArea(edges: .bottom))
+                .overlay(alignment: .top) {
+                    Rectangle()
+                        .fill(isSketch ? NewStyle.outline.opacity(0.7) : Color.brandMuted.opacity(0.25))
+                        .frame(height: isSketch ? NewStyle.lineWidth : 0.5)
+                }
+        }
+    }
+
+    private func barItems(_ config: SketchTabBarConfig) -> some View {
         HStack(alignment: .top, spacing: 0) {
             if hasModeToggle {
                 modeToggle
@@ -575,15 +601,6 @@ private struct SketchTabBarInset: ViewModifier {
             ForEach(config.items.indices, id: \.self) { index in
                 tab(config.items[index], index: index, isOn: index == config.selected) { config.select(index) }
             }
-        }
-        .padding(.horizontal, hasModeToggle ? 8 : 0)
-        .padding(.top, 8)
-        .padding(.bottom, 6)
-        .background(Color.cardBackground.ignoresSafeArea(edges: .bottom))
-        .overlay(alignment: .top) {
-            Rectangle()
-                .fill(isSketch ? NewStyle.outline.opacity(0.7) : Color.brandMuted.opacity(0.25))
-                .frame(height: isSketch ? NewStyle.lineWidth : 0.5)
         }
     }
 
