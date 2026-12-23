@@ -716,11 +716,11 @@ struct ReaderRSVPView: View {
         .glassOr(.regular, in: RoundedRectangle(cornerRadius: 26, style: .continuous)) { $0 }
     }
 
-    /// «15» у кнопок ±15 слов. В «Стекле» — одной строкой: в узкой ячейке цифры иначе встают столбиком
+    /// «15» у кнопок ±15 слов — одной строкой: в узкой ячейке цифры иначе встают столбиком
     private var fifteen: some View {
         Text(verbatim: "15").scaledFont(size: 16, weight: .semibold)
-            .lineLimit(AppDesign.isGlass ? 1 : nil)
-            .minimumScaleFactor(AppDesign.isGlass ? 0.6 : 1)
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
     }
 
     private func control<Content: View>(label: LocalizedStringKey, action: @escaping () -> Void,
