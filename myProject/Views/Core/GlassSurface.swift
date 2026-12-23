@@ -1,8 +1,9 @@
 import SwiftUI
 
 /// Уровни «Стекла» (AppDesign.glass) — по спецификации дизайнера, design/stream-glass/README.md («Три уровня»).
-/// Основа — системный материал, поверх свой слой тона с непрозрачностью из таблицы: так контраст текста на стекле
-/// совпадает с расчётом дизайнера. «Уменьшить прозрачность» в iOS — плотный цвет без размытия, формы, края и тени те же
+/// iOS 26+: системное стекло Apple (Liquid Glass, `glassEffect`) — преломление, блик, подстройка под фон, отклик на касание;
+/// в читалке оно подкрашено цветом страницы. iOS 18–25: системный материал и поверх свой слой тона с непрозрачностью
+/// из таблицы дизайнера; «Уменьшить прозрачность» — плотный цвет без размытия, формы, края и тени те же
 nonisolated enum GlassLevel: CaseIterable {
     /// Капсулы: шапка читалки, «Скан», автопрокрутка, верх быстрого чтения
     case thin
@@ -11,7 +12,16 @@ nonisolated enum GlassLevel: CaseIterable {
     /// Листы и меню
     case thick
 
-    /// Непрозрачность тона поверх материала
+    /// iOS 26+: насколько стекло Apple подкрашено цветом страницы книги — текст под шапкой и панелями не мешает
+    var liquidTint: Double {
+        switch self {
+        case .thin: 0.35
+        case .regular: 0.5
+        case .thick: 0.65
+        }
+    }
+
+    /// Непрозрачность тона поверх материала (iOS 18–25)
     func toneOpacity(dark: Bool) -> Double {
         switch self {
         case .thin: dark ? 0.64 : 0.62
@@ -80,7 +90,8 @@ extension EnvironmentValues {
     }
 }
 
-/// Стеклянная подложка: материал, тон, блик сверху, светлый край изнутри и тёмный волосок снаружи, тени
+/// Стеклянная подложка. iOS 26+ — стекло Apple; раньше — материал, тон, блик сверху, светлый край изнутри,
+/// тёмный волосок снаружи и тени
 struct GlassSurface<S: InsettableShape>: ViewModifier {
     let level: GlassLevel
     let shape: S
@@ -97,9 +108,28 @@ struct GlassSurface<S: InsettableShape>: ViewModifier {
     /// Тон: заданный, иначе от страницы книги (если стекло в читалке), иначе из темы
     private var toneColor: Color? { tint ?? pageTone?.color }
 
+    @ViewBuilder
     func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            // «Уменьшить прозрачность» и «Увеличить контраст» стекло Apple учитывает само
+            content.glassEffect(liquidGlass, in: shape)
+        } else {
+            legacy(content: content)
+        }
+    }
+
+    /// Стекло Apple: в читалке — с оттенком страницы; капсулы с кнопками откликаются на касание
+    @available(iOS 26.0, *)
+    private var liquidGlass: Glass {
+        var glass = Glass.regular
+        if let toneColor { glass = glass.tint(toneColor.opacity(level.liquidTint)) }
+        if level == .thin { glass = glass.interactive() }
+        return glass
+    }
+
+    private func legacy(content: Content) -> some View {
         let dark = tintIsDark ?? pageTone?.isDark ?? (scheme == .dark)
-        content.background {
+        return content.background {
             base(dark: dark)
                 .compositingGroup()
                 .modifier(GlassShadows(shadows: level.shadows(dark: dark)))
@@ -172,18 +202,23 @@ extension View {
         }
     }
 
-    /// Фон листа (sheet): в «Стекле» — плотное стекло во весь лист (страница за ним размыта), иначе — classic
+    /// Фон листа (sheet): в «Стекле» на iOS 26+ — системный стеклянный лист Apple (свой фон не ставим),
+    /// до iOS 26 — плотное стекло во весь лист (страница за ним размыта); иначе — classic
     @ViewBuilder
     func glassSheetBackground<Classic: View>(_ classic: Classic) -> some View {
         if AppDesign.isGlass {
-            presentationBackground { GlassSheetFill() }
+            if #available(iOS 26.0, *) {
+                self
+            } else {
+                presentationBackground { GlassSheetFill() }
+            }
         } else {
             background(classic.ignoresSafeArea())
         }
     }
 }
 
-/// Плотное стекло во весь лист: материал и тон из темы (лист — в теме приложения), при «Уменьшить прозрачность» и «Увеличить контраст» — плотный цвет
+/// До iOS 26 — плотное стекло во весь лист: материал и тон из темы (лист — в теме приложения), при «Уменьшить прозрачность» и «Увеличить контраст» — плотный цвет
 private struct GlassSheetFill: View {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
