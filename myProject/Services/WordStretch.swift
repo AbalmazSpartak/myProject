@@ -7,6 +7,13 @@ nonisolated enum WordStretch {
     /// Скорость, которую просим у модели для одиночного слова: не ниже обычной
     static func modelSpeed(for speed: Float) -> Float { max(speed, 1) }
 
+    /// Без тишины в начале: Kokoro на нейроядре молчит 0,3–0,4 с перед первым звуком — кнопка «Озвучить» казалась медленной.
+    /// Тихое начало слова (выдох, «h», «w») не срезается: перед первым слышным звуком остаётся 60 мс
+    static func withoutLeadingSilence(_ samples: [Float], sampleRate: Double = 24_000) -> [Float] {
+        guard let first = samples.firstIndex(where: { abs($0) > 0.004 }) else { return samples }
+        return Array(samples[max(0, first - Int(sampleRate * 0.06))...])
+    }
+
     /// Замедлить звук в `1 / rate` раз, высота голоса та же (AVAudioUnitTimePitch, расчёт без звука).
     /// nil — не получилось; тогда слово делается на нужной скорости самой моделью, как раньше
     static func slowedDown(_ samples: [Float], rate: Float, sampleRate: Double = 24_000) -> [Float]? {

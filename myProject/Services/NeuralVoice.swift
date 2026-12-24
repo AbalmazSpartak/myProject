@@ -376,12 +376,37 @@ final class NeuralVoice {
 
     var isDownloading: Bool { downloadTask != nil }
 
-    /// Голос скачан — слова озвучиваются им, иначе системным
-    /// В Stream озвучки нет: слова говорит системный голос, даже если модель скачана (AppScope)
+    /// Kokoro на процессоре скачан — слова озвучиваются им; нет — Kokoro на нейроядре (wordsOnNeuralEngineOnly) или системным
     var isActive: Bool { phase == .ready && AppScope.hasVoice }
 
     var selectedVoice: Int {
         UserDefaults.standard.object(forKey: Self.voiceKey) as? Int ?? 1
+    }
+
+    /// Модели на процессоре нет, но скачан Kokoro на нейроядре — слова и выделенное говорит он, тем же голосом, что и книгу
+    /// (раньше в этом случае говорил системный голос iOS). В приложении с тренировками — только если он уже в памяти:
+    /// ради одного слова ~700 МБ не загружаем
+    private var wordsOnNeuralEngineOnly: Bool {
+        phase != .ready && AppScope.hasVoice && KokoroML.shared.isReady && (AppScope.isReaderApp || KokoroML.shared.isLoaded)
+    }
+
+    /// Голос для слов: выбранный в «Озвучке»; когда модель только на нейроядре — голос английских книг
+    private var wordVoice: Int {
+        guard wordsOnNeuralEngineOnly, let voice = bookVoice(language: BookLanguage.english), case .kokoroML = voice.engine,
+              let id = Self.kokoroID(of: voice) else { return selectedVoice }
+        return id
+    }
+
+    /// Нажали «Озвучить», а Kokoro на нейроядре не в памяти (выгрузился после 10 минут тишины): загружаем и ждём.
+    /// Обычно это 2–5 с; после обновления приложения — ~20 с, столько не ждём: эту фразу скажет системный голос
+    private func waitForNeuralEngine() async throws {
+        guard !KokoroML.shared.isLoaded else { return }
+        KokoroML.shared.preload()
+        let deadline = ContinuousClock.now + .seconds(7)
+        while !KokoroML.shared.isLoaded {
+            guard ContinuousClock.now < deadline else { throw NeuralVoiceError.empty }
+            try await Task.sleep(for: .milliseconds(50))
+        }
     }
 
     // MARK: - Загрузка
@@ -471,7 +496,8 @@ final class NeuralVoice {
 
     /// Выгрузить модель из памяти (проба Kokoro на нейроядре — памяти на обе не хватает)
     func unloadEngine() async {
-        stop()
+        // Нейроядро загружается ради нажатого слова (waitForNeuralEngine) — это слово и ждёт загрузки, его не отменяем
+        if !(wordsOnNeuralEngineOnly && pendingKey != nil) { stop() }
         await engine.unload()
     }
 
@@ -702,8 +728,9 @@ final class NeuralVoice {
     @discardableResult
     func speak(_ text: String, slow: Bool = false) -> Bool {
         // Выбрали системный голос в «Озвучке» — слова говорит он, даже если Kokoro скачан
-        guard isActive, !SpeechSettings.forcesSystemVoice else { return false }
-        let voice = selectedVoice
+        guard isActive || wordsOnNeuralEngineOnly, !SpeechSettings.forcesSystemVoice else { return false }
+        let neuralOnly = wordsOnNeuralEngineOnly
+        let voice = wordVoice
         // Скорость из «Озвучки» (0,75…1,25); «медленно» — ещё на 30% тише
         let parts = Self.split(text)
         let base = parts.count == 1 && SpeechSettings.wordSlowFactor > 0 ? SpeechSettings.wordSlowFactor : SpeechSettings.neuralSpeedFactor
@@ -733,15 +760,18 @@ final class NeuralVoice {
                         generated = ContinuousClock.now - began
                     } else {
                         try Task.checkCancellation()
+                        if neuralOnly { try await waitForNeuralEngine() }
                         // Kokoro на нейроядре уже в памяти (читается книга) — слово им: быстрее, и вторая модель не нужна
                         let onNeuralEngine = KokoroML.shared.isLoaded
                         source = onNeuralEngine ? "нейроядро" : "процессор"
                         let started = ContinuousClock.now
-                        // Одиночное слово модель обрывает на последнем звуке — хрип в конце; у фразы такого нет (в конце знак)
+                        // Без знака в конце модель обрывает последний звук — хрип. Так кончается и одно слово, и последний кусок
+                        // длинного выделения (выделили не до точки) — обоим точка и мягкий конец
                         let single = parts.count == 1
-                        let input = single ? Self.speechInput(parts[index]) : parts[index]
-                        let raw = try await sound(input, voice: voice, speed: speed, word: single, onNeuralEngine: onNeuralEngine, folder: folder)
-                        samples = single ? Self.polished(raw) : raw
+                        let raw = try await sound(Self.speechInput(parts[index]), voice: voice, speed: speed, word: single,
+                                                  onNeuralEngine: onNeuralEngine, folder: folder)
+                        let trimmed = index == 0 ? WordStretch.withoutLeadingSilence(raw) : raw
+                        samples = index == parts.count - 1 ? Self.polished(trimmed) : trimmed
                         generated = ContinuousClock.now - started
                         remember(samples, for: partKey)
                     }
@@ -749,6 +779,7 @@ final class NeuralVoice {
                     try schedule(samples)
                     if index == 0 {
                         // Замер: сколько от нажатия до начала звука и сколько из этого заняла подготовка звука (с загрузкой модели, если она была холодной)
+                        DeviceLog.write("Озвучить: \(source), голос \(Self.kokoroName(voice)), слов \(text.split(whereSeparator: \.isWhitespace).count), до звука \(Self.milliseconds(ContinuousClock.now - began)) мс")
                         print("[TTS слово] \(source): до звука \(Self.milliseconds(ContinuousClock.now - began)) мс, подготовка \(Self.milliseconds(generated)) мс, «\(parts[0])»")
                     }
                     isPreparing = false
@@ -758,6 +789,7 @@ final class NeuralVoice {
             } catch is CancellationError {
             } catch {
                 // Не справился — недосказанное системным голосом
+                DeviceLog.write("Озвучить: Kokoro не ответил — системный голос (\(error))")
                 finish(key)
                 TextToSpeechManager.shared.speakWithSystemVoice(parts[index...].joined(separator: " "), slow: slow)
             }
@@ -823,12 +855,14 @@ final class NeuralVoice {
     /// Тот же голос и скорость, что при нажатии (обычная скорость, не «медленно»); готовое — в кеш.
     /// Только короткий текст одним куском; системному голосу готовить нечего
     func prefetch(_ text: String) {
-        guard isActive, !SpeechSettings.forcesSystemVoice else { return }
+        guard isActive || wordsOnNeuralEngineOnly, !SpeechSettings.forcesSystemVoice else { return }
+        // Говорить будет нейроядро, а модель выгрузилась — загружаем, пока читают перевод
+        if wordsOnNeuralEngineOnly, !KokoroML.shared.isBusy { KokoroML.shared.preload() }
         // Нейроядро грузится — модель на процессоре рядом не загружаем: вместе в памяти они не помещаются
         if KokoroML.shared.isBusy, !KokoroML.shared.isLoaded { return }
         let parts = Self.split(text)
         guard parts.count == 1, let part = parts.first, part.split(whereSeparator: \.isWhitespace).count <= 4 else { return }
-        let voice = selectedVoice
+        let voice = wordVoice
         let speed = Float(SpeechSettings.wordSlowFactor > 0 ? SpeechSettings.wordSlowFactor : SpeechSettings.neuralSpeedFactor)
         let key = "\(voice)|\(speed)|\(part)"
         guard cache[key] == nil, prefetching[key] == nil else { return }
@@ -838,7 +872,7 @@ final class NeuralVoice {
             defer { prefetching[key] = nil }
             let input = Self.speechInput(part)
             let raw = try await sound(input, voice: voice, speed: speed, word: true, onNeuralEngine: onNeuralEngine, folder: folder)
-            let samples = Self.polished(raw)
+            let samples = Self.polished(WordStretch.withoutLeadingSilence(raw))
             remember(samples, for: key)
             return samples
         }

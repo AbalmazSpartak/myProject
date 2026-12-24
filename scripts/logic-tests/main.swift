@@ -1363,6 +1363,10 @@ do {
 do {
     expectEqual(WordStretch.modelSpeed(for: 0.75), 1, "слово на 0,75× — модель на обычной скорости")
     expectEqual(WordStretch.modelSpeed(for: 1.25), 1.25, "быстрее обычного — модель сама")
+    let late = [Float](repeating: 0.0005, count: 8_000) + [Float](repeating: 0.2, count: 100)
+    expectEqual(WordStretch.withoutLeadingSilence(late).count, 1_540, "тишина в начале срезана, 60 мс осталось")
+    expectEqual(WordStretch.withoutLeadingSilence(Array(late.suffix(200))).count, 200, "короткое начало не трогаем")
+    expectEqual(WordStretch.withoutLeadingSilence([0, 0, 0]).count, 3, "одна тишина — как есть")
     let rate = 24_000.0
     // 1 с тона 200 Гц + 0,3 с тишины, как у слова от модели
     let tone = (0..<24_000).map { Float(0.3 * sin(2 * Double.pi * 200 * Double($0) / rate)) }

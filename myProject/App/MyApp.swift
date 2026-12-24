@@ -120,6 +120,11 @@ struct MyApp: App {
                     Self.benchStarted = true
                     Task { await KokoroML.shared.compare() }
                 }
+                // Слова и фразы разной длины системным голосом и Kokoro — в файлы: запуск с -debug_word_voice YES
+                if UserDefaults.standard.bool(forKey: "debug_word_voice"), !Self.benchStarted {
+                    Self.benchStarted = true
+                    Task { await DebugWordVoice.run() }
+                }
                 // Нагрузочная проверка Kokoro на вылеты: запуск с -debug_kokoro_soak <секунд>
                 let soakSeconds = UserDefaults.standard.double(forKey: "debug_kokoro_soak")
                 if soakSeconds > 0, !Self.benchStarted {
