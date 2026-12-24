@@ -1,7 +1,7 @@
 // swift-tools-version: 6.0
 import PackageDescription
 
-// Копия FluidAudio 0.18.5 (https://github.com/FluidInference/FluidAudio, Apache 2.0) с правками LexiStream:
+// Копия FluidAudio 0.18.8 (https://github.com/FluidInference/FluidAudio, Apache 2.0) с правками LexiStream:
 // Kokoro без видеоядра — читает и при заблокированном экране. Без CLI и тестов; правки помечены «LexiStream:»,
 // список — в LEXISTREAM.md.
 let package = Package(

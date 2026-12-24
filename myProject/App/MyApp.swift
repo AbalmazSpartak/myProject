@@ -114,6 +114,12 @@ struct MyApp: App {
                     Self.benchStarted = true
                     Task { await KokoroML.shared.benchmark() }
                 }
+                // Нагрузочная проверка Kokoro на вылеты: запуск с -debug_kokoro_soak <секунд>
+                let soakSeconds = UserDefaults.standard.double(forKey: "debug_kokoro_soak")
+                if soakSeconds > 0, !Self.benchStarted {
+                    Self.benchStarted = true
+                    Task { await KokoroML.shared.soak(seconds: soakSeconds) }
+                }
                 // ВРЕМЕННО: запись глав с компьютера (-debug_record_book …), см. DebugRecording.swift
                 if let context = container?.mainContext { DebugRecording.startIfAsked(in: context) }
                 // ВРЕМЕННО: чтение главы вслух с компьютера (-debug_live_book …), см. DebugLiveReading.swift

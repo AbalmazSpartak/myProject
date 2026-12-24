@@ -18,9 +18,12 @@ final class UnifiedRnntDecoder {
         let prob: Float
     }
 
+    private let beam: UnifiedRnntBeamSearch?
     private let decoderModel: MLModel
     private let jointDecisionModel: MLModel
     private let config: UnifiedConfig
+    /// When set, replaces `jointDecisionModel` and skips its repeated projections.
+    private let cpuJoint: UnifiedCpuJoint?
 
     // RNNT prediction-network state: (h, c) are the LSTM state BEFORE
     // `lastToken` is consumed; the first decoder call of a decode pass
@@ -44,7 +47,16 @@ final class UnifiedRnntDecoder {
     private let decoderOptions = MLPredictionOptions()
     private let jointOptions = MLPredictionOptions()
 
-    init(decoderModel: MLModel, jointDecisionModel: MLModel, config: UnifiedConfig) throws {
+    init(
+        decoderModel: MLModel, jointDecisionModel: MLModel, config: UnifiedConfig,
+        strategy: UnifiedStreamingDecoding = .greedy, cpuJoint: UnifiedCpuJoint? = nil
+    ) throws {
+        switch strategy {
+        case .greedy: beam = nil
+        case .beamSearch:
+            beam = try UnifiedRnntBeamSearch(decoder: decoderModel, joint: jointDecisionModel, config: config)
+        }
+        self.cpuJoint = cpuJoint
         self.decoderModel = decoderModel
         self.jointDecisionModel = jointDecisionModel
         self.config = config
@@ -71,7 +83,7 @@ final class UnifiedRnntDecoder {
         return buffers
     }
 
-    private static func zeroState(config: UnifiedConfig) throws -> MLMultiArray {
+    static func zeroState(config: UnifiedConfig) throws -> MLMultiArray {
         let state = try MLMultiArray(
             shape: [NSNumber(value: config.decoderLayers), 1, NSNumber(value: config.decoderHidden)],
             dataType: .float32
@@ -80,7 +92,10 @@ final class UnifiedRnntDecoder {
         return state
     }
 
+    func finish() -> [Emission] { beam?.finish() ?? [] }
+
     func reset() throws {
+        beam?.reset()
         hState = try Self.zeroState(config: config)
         cState = try Self.zeroState(config: config)
         lastToken = Int32(config.blankIdx)
@@ -93,6 +108,11 @@ final class UnifiedRnntDecoder {
         frameRange: Range<Int>,
         globalFrameOffset: Int = 0
     ) throws -> [Emission] {
+        if let beam {
+            return try beam.decode(frames: frameRange, base: globalFrameOffset) { t in
+                try extractEncoderStep(from: encoded, timeIndex: t)
+            }
+        }
         var currentToken = lastToken
         // Work on copies so the stored state changes only when the pass completes.
         try Self.copy(hState, into: workH)
@@ -101,26 +121,19 @@ final class UnifiedRnntDecoder {
 
         var decoderStep = try runDecoder(token: currentToken)
 
+        try cpuJoint?.setFrames(encoded, range: frameRange)
+        try cpuJoint?.setDecoderOutput(decoderStep.output)
+
         for t in frameRange {
-            let encStep = try extractEncoderStep(from: encoded, timeIndex: t)
+            if cpuJoint == nil { encoderStep = try extractEncoderStep(from: encoded, timeIndex: t) }
 
             for _ in 0..<config.maxSymbolsPerFrame {
-                let jointOutput = try jointDecisionModel.prediction(
-                    from: UnifiedJointDecisionFeatureProvider(
-                        encoderStep: encStep,
-                        decoderStep: decoderStep.output
-                    ),
-                    options: jointOptions
-                )
-                guard let tokenArray = jointOutput.featureValue(for: "token_id")?.multiArrayValue else {
-                    throw ASRError.processingFailed("Unified joint decision missing token_id")
-                }
-                let tokenId = Self.firstInt32(of: tokenArray)
-
+                let (tokenId, prob) =
+                    try cpuJoint?.decide(frame: t - frameRange.lowerBound, blank: config.blankIdx)
+                    ?? coreMLDecide(decoderOutput: decoderStep.output)
                 if tokenId == Int32(config.blankIdx) {
                     break
                 }
-                let prob = jointOutput.featureValue(for: "token_prob")?.multiArrayValue.map(Self.firstFloat) ?? 0
                 emissions.append(
                     Emission(token: Int(tokenId), frame: globalFrameOffset + t, prob: prob)
                 )
@@ -128,6 +141,7 @@ final class UnifiedRnntDecoder {
                 try Self.copy(decoderStep.h, into: workH)
                 try Self.copy(decoderStep.c, into: workC)
                 decoderStep = try runDecoder(token: currentToken)
+                try cpuJoint?.setDecoderOutput(decoderStep.output)
             }
         }
 
@@ -136,6 +150,22 @@ final class UnifiedRnntDecoder {
         try Self.copy(workH, into: hState)
         try Self.copy(workC, into: cState)
         return emissions
+    }
+
+    /// Runs the Core ML joint on `encoderStep` and the latest decoder output.
+    private func coreMLDecide(decoderOutput: MLMultiArray) throws -> (token: Int32, prob: Float) {
+        guard let encoderStep else {
+            throw ASRError.processingFailed("Unified joint decision has no encoder step")
+        }
+        let jointOutput = try jointDecisionModel.prediction(
+            from: UnifiedJointDecisionFeatureProvider(encoderStep: encoderStep, decoderStep: decoderOutput),
+            options: jointOptions
+        )
+        guard let tokenArray = jointOutput.featureValue(for: "token_id")?.multiArrayValue else {
+            throw ASRError.processingFailed("Unified joint decision missing token_id")
+        }
+        let prob = jointOutput.featureValue(for: "token_prob")?.multiArrayValue.map(Self.firstFloat) ?? 0
+        return (Self.firstInt32(of: tokenArray), prob)
     }
 
     private struct DecoderStep {

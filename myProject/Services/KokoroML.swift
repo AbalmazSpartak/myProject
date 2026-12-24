@@ -1,3 +1,4 @@
+import AVFoundation
 import Foundation
 import Observation
 import FluidAudio
@@ -152,6 +153,40 @@ final class KokoroML {
     /// для iOS 27; на iOS 26 и старше по умолчанию Noise и Tail шли бы на видеоядро, которого нет при заблокированном экране)
     nonisolated static let computeUnits = KokoroAneComputeUnits.aneTailCpu
 
+    /// Проба (раздел разработчика): новый генератор FluidAudio 0.18.6+ целиком на нейроядре (у авторов — бета) вместо
+    /// Noise → Vocoder → Tail. Докачивает ~620 МБ (декодеры и пакеты генератора); выключили — эти файлы удаляются.
+    /// По умолчанию выключен: прежний путь с нашим Tail (Vendor/FluidAudio/LEXISTREAM.md)
+    nonisolated static let foldedKey = "kokoro_ml_folded"
+    nonisolated static var usesFoldedGenerator: Bool { UserDefaults.standard.bool(forKey: foldedKey) }
+
+    /// Включить или выключить новый генератор: модель выгружается; включили — докачивается и загружается заново,
+    /// выключили — его файлы удаляются, следующая загрузка идёт прежним путём
+    func setFoldedGenerator(_ isOn: Bool) {
+        UserDefaults.standard.set(isOn, forKey: Self.foldedKey)
+        Task {
+            await unload()
+            if isOn {
+                download()
+            } else {
+                Self.removeFoldedFiles()
+            }
+        }
+    }
+
+    /// Файлы нового генератора: `decoder/` и `fold/` в каждой версии модели (ANE-v3/<версия>/<язык>/)
+    private nonisolated static func removeFoldedFiles() {
+        guard let releases = modelFolders.first?.appendingPathComponent("ANE-v3", isDirectory: true),
+              let revisions = try? FileManager.default.contentsOfDirectory(at: releases, includingPropertiesForKeys: nil)
+        else { return }
+        for revision in revisions {
+            for language in (try? FileManager.default.contentsOfDirectory(at: revision, includingPropertiesForKeys: nil)) ?? [] {
+                for name in ["fold", "decoder"] {
+                    try? FileManager.default.removeItem(at: language.appendingPathComponent(name, isDirectory: true))
+                }
+            }
+        }
+    }
+
     private func loaded() async throws -> KokoroAneManager {
         if let manager { return manager }
         if let loadTask { return try await loadTask.value }
@@ -165,11 +200,13 @@ final class KokoroML {
         // нейроядро + процессор. Замер на iPhone 12 (2026-11-29): так даже быстрее — фраза 7 с звука за 0,93 с
         // против 1,09 с, короткая 3,4 с — 0,42 с против 1,26 с; свободной памяти ~1540 МБ вместо ~1040 МБ;
         // первая загрузка после обновления ~20 с вместо ~34 с. И работает при заблокированном экране.
-        // С FluidAudio 0.18.5 — штатной настройкой computeUnits (Self.computeUnits), Tail и большой стек — наши (Vendor/FluidAudio)
+        // С FluidAudio 0.18.5 — штатной настройкой computeUnits (Self.computeUnits), Tail и большой стек — наши (Vendor/FluidAudio).
+        // С 0.18.7 новый генератор целиком на нейроядре по умолчанию выключен (usesFoldedGenerator — проба)
         let task = Task { () throws -> KokoroAneManager in
             // Kokoro на процессоре — из памяти: обе модели вместе не помещаются (на iPhone 12 iOS закрывала приложение)
             await NeuralVoice.shared.unloadEngine()
-            let manager = KokoroAneManager(computeUnits: Self.computeUnits, version: .v3)
+            let folded = Self.usesFoldedGenerator
+            let manager = KokoroAneManager(computeUnits: Self.computeUnits, version: .v3, foldedGenerator: folded)
             try await manager.initialize()
             return manager
         }
@@ -178,7 +215,8 @@ final class KokoroML {
         let manager = try await task.value
         self.manager = manager
         isLoaded = true
-        DeviceLog.write(String(format: "Kokoro: загружена за %.1f с", Date().timeIntervalSince(began)))
+        DeviceLog.write(String(format: "Kokoro: загружена за %.1f с%@", Date().timeIntervalSince(began),
+                               Self.usesFoldedGenerator ? " (новый генератор)" : ""))
         // Скомпилирована для этой сборки — дальше загрузка ~2 с
         UserDefaults.standard.set(Self.buildID, forKey: Self.compiledBuildKey)
         scheduleUnload()
@@ -237,6 +275,75 @@ final class KokoroML {
     }
     #endif
 
+    #if DEBUG
+    /// Нагрузочная проверка на вылеты: seconds секунд подряд готовит фразы разной длины (от слова до ~150 знаков — предел
+    /// при чтении книг) разными голосами, без звука. Запуск — -debug_kokoro_soak 300; в фон приложение уводят с компьютера
+    /// (открыть «Настройки»): тихий звук не даёт iOS его усыпить. Итоги — в debug.log каждые ~20 с и в конце
+    func soak(seconds: Double) async {
+        let text = """
+        Alice was beginning to get very tired of sitting by her sister on the bank, and of having nothing to do: once or twice \
+        she had peeped into the book her sister was reading, but it had no pictures or conversations in it, and what is the use \
+        of a book, thought Alice, without pictures or conversations? So she was considering in her own mind, as well as she could, \
+        for the hot day made her feel very sleepy and stupid, whether the pleasure of making a daisy-chain would be worth the \
+        trouble of getting up and picking the daisies, when suddenly a White Rabbit with pink eyes ran close by her. In 1865 there \
+        were 27 rabbits; Dr. Smith paid $3.50 for one! "Oh dear! Oh dear! I shall be too late!" it said.
+        """
+        let words = text.split(whereSeparator: \.isWhitespace).map(String.init)
+        let voices = ["af_heart", "am_michael", "bf_emma", "bm_george"]
+        let keeper = SilentKeeper()
+        keeper.start()
+        defer { keeper.stop() }
+        do {
+            let manager = try await loaded()
+            DeviceLog.write("Нагрузка: начало, \(Int(seconds)) с")
+            let began = Date()
+            var total = (count: 0, errors: 0, bad: 0, background: 0, sound: 0.0, made: 0.0, worst: 0.0)
+            var reported = Date()
+            var start = 0
+            func report(_ title: String) {
+                DeviceLog.write(String(format: "%@: %.0f с, фраз %d (в фоне %d), ошибок %d, плохой звук %d, речи %.0f с, ×%.3f, худшая ×%.2f, до лимита памяти %.0f МБ, %@",
+                                       title, Date().timeIntervalSince(began), total.count, total.background, total.errors, total.bad,
+                                       total.sound, total.made / max(total.sound, 0.01), total.worst,
+                                       Double(os_proc_available_memory()) / 1_048_576, PhoneState.summary))
+            }
+            while Date().timeIntervalSince(began) < seconds {
+                // Длина — по кругу 1…24 слова, место в тексте сдвигается: каждый раз другое число звуков
+                let length = total.count % 24 + 1
+                var phrase = (0..<length).map { words[(start + $0) % words.count] }.joined(separator: " ")
+                if phrase.count > 150 { phrase = String(phrase.prefix(150)) }
+                start = (start + length) % words.count
+                let phraseBegan = Date()
+                if UIApplication.shared.applicationState == .background { total.background += 1 }
+                do {
+                    let result = try await manager.synthesizeDetailed(text: phrase, voice: voices[total.count / 24 % voices.count], speed: 1)
+                    let sound = Double(result.samples.count) / Double(max(result.sampleRate, 1))
+                    let made = Date().timeIntervalSince(phraseBegan)
+                    let peak = result.samples.reduce(Float(0)) { max($0, abs($1)) }
+                    if !peak.isFinite || peak < 0.02 || peak > 1.5 || sound < 0.2 {
+                        total.bad += 1
+                        DeviceLog.write(String(format: "Нагрузка: плохой звук, пик %.3f, %.2f с — «%@»", peak, sound, phrase))
+                    }
+                    total.sound += sound
+                    total.made += made
+                    total.worst = max(total.worst, made / max(sound, 0.01))
+                } catch {
+                    total.errors += 1
+                    DeviceLog.write("Нагрузка: ошибка \(error) — «\(phrase)»")
+                }
+                total.count += 1
+                scheduleUnload()
+                if Date().timeIntervalSince(reported) > 20 {
+                    reported = Date()
+                    report("Нагрузка")
+                }
+            }
+            report("Нагрузка: конец")
+        } catch {
+            DeviceLog.write("Нагрузка: голос не загрузился — \(error)")
+        }
+    }
+    #endif
+
     /// Журнал замеров (debug.log, только отладочная сборка): на экране или в фоне, путь, скорость относительно звучания,
     /// этапы, запас памяти и состояние телефона (энергосбережение, нагрев, зарядка)
     private static func logTimings(_ result: KokoroAneSynthesisResult, text: String, background: Bool, made: Double) {
@@ -248,7 +355,7 @@ final class KokoroML {
                       ("noise", t.noise), ("vocoder", t.vocoder), ("tail", t.tail)]
             .filter { $0.1 > 0 }.map { "\($0.0) \(Int($0.1.rounded()))" }.joined(separator: ", ")
         let line = String(format: "Kokoro %@ — %@: %d симв., %.2f с звука за %.2f с (×%.2f); мс: %@; до лимита памяти %.0f МБ; телефон: %@",
-                          background ? "В ФОНЕ" : "на экране", KokoroAneGPUPolicy.lastPath, text.count, seconds, made,
+                          background ? "В ФОНЕ" : "на экране", "чистая 0.18.8" + (usesFoldedGenerator ? ", новый генератор" : ""), text.count, seconds, made,
                           made / max(seconds, 0.01), stages, Double(os_proc_available_memory()) / 1_048_576, PhoneState.summary)
         DeviceLog.write(line)
         print("[TTS] " + line)
@@ -287,3 +394,31 @@ final class KokoroML {
         return starts
     }
 }
+
+#if DEBUG
+/// Тишина в плеер: пока идёт нагрузочная проверка, iOS не усыпляет приложение в фоне. Чужой звук не прерывает
+@MainActor
+private final class SilentKeeper {
+    private let engine = AVAudioEngine()
+    private let player = AVAudioPlayerNode()
+
+    func start() {
+        try? AVAudioSession.sharedInstance().setCategory(.playback, options: [.mixWithOthers])
+        try? AVAudioSession.sharedInstance().setActive(true)
+        guard let format = AVAudioFormat(standardFormatWithSampleRate: 24_000, channels: 1),
+              let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 24_000) else { return }
+        buffer.frameLength = 24_000
+        buffer.floatChannelData?[0].initialize(repeating: 0, count: 24_000)
+        engine.attach(player)
+        engine.connect(player, to: engine.mainMixerNode, format: format)
+        try? engine.start()
+        player.scheduleBuffer(buffer, at: nil, options: .loops)
+        player.play()
+    }
+
+    func stop() {
+        player.stop()
+        engine.stop()
+    }
+}
+#endif

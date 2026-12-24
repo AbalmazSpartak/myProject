@@ -16,6 +16,8 @@ struct DeveloperView: View {
     @State private var showConfirmFSRSReset = false
     @State private var lastActionMessage: String?
     @AppStorage(Subscription.simulateMissingKey) private var simulateNoSubscription = false
+    @AppStorage(KokoroML.foldedKey) private var foldedKokoro = false
+    @State private var kokoroML = KokoroML.shared
     
     var body: some View {
         NavigationStack {
@@ -34,6 +36,17 @@ struct DeveloperView: View {
                     Section(footer: Text("Проба: Kokoro на нейроядре через Core ML — успевает ли читать книги на этом устройстве.")) {
                         NavigationLink("Kokoro на нейроядре") {
                             KokoroCoreMLTestView()
+                        }
+                    }
+
+                    Section(footer: Text("Проба FluidAudio 0.18.7: речь целиком на нейроядре (у авторов — бета) вместо Noise → Vocoder → Tail. Включили — докачивается ~620 МБ, выключили — эти файлы удаляются. В журнале замеров путь «нейроядро, новый генератор».")) {
+                        Toggle("Kokoro: новый генератор", isOn: $foldedKokoro)
+                            .onChange(of: foldedKokoro) { _, isOn in kokoroML.setFoldedGenerator(isOn) }
+                        if kokoroML.phase == .downloading {
+                            HStack(spacing: 10) {
+                                ProgressView()
+                                Text("Скачиваю и готовлю голос — несколько минут…")
+                            }
                         }
                     }
 

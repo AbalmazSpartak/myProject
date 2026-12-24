@@ -52,7 +52,8 @@ struct KokoroCoreMLTestView: View {
         await NeuralVoice.shared.unloadEngine()
         add("Старт, \(memory())")
         // Как при чтении книг (KokoroML): без видеоядра — иначе проба мерила бы другой путь
-        let manager = KokoroAneManager(computeUnits: KokoroML.computeUnits, version: .v3)
+        let manager = KokoroAneManager(computeUnits: KokoroML.computeUnits, version: .v3,
+                                       foldedGenerator: KokoroML.usesFoldedGenerator)
         do {
             var began = Date()
             add("Загрузка модели…")
