@@ -4,7 +4,7 @@
 - Language: Swift 6 (language mode 6, strict concurrency; default actor isolation — MainActor)
 - Framework: SwiftUI + SwiftData (no Composable Architecture)
 - Target: iOS 18.0+, iPhone and iPad, plus the `WordWidget` widget extension (iOS 18 needed for Translation in text scan). Mac/visionOS appear in the target's supported platforms but are not tested.
-- Packages: FluidAudio (Kokoro neural voice on Neural Engine) — our own copy in `Vendor/FluidAudio` (local package, patched so Kokoro runs without the GPU and reads with the screen locked; what changed and how to update — `Vendor/FluidAudio/LEXISTREAM.md`), sherpa-onnx (Piper voices).
+- Packages: FluidAudio (Kokoro neural voice on Neural Engine) — our own copy in `Vendor/FluidAudio` (local package, patched so Kokoro runs without the GPU and reads with the screen locked; what changed and how to update — `Vendor/FluidAudio/LEXISTREAM.md`), sherpa-onnx (Piper voices) — our own iOS-only package in `Vendor/SherpaOnnx` (the official one also downloads macOS archives that Xcode 27.3 refuses to unpack; how to update — `Vendor/SherpaOnnx/LEXISTREAM.md`).
 
 ## Branches: LexiStream and Stream are in development
 - **LexiStream** (bundle id `com.personalteam.lexistream`, new design, full app: reader, book voice, learning) lives in branch `lexistream-dev`.
