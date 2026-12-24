@@ -31,6 +31,7 @@
 - Third `AppDesign` option next to «Классический» and «Скетч», rolled out screen by screen (mockup and spec — `design/stream-glass/`). Where a screen has no glass yet, it looks exactly like «Классический».
 - Only the look changes: same buttons, menus, gestures and order. Behaviour changes (hiding the clock, auto-hiding panels, removing the duplicate «Подписки») only with the user's yes. Feature list to keep — `design/stream-glass/FEATURES.md`.
 - Glass surfaces: `.glassSurface(.thin / .regular / .thick, in: shape, tint:)` (`Views/Core/GlassSurface.swift`); in the reader pass the page colour as `tint`. On iOS 26+ it is Apple's Liquid Glass (`glassEffect`, tinted with the page colour; user's decision 2026-12-23: «как у Apple»), on iOS 18–25 a material plus tone layer.
+- Transparency slider (Profile → «Оформление», only in «Стекло»): `GlassDensity` (`glass_density`, 0 clear … 1 dense, 0.5 = the standard look). `GlassSurface` reads it itself, so new glass needs nothing extra. The clear end keeps some tint on purpose, for legibility. The iOS 26+ reader menu is a system sheet and ignores the slider; Reduce Transparency and Increase Contrast override it.
 - After each stage: build, `./scripts/run_tests.sh`, the UI check (glass vs classic, and classic vs the baseline from before the stage), then the iPhone.
 
 ## Servers

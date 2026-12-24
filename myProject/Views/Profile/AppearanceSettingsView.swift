@@ -84,6 +84,7 @@ struct AppearanceSettingsView: View {
                 }
                 .pickerStyle(.segmented)
             }
+            if AppDesign.isGlass { GlassDensityRow() }
         } header: {
             SettingsView.header(String(localized: "Стиль"))
         } footer: {

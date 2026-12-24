@@ -2424,6 +2424,17 @@ do {
 expectEqual(AmbientMixer.softClip(0.5), 0.5, "фоновые звуки: тихое не трогаем")
 expect(AmbientMixer.softClip(3) <= 1 && AmbientMixer.softClip(-3) >= -1, "фоновые звуки: громкое скругляется в пределах ±1")
 
+// MARK: - Прозрачность стекла
+
+let glassSteps = (0...10).map { Double($0) / 10 }
+let glassAmounts = glassSteps.map { GlassDensity.amount($0, clearest: 0.4, standard: 0.76, densest: 0.97) }
+expectEqual(GlassDensity.amount(GlassDensity.standard, clearest: 0.4, standard: 0.76, densest: 0.97), 0.76, "стекло: середина ползунка — как без него")
+expect(abs(glassAmounts[0] - 0.4) < 1e-9 && abs(glassAmounts[10] - 0.97) < 1e-9, "стекло: края ползунка — заданные пределы")
+expect(zip(glassAmounts, glassAmounts.dropFirst()).allSatisfy { $0 < $1 }, "стекло: правее — всегда плотнее")
+expectEqual(glassSteps.map(GlassDensity.snapped), glassSteps, "стекло: деления шкалы не сдвигаются")
+expectEqual(GlassDensity.snapped(0.1 + 0.4 + 1e-12), 0.5, "стекло: середина с погрешностью — ровно середина")
+expectEqual([-3, 7, Double.nan].map(GlassDensity.snapped), [0, 1, 0.5], "стекло: испорченное значение не выходит за шкалу")
+
 // MARK: - Итог
 
 if failures.isEmpty {

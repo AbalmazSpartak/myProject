@@ -21,6 +21,34 @@ nonisolated enum GlassLevel: CaseIterable {
         }
     }
 
+    /// iOS 26+: стекло Apple для положения ползунка «Прозрачность стекла» — прозрачный ли вариант (`Glass.clear`) и доля тона.
+    /// Плотнее середины тона всё больше; прозрачнее — сначала тон уходит (вне читалки, hasPage == false, его и в середине нет),
+    /// последние деления — `Glass.clear`. Под ним буквы и обложки почти не размыты, поэтому тона там больше половины:
+    /// иначе строки книги спорят со значками, а надписи пропадают над чёрной или белой обложкой
+    func liquid(density: Double, hasPage: Bool) -> (isClear: Bool, tint: Double) {
+        let value = GlassDensity.snapped(density)
+        let base = hasPage ? liquidTint : 0
+        let limit = GlassDensity.clearLimit
+        if value >= GlassDensity.standard {
+            return (false, GlassDensity.amount(value, clearest: 0, standard: base, densest: 0.95))
+        }
+        if value > limit {
+            return (false, base * (value - limit) / (GlassDensity.standard - limit))
+        }
+        let clearest = hasPage ? (self == .thick ? 0.7 : 0.6) : 0.55
+        return (true, clearest + 0.2 * value)
+    }
+
+    /// iOS 18–25: непрозрачность тона с учётом ползунка
+    func toneOpacity(dark: Bool, density: Double) -> Double {
+        let clearest = switch self {
+        case .thin: 0.4
+        case .regular: 0.48
+        case .thick: 0.6
+        }
+        return GlassDensity.amount(density, clearest: clearest, standard: toneOpacity(dark: dark), densest: 0.97)
+    }
+
     /// Непрозрачность тона поверх материала (iOS 18–25)
     func toneOpacity(dark: Bool) -> Double {
         switch self {
@@ -104,6 +132,10 @@ struct GlassSurface<S: InsettableShape>: ViewModifier {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.glassPageTone) private var pageTone
+    @AppStorage(GlassDensity.storageKey) private var density = GlassDensity.standard
+
+    /// «Уменьшить прозрачность» и «Увеличить контраст» в iOS важнее ползунка
+    private var systemWantsSolid: Bool { reduceTransparency || contrast == .increased }
 
     /// Тон: заданный, иначе от страницы книги (если стекло в читалке), иначе из темы
     private var toneColor: Color? { tint ?? pageTone?.color }
@@ -121,8 +153,10 @@ struct GlassSurface<S: InsettableShape>: ViewModifier {
     /// Стекло Apple: в читалке — с оттенком страницы; капсулы с кнопками откликаются на касание
     @available(iOS 26.0, *)
     private var liquidGlass: Glass {
-        var glass = Glass.regular
-        if let toneColor { glass = glass.tint(toneColor.opacity(level.liquidTint)) }
+        let density = systemWantsSolid ? GlassDensity.standard : density
+        let (isClear, amount) = level.liquid(density: density, hasPage: toneColor != nil)
+        var glass = isClear ? Glass.clear : Glass.regular
+        if amount > 0 { glass = glass.tint((toneColor ?? GlassLevel.tone(dark: scheme == .dark)).opacity(amount)) }
         if level == .thin { glass = glass.interactive() }
         return glass
     }
@@ -140,13 +174,13 @@ struct GlassSurface<S: InsettableShape>: ViewModifier {
     @ViewBuilder
     private func base(dark: Bool) -> some View {
         // «Уменьшить прозрачность» и «Увеличить контраст» — плотный фон: над тёмной обложкой серый текст на стекле бледнеет
-        if reduceTransparency || contrast == .increased {
+        if systemWantsSolid {
             shape.fill(solidColor(dark: dark))
         } else {
             ZStack {
                 shape.fill(.ultraThinMaterial)
                     .environment(\.colorScheme, dark ? .dark : .light)
-                shape.fill((toneColor ?? GlassLevel.tone(dark: dark)).opacity(level.toneOpacity(dark: dark)))
+                shape.fill((toneColor ?? GlassLevel.tone(dark: dark)).opacity(level.toneOpacity(dark: dark, density: density)))
                 // Блик: сверху светлее, к середине сходит на нет
                 shape.fill(LinearGradient(stops: [
                     .init(color: .white.opacity(dark ? 0.06 : 0.28), location: 0),
@@ -223,6 +257,7 @@ private struct GlassSheetFill: View {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorSchemeContrast) private var contrast
+    @AppStorage(GlassDensity.storageKey) private var density = GlassDensity.standard
 
     var body: some View {
         let dark = scheme == .dark
@@ -231,7 +266,7 @@ private struct GlassSheetFill: View {
         } else {
             ZStack {
                 Rectangle().fill(.ultraThinMaterial)
-                GlassLevel.tone(dark: dark).opacity(GlassLevel.thick.toneOpacity(dark: dark))
+                GlassLevel.tone(dark: dark).opacity(GlassLevel.thick.toneOpacity(dark: dark, density: density))
             }
         }
     }

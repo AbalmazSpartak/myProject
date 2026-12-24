@@ -2961,6 +2961,22 @@
         }
       }
     },
+    "В настройках iPhone включено «Уменьшить прозрачность» или «Увеличить контраст»: пока это так, ползунок не действует." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Reduce Transparency” or “Increase Contrast” is on in iPhone Settings. While it is, this slider has no effect."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В настройках iPhone включено «Уменьшить прозрачность» или «Увеличить контраст»: пока это так, ползунок не действует."
+          }
+        }
+      }
+    },
     "В переводе книги" : {
       "localizations" : {
         "en" : {
@@ -3325,6 +3341,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Вернуть обложку из файла"
+          }
+        }
+      }
+    },
+    "Вернуть обычную" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset to standard"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вернуть обычную"
           }
         }
       }
@@ -13841,6 +13873,38 @@
         }
       }
     },
+    "Плотнее" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Denser"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Плотнее"
+          }
+        }
+      }
+    },
+    "Плотнее на %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Denser by %lld"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Плотнее на %lld"
+          }
+        }
+      }
+    },
     "Плотно" : {
       "localizations" : {
         "en" : {
@@ -15613,6 +15677,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Продолжить чтение · 42%"
+          }
+        }
+      }
+    },
+    "Прозрачнее" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clearer"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Прозрачнее"
+          }
+        }
+      }
+    },
+    "Прозрачнее на %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clearer by %lld"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Прозрачнее на %lld"
+          }
+        }
+      }
+    },
+    "Прозрачность стекла" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glass transparency"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Прозрачность стекла"
           }
         }
       }
