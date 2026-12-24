@@ -1,6 +1,6 @@
 import Foundation
 
-struct WordDTO {
+nonisolated struct WordDTO: Sendable {
     let english: String
     let partOfSpeech: String
     let transcription: String

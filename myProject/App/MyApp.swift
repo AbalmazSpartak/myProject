@@ -50,8 +50,9 @@ struct MyApp: App {
             Task { @MainActor in
                 // Один профиль: убирает дубликаты, если они успели появиться
                 UserProfile.ensureSingle(in: mainContext)
-                DataPreloader.syncBundledWords(context: mainContext)
-                InterfaceDictionary.sync(context: mainContext)
+                await DataPreloader.syncAtLaunch(context: mainContext)
+                // В Stream своих словарей нет — и встроенного «Интерфейс приложений» тоже (AppScope)
+                if AppScope.hasWordLists { InterfaceDictionary.sync(context: mainContext) }
                 // Обрывки «ca» / «wo» / «sha» из разобранных книг — в can't / won't / shall
                 DataPreloader.fixContractionFragments(context: mainContext)
                 DataPreloader.resetImagesIfSourcesChanged(context: mainContext)

@@ -14,14 +14,50 @@ final class DataPreloader {
         Set(UserDefaults.standard.stringArray(forKey: bundledTopicsKey) ?? []).union(TopicSections.topicNames)
     }
 
-    /// Первый запуск — грузим words.csv целиком; файл обновился — сливаем, сохраняя прогресс и свои слова
-    static func syncBundledWords(context: ModelContext) {
+    /// Слова при запуске приложения. LexiStream — сразу, как `syncBundledWords`: словарь виден на первом же экране.
+    /// Stream (AppScope): словаря на экранах нет, слова из базы нужны только переводу выделенного слова на русский.
+    /// Другой язык перевода — не грузим совсем (сменят на русский — загрузятся при следующем запуске);
+    /// первая загрузка — в фоне: на главном потоке приложение замирало на 2 с и больше
+    static func syncAtLaunch(context: ModelContext) async {
+        guard AppScope.isReaderApp else { return syncBundledWords(context: context) }
+        guard TranslationTarget.usesAppDictionary else { return }
+        guard ((try? context.fetchCount(FetchDescriptor<Word>())) ?? 0) == 0 else { return syncBundledWords(context: context) }
+        let container = context.container
+        let loaded = await Task.detached(priority: .utility) { importAll(into: container) }.value
+        if let loaded { remember(hash: loaded.hash, topics: loaded.topics) }
+    }
+
+    /// Все слова в пустую базу — своим контекстом и одним сохранением: прервали — база пустая, загрузка начнётся заново
+    nonisolated private static func importAll(into container: ModelContainer) -> (hash: String, topics: [String])? {
+        guard let file = bundledFile() else { return nil }
+        let dtos = WordCSVParser.parse(file.text)
+        let context = ModelContext(container)
+        context.autosaveEnabled = false
+        insertBundledWords(dtos, context: context)
+        do {
+            try context.save()
+            return (file.hash, Array(Set(dtos.map(\.categoryName))))
+        } catch {
+            print("Ошибка загрузки словаря: \(error)")
+            return nil
+        }
+    }
+
+    nonisolated private static func bundledFile() -> (text: String, hash: String)? {
         guard let url = Bundle.main.url(forResource: "words", withExtension: "csv"),
               let data = try? Data(contentsOf: url),
-              let text = String(data: data, encoding: .utf8) else {
-            return
-        }
-        let hash = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+              let text = String(data: data, encoding: .utf8) else { return nil }
+        return (text, SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined())
+    }
+
+    private static func remember(hash: String, topics: [String]) {
+        UserDefaults.standard.set(hash, forKey: bundledHashKey)
+        UserDefaults.standard.set(topics, forKey: bundledTopicsKey)
+    }
+
+    /// Первый запуск — грузим words.csv целиком; файл обновился — сливаем, сохраняя прогресс и свои слова
+    static func syncBundledWords(context: ModelContext) {
+        guard let (text, hash) = bundledFile() else { return }
         guard UserDefaults.standard.string(forKey: bundledHashKey) != hash else { return }
 
         let dtos = WordCSVParser.parse(text)
@@ -34,14 +70,13 @@ final class DataPreloader {
 
         do {
             try context.save()
-            UserDefaults.standard.set(hash, forKey: bundledHashKey)
-            UserDefaults.standard.set(Array(Set(dtos.map(\.categoryName))), forKey: bundledTopicsKey)
+            remember(hash: hash, topics: Array(Set(dtos.map(\.categoryName))))
         } catch {
             print("Ошибка загрузки словаря: \(error)")
         }
     }
 
-    private static func insertBundledWords(_ dtos: [WordDTO], context: ModelContext) {
+    nonisolated private static func insertBundledWords(_ dtos: [WordDTO], context: ModelContext) {
         var categories = CategoryCache(context: context)
         for dto in dtos {
             insertWord(from: dto, category: categories.category(named: dto.categoryName), context: context)
@@ -162,7 +197,7 @@ final class DataPreloader {
     private static func looseKey(_ dto: WordDTO) -> String { "\(dto.english.lowercased())|\(dto.partOfSpeech)" }
 
     @discardableResult
-    private static func insertWord(from dto: WordDTO, category: Category?, context: ModelContext) -> Word {
+    nonisolated private static func insertWord(from dto: WordDTO, category: Category?, context: ModelContext) -> Word {
         // Регистр не меняем: April, I и имена собственные пишутся с заглавной
         let word = Word(
             english: dto.english,
@@ -179,7 +214,7 @@ final class DataPreloader {
     }
 
     /// Темы по имени: существующие берём из базы, недостающие создаём
-    private struct CategoryCache {
+    nonisolated private struct CategoryCache {
         private var byName: [String: Category]
         private let context: ModelContext
 

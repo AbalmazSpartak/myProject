@@ -3,7 +3,7 @@ import Foundation
 // Разбирает CSV мастер-базы:
 // Word,PoS,IPA,Translation,Example,Level,Topic,Tags
 // Строка заголовков необязательна. Поля с запятыми — в двойных кавычках ("" внутри = кавычка).
-enum WordCSVParser {
+nonisolated enum WordCSVParser {
     static func parse(_ text: String) -> [WordDTO] {
         var rows = parseRows(text)
         if let first = rows.first?.first, first.lowercased() == "word" {
