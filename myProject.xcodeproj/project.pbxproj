@@ -186,7 +186,7 @@
 			mainGroup = 000000000000000000000001;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
-				B2000000000000000000BB01 /* XCRemoteSwiftPackageReference "sherpa-onnx" */,
+				B2000000000000000000BB01 /* XCLocalSwiftPackageReference "Vendor/SherpaOnnx" */,
 				B2000000000000000000CC01 /* XCLocalSwiftPackageReference "Vendor/FluidAudio" */,
 			);
 			preferredProjectObjectVersion = 90;
@@ -570,18 +570,11 @@
 		};
 /* End XCConfigurationList section */
 
-/* Begin XCRemoteSwiftPackageReference section */
-		B2000000000000000000BB01 /* XCRemoteSwiftPackageReference "sherpa-onnx" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/k2-fsa/sherpa-onnx";
-			requirement = {
-				kind = exactVersion;
-				version = 1.13.8;
-			};
-		};
-/* End XCRemoteSwiftPackageReference section */
-
 /* Begin XCLocalSwiftPackageReference section */
+		B2000000000000000000BB01 /* XCLocalSwiftPackageReference "Vendor/SherpaOnnx" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Vendor/SherpaOnnx;
+		};
 		B2000000000000000000CC01 /* XCLocalSwiftPackageReference "Vendor/FluidAudio" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = Vendor/FluidAudio;
@@ -591,7 +584,7 @@
 /* Begin XCSwiftPackageProductDependency section */
 		B2000000000000000000BB02 /* sherpa-onnx */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = B2000000000000000000BB01 /* XCRemoteSwiftPackageReference "sherpa-onnx" */;
+			package = B2000000000000000000BB01 /* XCLocalSwiftPackageReference "Vendor/SherpaOnnx" */;
 			productName = "sherpa-onnx";
 		};
 		B2000000000000000000CC02 /* FluidAudio */ = {
