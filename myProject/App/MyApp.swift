@@ -127,6 +127,8 @@ struct MyApp: App {
                 }
                 // ВРЕМЕННО: запись глав с компьютера (-debug_record_book …), см. DebugRecording.swift
                 if let context = container?.mainContext { DebugRecording.startIfAsked(in: context) }
+                // Запись глав в фоне: -debug_record_test <id книги> …, см. DebugBackgroundRecording.swift
+                if let context = container?.mainContext { DebugBackgroundRecording.startIfAsked(in: context) }
                 // ВРЕМЕННО: чтение главы вслух с компьютера (-debug_live_book …), см. DebugLiveReading.swift
                 if let context = container?.mainContext { DebugLiveReading.startIfAsked(in: context) }
                 #endif

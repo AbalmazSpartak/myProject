@@ -459,7 +459,7 @@ final class KokoroML {
 #if DEBUG
 /// Тишина в плеер: пока идёт нагрузочная проверка, iOS не усыпляет приложение в фоне. Чужой звук не прерывает
 @MainActor
-private final class SilentKeeper {
+final class SilentKeeper {
     private let engine = AVAudioEngine()
     private let player = AVAudioPlayerNode()
 

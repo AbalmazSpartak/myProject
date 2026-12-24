@@ -277,6 +277,7 @@ final class AudiobookRecorder {
         defer { cast.log(chapter: index) }
         let began = Date()
         var calls = 0
+        var pace = BackgroundPace()
         for (paragraphIndex, text) in chapter.paragraphs.enumerated() where paragraphIndex >= resume.paragraph {
             progress(paragraphIndex)
             let sentences = SpokenText.pieces(of: text, from: 0, language: language)
@@ -336,6 +337,7 @@ final class AudiobookRecorder {
                     current.append(entry)
                 }
                 draft = current
+                try await pace.rest()
             }
         }
         writer?.close()
@@ -361,6 +363,39 @@ final class AudiobookRecorder {
         AudiobookDraft.remove(audio: files.audio, log: files.log)
         DeviceLog.write(String(format: "Запись озвучки: глава %d готова — предложений %d, звука %.0f с, в этот раз вызовов голоса %d за %.0f с",
                                index, done.entries.count, Double(done.frames) / rate, calls, Date().timeIntervalSince(began)))
+    }
+}
+
+/// Отдых между фразами, пока приложение в фоне: iOS закрывает его, если оно больше минуты занимает процессор
+/// сильнее чем на 80% (cpu_resource_fatal, iPhone 12, 2026-12-24 — в нагрузочной проверке Kokoro). Саму запись без отдыха
+/// iOS в проверке не закрыла (2,5 мин, ~140%, телефон на зарядке) — это мера предосторожности. Держим до половины;
+/// на экране отдыха нет.
+/// Считается весь процесс — вместе с чтением вслух, если оно идёт одновременно
+@MainActor
+struct BackgroundPace {
+    static let share = 0.5
+    private var cpu = Self.cpuSeconds()
+    private var time = Date()
+
+    mutating func rest() async throws {
+        defer {
+            cpu = Self.cpuSeconds()
+            time = Date()
+        }
+        #if DEBUG
+        if UserDefaults.standard.bool(forKey: "debug_record_nopace") { return }
+        #endif
+        guard UIApplication.shared.applicationState == .background else { return }
+        let pause = (Self.cpuSeconds() - cpu) / Self.share - Date().timeIntervalSince(time)
+        if pause > 0 { try await Task.sleep(for: .seconds(min(pause, 10))) }
+    }
+
+    /// Сколько секунд процессора потратило приложение с запуска
+    nonisolated static func cpuSeconds() -> Double {
+        var usage = rusage()
+        guard getrusage(RUSAGE_SELF, &usage) == 0 else { return 0 }
+        return Double(usage.ru_utime.tv_sec + usage.ru_stime.tv_sec)
+            + Double(usage.ru_utime.tv_usec + usage.ru_stime.tv_usec) / 1_000_000
     }
 }
 
