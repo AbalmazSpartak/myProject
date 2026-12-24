@@ -55,6 +55,10 @@ struct ReaderChapterText<Navigation: View>: View, Equatable {
     var onAutoScrollEnd: () -> Void = {}
     @ViewBuilder let navigation: () -> Navigation
 
+    /// Куда на экране поставить абзац. Только по высоте: по ширине — середина к середине (абзац во всю ширину текста).
+    /// С x: 0 прокрутка ставила к краю экрана левый край абзаца, и весь текст уезжал влево на поле страницы
+    private static func anchor(y: CGFloat) -> UnitPoint { UnitPoint(x: 0.5, y: y) }
+
     /// Видимые абзацы — в обычном объекте, а не в @State: их смена при прокрутке не перерисовывает главу
     @State private var visible = VisibleParagraphs()
     /// Откуда началось движение в одну сторону — шапка меняется, когда ушли от него на 40 точек
@@ -155,12 +159,12 @@ struct ReaderChapterText<Navigation: View>: View, Equatable {
             // Чтение вслух ведёт за собой: читаемый абзац — у верха экрана
             .onChange(of: speech.paragraph) { _, paragraph in
                 guard let paragraph, speech.isPlaying || speech.isFollowingRecording else { return }
-                withAnimation(.easeInOut(duration: 0.4)) { proxy.scrollTo(paragraph, anchor: UnitPoint(x: 0, y: 0.15)) }
+                withAnimation(.easeInOut(duration: 0.4)) { proxy.scrollTo(paragraph, anchor: Self.anchor(y: 0.15)) }
             }
             // Найденное поиском в этой же главе — прокручиваем к нему
             .onChange(of: mark.jump) { _, _ in
                 guard let paragraph = mark.paragraph else { return }
-                withAnimation(.easeInOut(duration: 0.4)) { proxy.scrollTo(paragraph, anchor: UnitPoint(x: 0, y: 0.3)) }
+                withAnimation(.easeInOut(duration: 0.4)) { proxy.scrollTo(paragraph, anchor: Self.anchor(y: 0.3)) }
             }
             .task {
                 // Прокрутка к месту — после того как глава отрисовалась
