@@ -276,6 +276,61 @@ final class KokoroML {
     #endif
 
     #if DEBUG
+    /// Наши правки движка по одной против оригинала — в одном запуске, вперемешку: нагрев и энергосбережение влияют на всех
+    /// одинаково. Запуск — -debug_kokoro_compare YES; медианы (мс) — в debug.log
+    func compare() async {
+        let setups: [(name: String, stack: Bool, tail: Bool, albert: Bool)] = [
+            ("оригинал", false, false, false), ("+стек", true, false, false), ("+Tail", false, true, false),
+            ("+Albert 64", false, false, true), ("все три", true, true, true),
+        ]
+        let phrases = ["Oh dear!", "She looked at the clock.", "It was the best of times, it was the worst of times.",
+                       "Alice was beginning to get very tired of sitting by her sister on the bank, and of having nothing to do."]
+        guard let manager = try? await loaded() else { return DeviceLog.write("Сравнение: голос не загрузился") }
+        func use(_ setup: (name: String, stack: Bool, tail: Bool, albert: Bool)) {
+            KokoroAneGPUPolicy.usesLargeStack = setup.stack
+            KokoroAneGPUPolicy.usesNativeTail = setup.tail
+            KokoroAneGPUPolicy.skipsSmallAlbertBucket = setup.albert
+        }
+        defer { use(setups[4]) }
+        func median(_ values: [Double]) -> Double { values.isEmpty ? 0 : values.sorted()[values.count / 2] }
+        var made: [String: [Double]] = [:], albert: [String: [Double]] = [:], tail: [String: [Double]] = [:]
+        var first: [Int: [Float]] = [:], difference: [String: Float] = [:]
+        DeviceLog.write("Сравнение: начало, \(PhoneState.summary)")
+        // Нулевой круг — прогрев, не считается
+        for round in 0..<6 {
+            for (number, phrase) in phrases.enumerated() {
+                for shift in setups.indices {
+                    let setup = setups[(shift + round) % setups.count]
+                    use(setup)
+                    let began = Date()
+                    guard let result = try? await manager.synthesizeDetailed(text: phrase, voice: "af_heart", speed: 1) else {
+                        DeviceLog.write("Сравнение: ошибка, \(setup.name), «\(phrase)»")
+                        continue
+                    }
+                    guard round > 0 else { continue }
+                    let key = "\(number)|\(setup.name)"
+                    made[key, default: []].append(Date().timeIntervalSince(began) * 1000)
+                    albert[key, default: []].append(result.timings.albert)
+                    tail[key, default: []].append(result.timings.tail)
+                    if setup.name == "оригинал" { first[number] = result.samples }
+                    if let base = first[number], base.count == result.samples.count {
+                        let worst = zip(base, result.samples).reduce(Float(0)) { max($0, abs($1.0 - $1.1)) }
+                        difference[key] = max(difference[key] ?? 0, worst)
+                    }
+                }
+            }
+        }
+        for number in phrases.indices {
+            for setup in setups {
+                let key = "\(number)|\(setup.name)"
+                DeviceLog.write(String(format: "Сравнение: %d симв., %@: всего %.0f мс, albert %.0f, tail %.0f, отличие звука %@",
+                                       phrases[number].count, setup.name, median(made[key] ?? []), median(albert[key] ?? []),
+                                       median(tail[key] ?? []), difference[key].map { String(format: "%.5f", $0) } ?? "другая длина"))
+            }
+        }
+        DeviceLog.write("Сравнение: конец, \(PhoneState.summary)")
+    }
+
     /// Нагрузочная проверка на вылеты: seconds секунд подряд готовит фразы разной длины (от слова до ~150 знаков — предел
     /// при чтении книг) разными голосами, без звука. Запуск — -debug_kokoro_soak 300; в фон приложение уводят с компьютера
     /// (открыть «Настройки»): тихий звук не даёт iOS его усыпить. Итоги — в debug.log каждые ~20 с и в конце
@@ -295,6 +350,12 @@ final class KokoroML {
         defer { keeper.stop() }
         do {
             let manager = try await loaded()
+            // Без наших правок — для сравнения: -debug_kokoro_original YES
+            if UserDefaults.standard.bool(forKey: "debug_kokoro_original") {
+                KokoroAneGPUPolicy.usesLargeStack = false
+                KokoroAneGPUPolicy.usesNativeTail = false
+                KokoroAneGPUPolicy.skipsSmallAlbertBucket = false
+            }
             DeviceLog.write("Нагрузка: начало, \(Int(seconds)) с")
             let began = Date()
             var total = (count: 0, errors: 0, bad: 0, background: 0, sound: 0.0, made: 0.0, worst: 0.0)
@@ -355,7 +416,7 @@ final class KokoroML {
                       ("noise", t.noise), ("vocoder", t.vocoder), ("tail", t.tail)]
             .filter { $0.1 > 0 }.map { "\($0.0) \(Int($0.1.rounded()))" }.joined(separator: ", ")
         let line = String(format: "Kokoro %@ — %@: %d симв., %.2f с звука за %.2f с (×%.2f); мс: %@; до лимита памяти %.0f МБ; телефон: %@",
-                          background ? "В ФОНЕ" : "на экране", "чистая 0.18.8" + (usesFoldedGenerator ? ", новый генератор" : ""), text.count, seconds, made,
+                          background ? "В ФОНЕ" : "на экране", KokoroAneGPUPolicy.lastPath, text.count, seconds, made,
                           made / max(seconds, 0.01), stages, Double(os_proc_available_memory()) / 1_048_576, PhoneState.summary)
         DeviceLog.write(line)
         print("[TTS] " + line)

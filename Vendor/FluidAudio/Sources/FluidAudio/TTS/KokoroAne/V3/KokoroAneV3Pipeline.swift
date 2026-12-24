@@ -70,8 +70,12 @@ final class KokoroAneV3Pipeline: Sendable {
     /// Runs one stage's passes one at a time. The body runs isolated to the actor, so a second
     /// caller suspends instead of blocking a thread while the first pass holds the stage's models.
     private actor Stage {
-        func run<T: Sendable>(_ body: @Sendable () throws -> T) throws -> T {
-            try body()
+        // LexiStream: замыкание — @escaping (в оригинале нет): его держит поток с большим стеком, а поток отпускает его
+        // чуть позже, чем мы дождались результата, — withoutActuallyEscaping на этом аварийно завершал приложение
+        func run<T: Sendable>(_ body: @escaping @Sendable () throws -> T) throws -> T {
+            // LexiStream: проход — на своём потоке с большим стеком (см. onLargeStack); поток ждём здесь же
+            guard KokoroAneGPUPolicy.usesLargeStack else { return try body() }
+            return try KokoroAneV3Pipeline.onLargeStack(body)
         }
     }
 
@@ -119,6 +123,11 @@ final class KokoroAneV3Pipeline: Sendable {
         var failNextPredict = false
     }
     private let foldedState = OSAllocatedUnfairLock(initialState: FoldedState())
+    /// LexiStream: Tail своими силами (vDSP) вместо Core ML на процессоре, где iSTFT падает в libBNNS (#667, #889);
+    /// nil — Tail на видеоядре или веса не прочитались (тогда Tail Core ML, как в оригинале)
+    private let nativeTail: KokoroAneV3NativeTail?
+    /// LexiStream: ни один шаг не на видеоядре — для журнала замеров (KokoroAneGPUPolicy.lastPath)
+    private let metalFree: Bool
     private let encodeStage = Stage()
     private let decodeStage = Stage()
     private let logger = AppLogger(category: "KokoroAneV3Pipeline")
@@ -182,6 +191,32 @@ final class KokoroAneV3Pipeline: Sendable {
         bucketCandidates = candidates
         self.foldDirectory = folds
         models = loaded
+        // LexiStream: Tail не на видеоядре — считаем его сами (веса — из только что открытого KokoroTail_v2.mlmodelc)
+        nativeTail = computeUnits.tail == .cpuAndGPU || computeUnits.tail == .all
+            ? nil
+            : try? KokoroAneV3NativeTail(modelDirectory: baseDirectory.appendingPathComponent("KokoroTail_v2.mlmodelc"))
+        metalFree = KokoroAneStage.allCases.allSatisfy { ![.cpuAndGPU, .all].contains(computeUnits.units(for: $0)) }
+    }
+
+    /// LexiStream: Core ML на процессоре (BNNS) кладёт на стек большие буферы, а у потоков Swift Concurrency стек
+    /// всего 512 КБ — переполнение (EXC_BAD_ACCESS в ___chkstk_darwin ← libBNNS, проверено на iPhone 12 с 0.17.7).
+    /// Без видеоядра на процессоре идут PostAlbert и Noise, поэтому каждый проход (encode и decode, в том числе прогрев)
+    /// считается на своём потоке со стеком 128 МБ (резерв адресов; память тратится по мере надобности)
+    fileprivate static func onLargeStack<T>(_ body: @escaping () throws -> T) throws -> T {
+        let work = UncheckedBox(body)
+        let outcome = OutcomeBox<T>()
+        let done = DispatchSemaphore(value: 0)
+        let thread = Thread {
+            outcome.result = Swift.Result { try work.value() }
+            done.signal()
+        }
+        thread.stackSize = 128 << 20
+        thread.qualityOfService = .userInitiated
+        thread.name = "Kokoro"
+        thread.start()
+        done.wait()
+        guard let result = outcome.result else { throw KokoroAneV3Error.invalidInput("Kokoro thread did not run") }
+        return try result.get()
     }
 
     /// Stage key used in `models` and `Result.stageMilliseconds` (`PostAlbert`, `Noise`, ...).
@@ -580,7 +615,11 @@ final class KokoroAneV3Pipeline: Sendable {
         let ids = try Arrays.int32Array(shape: [1, count], from: inputIds)
         let mask = try Arrays.attentionMask(length: count)
         let bert: MLMultiArray
-        if let bucket = Self.albertBucket(fitting: count, in: albertBuckets) {
+        // LexiStream: корзина 32 медленная — короткие фразы через 64 (KokoroAneGPUPolicy.skipsSmallAlbertBucket)
+        let skipsSmall = KokoroAneGPUPolicy.skipsSmallAlbertBucket && albertBuckets.contains(where: { $0 >= 64 })
+        if let bucket = Self.albertBucket(
+            fitting: count, in: skipsSmall ? albertBuckets.filter { $0 >= 64 } : albertBuckets)
+        {
             let paddedIds = try Arrays.int32Array(
                 shape: [1, bucket], from: inputIds + [Int32](repeating: 0, count: bucket - count))
             let paddedMask = try Arrays.int32Array(shape: [1, bucket], from: (0..<bucket).map { $0 < count ? 1 : 0 })
@@ -722,12 +761,24 @@ final class KokoroAneV3Pipeline: Sendable {
             // The generator's own iSTFT lacks the COLA correction `KokoroTail_v2` applies, so its
             // output was 1.5x the base chain and the PyTorch reference, +3.5 dB (#1182).
             audio = Arrays.readFloats(generatedAudio).map { $0 * Self.generatorColaGain }
+        } else if let xPre, let nativeTail, KokoroAneGPUPolicy.usesNativeTail {
+            // LexiStream: Tail своими силами — та же математика, что у KokoroTail_v2 (совпадает до 7·10⁻⁷)
+            let start = Self.milliseconds()
+            let input = try Self.single(xPre)
+            let length = input.shape.last?.intValue ?? 0
+            audio = try nativeTail.audio(xPre: Arrays.readFloats(input), frames: length)
+            timings["NativeTail", default: 0] += Self.milliseconds() - start
         } else if let xPre {
             let tail = try predict("Tail", ["x_pre": Self.single(xPre)], timings: &timings)
             audio = try Arrays.readFloats(Self.array(tail, "audio"))
         } else {
             throw KokoroAneV3Error.missingOutput("audio/x_pre")
         }
+        // LexiStream: путь фразы — в журнал замеров приложения
+        KokoroAneGPUPolicy.lastPath =
+            foldedAudio != nil ? "нейроядро, новый генератор"
+            : generatedAudio != nil ? "видеоядро, быстрый вокодер"
+            : metalFree ? (nativeTail != nil && KokoroAneGPUPolicy.usesNativeTail ? "без видеоядра" : "без видеоядра, Tail Core ML") : "видеоядро"
         return (audio, usedBucket, vocoderPrecision)
     }
 
@@ -917,5 +968,14 @@ final class KokoroAneV3Pipeline: Sendable {
         }
         return result
     }
+}
+/// LexiStream: значение, которое передаётся на поток с большим стеком; поток ждут синхронно — гонок нет
+private struct UncheckedBox<T>: @unchecked Sendable {
+    let value: T
+    init(_ value: T) { self.value = value }
+}
+
+private final class OutcomeBox<T>: @unchecked Sendable {
+    var result: Swift.Result<T, Error>?
 }
 #endif

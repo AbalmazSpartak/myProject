@@ -114,6 +114,11 @@ struct MyApp: App {
                     Self.benchStarted = true
                     Task { await KokoroML.shared.benchmark() }
                 }
+                // Правки движка Kokoro по одной против оригинала: запуск с -debug_kokoro_compare YES
+                if UserDefaults.standard.bool(forKey: "debug_kokoro_compare"), !Self.benchStarted {
+                    Self.benchStarted = true
+                    Task { await KokoroML.shared.compare() }
+                }
                 // Нагрузочная проверка Kokoro на вылеты: запуск с -debug_kokoro_soak <секунд>
                 let soakSeconds = UserDefaults.standard.double(forKey: "debug_kokoro_soak")
                 if soakSeconds > 0, !Self.benchStarted {

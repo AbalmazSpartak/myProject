@@ -642,7 +642,8 @@ public actor KokoroAneModelStore {
         timings.noise = stages["Noise", default: 0]
         // The first pass that needs the fp32 Vocoder loads it; that wait is charged to the stage.
         timings.vocoder = stages["Vocoder", default: 0] + stages["VocoderLoad", default: 0]
-        timings.tail = stages["Tail", default: 0]
+        // LexiStream: Tail своими силами (KokoroAneV3NativeTail) — тоже время Tail
+        timings.tail = stages["Tail", default: 0] + stages["NativeTail", default: 0]
         timings.nativeSource = stages["NativeSource", default: 0]
         // The first pass in a decoder bucket loads its decoder (and fold package); charged to the decoder.
         timings.decoder =
