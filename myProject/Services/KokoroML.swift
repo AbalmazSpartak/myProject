@@ -11,8 +11,7 @@ import os
 /// Видеоядро не используем: при заблокированном экране iOS его не даёт, а без него на iPhone 12 даже быстрее —
 /// поэтому Kokoro читает и при заблокированном экране. Для этого FluidAudio — своя копия в Vendor/FluidAudio
 /// (что изменено — Vendor/FluidAudio/LEXISTREAM.md).
-/// На iOS 26.4 и новее авторы библиотеки сообщают о падениях при долгом синтезе (FluidAudio #844, #889) — там не используем
-/// (возможно, это та же нехватка стека, что вылечена в нашей копии, — не проверено)
+/// На iOS 26.4 и новее авторы библиотеки сообщают о падениях при долгом синтезе (FluidAudio #844, #889) — см. isSupported
 @MainActor
 @Observable
 final class KokoroML {
@@ -48,10 +47,20 @@ final class KokoroML {
         UserDefaults.standard.removeObject(forKey: "kokoro_ml_no_gpu")
     }
 
-    /// iOS 18 – 26.3: на 26.4 и новее Core ML у Kokoro падает при долгом синтезе
-    nonisolated static var isSupported: Bool {
+    /// iOS 18 – 26.3 — везде; 26.4 – 26.x — нет: Core ML у Kokoro падает при долгом синтезе.
+    /// iOS 27 и новее — только на чипах без SME: падение без видеоядра (#889) — в ядре vadd_fp16_sme на A19 Pro,
+    /// у iPhone 12 (A14) таких команд нет. Долгим чтением на iOS 27 не проверено
+    nonisolated static let isSupported: Bool = {
         let version = ProcessInfo.processInfo.operatingSystemVersion
-        return version.majorVersion < 26 || (version.majorVersion == 26 && version.minorVersion < 4)
+        if version.majorVersion >= 27 { return !hasSME }
+        return version.majorVersion < 26 || version.minorVersion < 4
+    }()
+
+    /// Матричные команды процессора (SME): A18, M4 и новее
+    private nonisolated static var hasSME: Bool {
+        var value: Int32 = 0
+        var size = MemoryLayout<Int32>.size
+        return sysctlbyname("hw.optional.arm.FEAT_SME", &value, &size, nil, 0) == 0 && value != 0
     }
 
     /// Модель в памяти или грузится прямо сейчас

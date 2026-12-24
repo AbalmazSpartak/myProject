@@ -575,6 +575,8 @@ final class ReaderSpeech: NSObject {
     func voiceChanged() {
         pause()
         if neuralPaused { stopNeural() }
+        // Прежний голос мог не справиться — новому даём попробовать, иначе любой выбранный голос звучал бы системным
+        neuralFailed = false
     }
 
     func resume() {
@@ -1134,11 +1136,28 @@ final class ReaderSpeech: NSObject {
         }
     }
 
-    /// Нейросетевой голос не справился — до выхода из читалки читает системный, с этого места
+    /// Нейросетевой голос не справился — до смены голоса или выхода из читалки читает системный, с этого места
     private func fail(paragraph index: Int, from offset: Int) {
+        DeviceLog.write("Голос книги не справился (\(isPlaying ? "чтение" : "пауза")), абзац \(index) → системный")
         neuralFailed = true
+        guard isPlaying else {
+            stayPaused(paragraph: index, from: offset)
+            return
+        }
         stopNeural()
         speakSystem(index, from: offset)
+    }
+
+    /// Фраза, начатая до паузы, готовится и на паузе; голос на ней сменился — молчим и запоминаем место,
+    /// ▶️ продолжит с него (resume). Иначе новый голос заговорил бы сам, а плеер показывал бы паузу
+    private func stayPaused(paragraph index: Int, from offset: Int) {
+        // Есть непрозвучавший звук — место на экране уже верное: на нём и остановились
+        if queue.isEmpty {
+            paragraph = index
+            word = offset > 0 ? NSRange(location: offset, length: 1) : nil
+        }
+        stopNeural()
+        updateNowPlaying()
     }
 
     /// Замер Kokoro по кускам 2–4 (в первом — загрузка модели): готовит ли он быстрее, чем звучит
@@ -1153,12 +1172,17 @@ final class ReaderSpeech: NSObject {
     /// Kokoro не успевает — запоминаем и продолжаем с этого места другим голосом: Piper, если скачан, иначе системным
     private func switchFromKokoro(paragraph index: Int, from offset: Int) {
         NeuralVoice.shared.markKokoroTooSlow()
+        DeviceLog.write("Kokoro на процессоре не успевает (\(isPlaying ? "чтение" : "пауза")), абзац \(index)")
         let resume = queue.first.map { ($0.paragraph, $0.range.location) } ?? (index, offset)
-        stopNeural()
         let next = NeuralVoice.shared.bookVoice(language: language ?? BookLanguage.english)
         notice = next == nil
             ? "Kokoro не успевает на этом устройстве — читает системный голос. Быстрый голос Piper: Настройки → Озвучка → Нейросетевой голос"
             : "Kokoro не успевает на этом устройстве — читает голос Piper"
+        guard isPlaying else {
+            stayPaused(paragraph: index, from: offset)
+            return
+        }
+        stopNeural()
         speak(resume.0, from: resume.1)
     }
 
