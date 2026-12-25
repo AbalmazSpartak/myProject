@@ -797,6 +797,11 @@ final class NeuralVoice {
         return true
     }
 
+    /// Слово или фраза звучит прямо сейчас (для проверки на телефоне)
+    var isSounding: Bool { isEngineReady && playerNode.isPlaying && scheduled > 0 }
+    /// Звук отпущен — чужая музыка снова громкая (для проверки на телефоне)
+    var isReleased: Bool { !audioEngine.isRunning }
+
     func stop() {
         previewTask?.cancel()
         previewTask = nil
@@ -810,6 +815,8 @@ final class NeuralVoice {
         playback += 1
         scheduled = 0
         if isEngineReady { playerNode.stop() }
+        // Прервали на полуслове — музыка другого приложения не должна остаться приглушённой
+        if audioEngine.isRunning { releaseWhenQuiet(playback) }
     }
 
     /// Предложения; длинные (больше 10 слов) — ещё и по запятым, кусками не короче 4 слов
@@ -979,6 +986,10 @@ final class NeuralVoice {
         guard current == playback else { return }
         scheduled -= 1
         guard scheduled == 0, pendingKey == nil else { return }
+        releaseWhenQuiet(current)
+    }
+
+    private func releaseWhenQuiet(_ current: Int) {
         DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
             MainActor.assumeIsolated {
                 guard let self, current == self.playback, self.scheduled == 0, self.pendingKey == nil else { return }

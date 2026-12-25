@@ -11,6 +11,21 @@ enum DebugWordVoice {
         "There was nothing so very remarkable in that; nor did Alice think it so very much out of the way to hear the Rabbit",
     ]
 
+    /// Только остановка: длинная фраза вслух, через 2 с — стоп. Запуск с -debug_word_stop YES
+    static func checkStop() async {
+        _ = try? await KokoroML.shared.synthesize("Hello.", voice: "af_heart", speed: 1)
+        let voice = NeuralVoice.shared
+        TextToSpeechManager.shared.speak(phrases[6])
+        try? await Task.sleep(for: .seconds(3))
+        DeviceLog.write("Остановка: до — звучит \(voice.isSounding)")
+        TextToSpeechManager.shared.stop()
+        try? await Task.sleep(for: .milliseconds(200))
+        DeviceLog.write("Остановка: через 0,2 с — звучит \(voice.isSounding)")
+        try? await Task.sleep(for: .seconds(6))
+        DeviceLog.write("Остановка: через 6 с — звучит \(voice.isSounding), звук отпущен \(voice.isReleased)")
+        DeviceLog.write("Голос слов: конец")
+    }
+
     static func run() async {
         let folder = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("word-voice")
         try? FileManager.default.removeItem(at: folder)

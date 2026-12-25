@@ -38,6 +38,8 @@ struct ReaderSelectionPanel: View {
     @State private var translation: String?
     @State private var config: TranslationSession.Configuration?
     @State private var isTranslating = false
+    /// Озвучку начали кнопкой этой панели — закрыли панель или выделили другое, и она замолкает
+    @State private var spokeHere = false
     @State private var failed = false
     @State private var rudeHidden = false
     @State private var isAdded = false
@@ -112,7 +114,10 @@ struct ReaderSelectionPanel: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel("Озвучить")
                 Spacer(minLength: 8)
-                Button(action: onClose) {
+                Button {
+                    silence()
+                    onClose()
+                } label: {
                     Image(systemName: "xmark.circle.fill")
                         .scaledFont(size: 22)
                         .foregroundStyle(Color.brandMuted)
@@ -254,7 +259,10 @@ struct ReaderSelectionPanel: View {
             guard !Task.isCancelled else { return }
             NeuralVoice.shared.prefetch(text)
         }
+        // Закрыли и не крестиком: нажали мимо, перелистнули, ушли из книги
+        .onDisappear { silence() }
         .onChange(of: text) { _, _ in
+            silence()
             translation = nil
             baseWord = nil
             baseMeanings = []
@@ -382,7 +390,15 @@ struct ReaderSelectionPanel: View {
 
     private var sketch: Bool { AppDesign.isSketch }
 
+    private func silence() {
+        guard spokeHere else { return }
+        spokeHere = false
+        DeviceLog.write("Озвучить: карточка перевода закрыта — стоп")
+        TextToSpeechManager.shared.stop()
+    }
+
     private func speak() {
+        spokeHere = true
         if isEnglish {
             TextToSpeechManager.shared.speak(text)
         } else if let voice = SpeechSettings.bestVoice(language: language) {
@@ -398,7 +414,10 @@ struct ReaderSelectionPanel: View {
     private var actionsView: some View {
         VStack(spacing: 10) {
             if isSingleWord, let onOpenCard {
-                primaryButton(String(localized: "Карточка"), icon: "text.book.closed", action: onOpenCard)
+                primaryButton(String(localized: "Карточка"), icon: "text.book.closed") {
+                    silence()
+                    onOpenCard()
+                }
             } else if isEnglish, !isSingleWord, TranslationTarget.canTranslateEnglish {
                 primaryButton("Google", icon: "globe") {
                     if let url = Self.googleTranslateURL(text) { googlePage = GooglePage(url: url) }

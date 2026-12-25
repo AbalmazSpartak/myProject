@@ -125,6 +125,10 @@ struct MyApp: App {
                     Self.benchStarted = true
                     Task { await DebugWordVoice.run() }
                 }
+                if UserDefaults.standard.bool(forKey: "debug_word_stop"), !Self.benchStarted {
+                    Self.benchStarted = true
+                    Task { await DebugWordVoice.checkStop() }
+                }
                 // Нагрузочная проверка Kokoro на вылеты: запуск с -debug_kokoro_soak <секунд>
                 let soakSeconds = UserDefaults.standard.double(forKey: "debug_kokoro_soak")
                 if soakSeconds > 0, !Self.benchStarted {

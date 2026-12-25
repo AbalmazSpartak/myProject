@@ -96,6 +96,8 @@ struct WordLookupView: View {
         }
         .background(Color.brandBackground.ignoresSafeArea())
         .task { prepare() }
+        // Карточку закрыли — слово или предложение не договариваем
+        .onDisappear { TextToSpeechManager.shared.stop() }
         .translationTask(config) { session in
             await translate(with: session)
         }
