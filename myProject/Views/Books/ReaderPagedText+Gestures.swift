@@ -88,6 +88,7 @@ extension ReaderPagedText {
                 }
             }, onCancelled: {
                 longPress?.cancel()
+                isQuickSelection = false
                 press = nil
                 dragMode = nil
                 fingerLocation = nil
@@ -114,6 +115,7 @@ extension ReaderPagedText {
               let word = layout.word(at: character) else { return }
         Haptics.tap()
         onSelectionStart()
+        isQuickSelection = ReaderQuickAction.current != nil
         selectionLayout = layout
         selection = (index, word, word)
         dragMode = .extend
@@ -142,11 +144,15 @@ extension ReaderPagedText {
 
     /// Быстрое действие для только что выделенного; не вышло (или не выбрано) — остаётся обычное меню
     private func runQuickAction() {
-        guard let action = ReaderQuickAction.current, let selection, let layout = selectionLayout else { return }
-        _ = action.run(text: layout.string(selection.range), part: layout.firstParagraphPart(of: selection.range),
-                       language: language, onHighlight: onHighlight, onSearch: onSearch, onSketch: onSketch,
-                       onTranslate: { withAnimation(.easeOut(duration: 0.2)) { selectionPanelOpen = true } },
-                       clear: { clearSelection() })
+        guard let action = ReaderQuickAction.current, let selection, let layout = selectionLayout else {
+            isQuickSelection = false
+            return
+        }
+        let done = action.run(text: layout.string(selection.range), part: layout.firstParagraphPart(of: selection.range),
+                              language: language, onHighlight: onHighlight, onSearch: onSearch, onSketch: onSketch,
+                              onTranslate: { withAnimation(.easeOut(duration: 0.2)) { selectionPanelOpen = true } },
+                              clear: { clearSelection() })
+        if !done { isQuickSelection = false }
     }
 
     func clearSelection() {

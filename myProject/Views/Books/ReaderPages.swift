@@ -101,6 +101,9 @@ struct ReaderPagedText: View, Equatable {
     @State var selectionLayout: ReaderPageLayout?
     /// «Перевести» в меню выделения открыло прежнюю панель внизу
     @State var selectionPanelOpen = false
+    /// Выделяют под быстрое действие — меню выделения не показывать: оно мелькало бы, пока действие срабатывает.
+    /// Действие не вышло — снова false, и меню появляется
+    @State var isQuickSelection = false
     /// Что сейчас тянет палец: продолжение долгого нажатия или одна из «ручек»
     @State var dragMode: DragMode?
     /// Где палец, пока выделяют, — над ним лупа
@@ -176,7 +179,7 @@ struct ReaderPagedText: View, Equatable {
                             .allowsHitTesting(false)
                     }
                     // Палец отпустили — меню у выделенного; «Перевести» — панель внизу: перевод, озвучка, копирование, в словарь
-                    if let selection, press == nil, let layout = selectionLayout, !selectionPanelOpen {
+                    if let selection, press == nil, let layout = selectionLayout, !selectionPanelOpen, !isQuickSelection {
                         selectionMenu(layout: layout, selected: selection.range, height: proxy.size.height)
                     }
                     if let selection, press == nil, let layout = selectionLayout, selectionPanelOpen {

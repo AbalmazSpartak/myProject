@@ -68,6 +68,9 @@ struct ReaderChapterText<Navigation: View>: View, Equatable {
     @State private var selectionLayout: ReaderPageLayout?
     /// «Перевести» в меню выделения открыло прежнюю панель внизу
     @State private var selectionPanelOpen = false
+    /// Выделяют под быстрое действие — меню выделения не показывать: оно мелькало бы, пока действие срабатывает.
+    /// Действие не вышло — снова false, и меню появляется
+    @State private var isQuickSelection = false
     /// Что тянет палец: продолжение долгого нажатия или одна из «ручек»; пока тянет — прокрутка выключена
     @State private var dragMode: SelectionDrag?
     /// Ширина текста абзаца: по ней строится раскладка для нажатий
@@ -255,6 +258,7 @@ struct ReaderChapterText<Navigation: View>: View, Equatable {
                 tapWord(at: value.location, paragraph: index)
             }, onCancelled: {
                 touch.longPress?.cancel()
+                isQuickSelection = false
                 touch.isDown = false
                 dragMode = nil
             })
@@ -339,6 +343,7 @@ struct ReaderChapterText<Navigation: View>: View, Equatable {
               let word = layout.word(at: character) else { return }
         Haptics.tap()
         onSelectionStart()
+        isQuickSelection = ReaderQuickAction.current != nil
         selectionLayout = layout
         selection = (index, word, word)
         dragMode = .extend
@@ -378,7 +383,7 @@ struct ReaderChapterText<Navigation: View>: View, Equatable {
     /// Меню под выделенным в абзаце — едет вместе с текстом при прокрутке
     @ViewBuilder
     private func selectionMenu(paragraph index: Int) -> some View {
-        if let selection, selection.paragraph == index, dragMode == nil, !selectionPanelOpen, let layout = selectionLayout {
+        if let selection, selection.paragraph == index, dragMode == nil, !selectionPanelOpen, !isQuickSelection, let layout = selectionLayout {
             let last = layout.rect(of: NSMaxRange(selection.range) - 1)
             ReaderSelectionMenu(layout: layout, selected: selection.range, noted: noted, language: language,
                                 onHighlight: onHighlight, onRemoveHighlight: onRemoveHighlight,
@@ -392,11 +397,15 @@ struct ReaderChapterText<Navigation: View>: View, Equatable {
     }
 
     private func runQuickAction() {
-        guard let action = ReaderQuickAction.current, let selection, let layout = selectionLayout else { return }
-        _ = action.run(text: layout.string(selection.range), part: layout.firstParagraphPart(of: selection.range),
-                       language: language, onHighlight: onHighlight, onSearch: onSearch, onSketch: onSketch,
-                       onTranslate: { withAnimation(.easeOut(duration: 0.2)) { selectionPanelOpen = true } },
-                       clear: { clearSelection() })
+        guard let action = ReaderQuickAction.current, let selection, let layout = selectionLayout else {
+            isQuickSelection = false
+            return
+        }
+        let done = action.run(text: layout.string(selection.range), part: layout.firstParagraphPart(of: selection.range),
+                              language: language, onHighlight: onHighlight, onSearch: onSearch, onSketch: onSketch,
+                              onTranslate: { withAnimation(.easeOut(duration: 0.2)) { selectionPanelOpen = true } },
+                              clear: { clearSelection() })
+        if !done { isQuickSelection = false }
     }
 
     private func clearSelection() {
