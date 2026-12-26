@@ -9,6 +9,7 @@ enum DebugWordVoice {
         "rabbit", "Now", "white rabbit", "ran close by", "a White Rabbit with pink eyes",
         "suddenly a White Rabbit with pink eyes ran close by her",
         "There was nothing so very remarkable in that; nor did Alice think it so very much out of the way to hear the Rabbit",
+        "who", "who lived in a house",
     ]
 
     /// Только остановка: длинная фраза вслух, через 2 с — стоп. Запуск с -debug_word_stop YES

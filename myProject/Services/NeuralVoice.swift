@@ -902,7 +902,11 @@ final class NeuralVoice {
 
     /// Текст для модели: у одиночного слова без знака в конце — точка («Now» → «Now.»). Без неё модель обрывает последний звук
     /// и в конце слышен хрип; с точкой заканчивает, как фразу. В кеше и на экране слово остаётся прежним
+    /// Исключение — «who»: в af_heart с любым знаком в конце гласная начинается как в «hue» («хью»), без знака — чистое «ху»,
+    /// как внутри фразы (в других голосах не хуже). У остальных слов отказ от точки ничего не улучшил — проверено 99 коротких
     nonisolated static func speechInput(_ part: String) -> String {
+        let word = part.trimmingCharacters(in: .punctuationCharacters.union(.whitespaces))
+        if word.lowercased() == "who" { return word }
         guard let last = part.last, last.isLetter || last.isNumber else { return part }
         return part + "."
     }
