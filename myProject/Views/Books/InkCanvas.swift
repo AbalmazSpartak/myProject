@@ -130,6 +130,25 @@ enum InkWidth: Int, CaseIterable, Identifiable {
     }
 }
 
+/// Сглаживание дрожания: насколько выравнивать линию пера и маркера, когда палец отпустили
+enum InkSmoothing: Int, CaseIterable, Identifiable {
+    case off, light, medium, strong
+    var id: Int { rawValue }
+
+    var name: String {
+        switch self {
+        case .off: String(localized: "Без сглаживания")
+        case .light: String(localized: "Слабое")
+        case .medium: String(localized: "Среднее")
+        case .strong: String(localized: "Сильное")
+        }
+    }
+
+    /// Окно усреднения (в точках линии) и сколько раз пройти
+    var radius: Int { [0, 2, 4, 7][rawValue] }
+    var passes: Int { [0, 1, 2, 3][rawValue] }
+}
+
 /// Режим рисования и выбранный инструмент; «Отменить» и «Повторить» — по изменениям открытого листа.
 /// Один на читалку (рисование на страницах) и свой у листа рукописной заметки
 @Observable
@@ -139,6 +158,7 @@ final class InkController {
     private static let markerColorKey = "ink_marker_color"
     private static let penWidthKey = "ink_pen_width"
     private static let markerWidthKey = "ink_marker_width"
+    private static let smoothingKey = "ink_smoothing"
 
     /// Идёт рисование на страницах: листание свайпом и нажатия по тексту выключены
     var isDrawing = false
@@ -152,6 +172,8 @@ final class InkController {
     var markerColor: InkColor { didSet { save(); applyTool() } }
     var penWidth: InkWidth { didSet { save(); applyTool() } }
     var markerWidth: InkWidth { didSet { save(); applyTool() } }
+    /// Одно на перо и маркер
+    var smoothing: InkSmoothing { didSet { save() } }
     private(set) var canUndo = false
     private(set) var canRedo = false
     /// Выделенное инструментом «Выделить»: есть ли оно, общий цвет и общая толщина (разные — nil)
@@ -173,6 +195,7 @@ final class InkController {
         markerColor = defaults.string(forKey: Self.markerColorKey).flatMap(InkColor.init(rawValue:)) ?? .yellow
         penWidth = (defaults.object(forKey: Self.penWidthKey) as? Int).flatMap(InkWidth.init(rawValue:)) ?? .medium
         markerWidth = (defaults.object(forKey: Self.markerWidthKey) as? Int).flatMap(InkWidth.init(rawValue:)) ?? .medium
+        smoothing = (defaults.object(forKey: Self.smoothingKey) as? Int).flatMap(InkSmoothing.init(rawValue:)) ?? .off
     }
 
     /// Цвет и толщина выбранного инструмента (у ластика и выделения — как у пера)
@@ -247,6 +270,7 @@ final class InkController {
         defaults.set(markerColor.rawValue, forKey: Self.markerColorKey)
         defaults.set(penWidth.rawValue, forKey: Self.penWidthKey)
         defaults.set(markerWidth.rawValue, forKey: Self.markerWidthKey)
+        defaults.set(smoothing.rawValue, forKey: Self.smoothingKey)
     }
 
     private func applyTool() {
@@ -451,11 +475,16 @@ struct InkCanvasView: UIViewRepresentable {
                 // Задели только закреплённое — ничего не стёрлось, правки нет
                 if restored.strokes.count == previous.strokes.count { return }
             }
-            // В конце линии палец задержали — линия становится прямой
-            if host?.takeStraighten() == true, parent.controller.tool.draws,
-               drawing.strokes.count > parent.controller.strokeCount, let last = drawing.strokes.last {
-                drawing.strokes[drawing.strokes.count - 1] = InkStraightener.straight(last)
-                set(drawing, on: canvasView)
+            // В конце линии палец задержали — линия становится прямой; иначе — сглаживается дрожание (если включено)
+            let straighten = host?.takeStraighten() == true
+            if parent.controller.tool.draws, drawing.strokes.count > parent.controller.strokeCount, let last = drawing.strokes.last {
+                if straighten {
+                    drawing.strokes[drawing.strokes.count - 1] = InkStraightener.straight(last)
+                    set(drawing, on: canvasView)
+                } else if parent.controller.smoothing != .off {
+                    drawing.strokes[drawing.strokes.count - 1] = InkSmoother.smooth(last, level: parent.controller.smoothing)
+                    set(drawing, on: canvasView)
+                }
             }
             parent.controller.record(drawing)
             schedule(drawing)
@@ -1443,6 +1472,38 @@ enum InkStraightener {
     }
 }
 
+// MARK: - Сглаживание дрожания
+
+/// Линия без дрожания: каждая точка — среднее соседних (у концов окно меньше, начало и конец остаются на месте).
+/// Сильнее — окно шире и проходов больше: мелкая дрожь пропадает, изгибы становятся плавными
+enum InkSmoother {
+    static func smooth(_ stroke: PKStroke, level: InkSmoothing) -> PKStroke {
+        let path = stroke.path
+        let count = path.count
+        guard level != .off, count > 4 else { return stroke }
+        var locations = path.map(\.location)
+        for _ in 0..<level.passes {
+            let source = locations
+            for index in 1..<(count - 1) {
+                let radius = min(level.radius, index, count - 1 - index)
+                var x: CGFloat = 0, y: CGFloat = 0
+                for near in (index - radius)...(index + radius) {
+                    x += source[near].x
+                    y += source[near].y
+                }
+                let total = CGFloat(radius * 2 + 1)
+                locations[index] = CGPoint(x: x / total, y: y / total)
+            }
+        }
+        let points = path.enumerated().map { index, point in
+            PKStrokePoint(location: locations[index], timeOffset: point.timeOffset, size: point.size, opacity: point.opacity,
+                          force: point.force, azimuth: point.azimuth, altitude: point.altitude)
+        }
+        return PKStroke(ink: stroke.ink, path: PKStrokePath(controlPoints: points, creationDate: path.creationDate),
+                        transform: stroke.transform, mask: stroke.mask)
+    }
+}
+
 // MARK: - Панель инструментов (по холсту)
 
 /// Цвета панелей рисования по холсту: белая карточка днём, графитовая ночью
@@ -1541,6 +1602,7 @@ struct InkToolPanel: View {
             ForEach(InkTool.allCases) { tool in toolButton(tool) }
             Rectangle().fill(palette.line).frame(width: 1, height: 26).padding(.horizontal, 5)
             ForEach(InkWidth.allCases) { width in widthButton(width) }
+            smoothingButton
         }
         .frame(height: 46)
     }
@@ -1593,6 +1655,35 @@ struct InkToolPanel: View {
         .opacity(draws ? 1 : 0.3)
         .accessibilityLabel(width.name)
         .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+
+    /// Сглаживание дрожания: значок «волна» и точки уровня под ним (ни одной — выключено)
+    private var smoothingButton: some View {
+        let draws = controller.tool.draws
+        let level = controller.smoothing
+        return LXMenu {
+            LXMenuPicker(title: String(localized: "Сглаживание линий"), selection: $controller.smoothing, options: InkSmoothing.allCases) { item in
+                Text(item.name)
+            }
+        } label: {
+            VStack(spacing: 3) {
+                Image(systemName: "scribble.variable")
+                    .font(.system(size: 18, weight: level == .off ? .regular : .semibold))
+                    .frame(height: 22)
+                HStack(spacing: 2) {
+                    ForEach(1..<4) { dot in
+                        Circle().fill(dot <= level.rawValue ? palette.accent : palette.line).frame(width: 4, height: 4)
+                    }
+                }
+            }
+            .foregroundStyle(level == .off ? palette.ink : palette.accent)
+            .frame(width: 40, height: 44)
+            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(level == .off ? .clear : palette.selected))
+        }
+        .disabled(!draws)
+        .opacity(draws ? 1 : 0.3)
+        .accessibilityLabel("Сглаживание линий")
+        .accessibilityValue(level.name)
     }
 
     private var colorsRow: some View {
