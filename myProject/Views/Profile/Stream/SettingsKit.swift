@@ -383,7 +383,7 @@ struct SettingsSegments<Value: Hashable>: View {
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
                         .foregroundStyle(textColor(isOn))
-                        .padding(.horizontal, 3)
+                        .padding(.horizontal, 6)
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .background { if isOn { mark } }
                         .contentShape(Rectangle())

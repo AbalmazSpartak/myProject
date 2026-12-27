@@ -349,6 +349,12 @@ enum Backup {
     /// С этих слов начинаются имена страховочных копий в «Документах» приложения
     private nonisolated static let safetyPrefix = "Перед восстановлением"
 
+    /// Со временем до секунды: второе восстановление за день не затрёт первую копию — прежние данные могут быть только в ней
+    static func safetyName(for date: Date = Date()) -> String {
+        let time = Calendar(identifier: .gregorian).dateComponents([.hour, .minute, .second], from: date)
+        return "\(safetyPrefix) \(fileName(for: date)) " + String(format: "%02d.%02d.%02d", time.hour ?? 0, time.minute ?? 0, time.second ?? 0) + ".json"
+    }
+
     /// Страховочные копии прошлых восстановлений: видны и удаляются в «Месте на iPhone»
     nonisolated static var safetyCopies: [URL] {
         ((try? FileManager.default.contentsOfDirectory(at: URL.documentsDirectory, includingPropertiesForKeys: [.fileSizeKey, .creationDateKey])) ?? [])
@@ -366,7 +372,7 @@ enum Backup {
     /// Не записалась или записалась не целиком — ошибка, и восстановление не начинается: иначе данные заменились бы без страховки
     private static func writeSafetyCopy(context: ModelContext) async throws {
         let safety = make(context: context, includeMedia: true)
-        let url = URL.documentsDirectory.appending(path: "\(safetyPrefix) \(fileName()).json")
+        let url = URL.documentsDirectory.appending(path: safetyName())
         try await Task.detached(priority: .userInitiated) {
             let data: Data
             do { data = try encode(safety) } catch { throw BackupError.safetyCopyFailed(String(localized: "не удалось подготовить")) }

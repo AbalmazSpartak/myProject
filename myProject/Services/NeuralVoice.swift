@@ -502,9 +502,9 @@ final class NeuralVoice {
         kokoroRemoved()
     }
 
-    /// Kokoro удалён совсем (процессор и нейроядро) — английские книги не могут читаться им, выбор возвращается к системному
+    /// Kokoro удалён совсем (процессор и нейроядро) — английские книги дальше читает скачанный Piper, а нет его — голос iPhone
     func kokoroRemoved() {
-        if phase != .ready, !KokoroML.shared.isReady, bookChoice("en").hasPrefix("kokoro:") { setBookChoice("en", "system") }
+        if phase != .ready, !KokoroML.shared.isReady, bookChoice("en").hasPrefix("kokoro:") { setBookChoice("en", downloadedChoice("en") ?? "system") }
     }
 
     /// Выгрузить модель из памяти (проба Kokoro на нейроядре — памяти на обе не хватает)
@@ -514,14 +514,14 @@ final class NeuralVoice {
         await engine.unload()
     }
 
-    /// Удалить голос Piper этого языка — его книги снова читает Kokoro или системный голос
+    /// Удалить голос Piper этого языка — его книги дальше читает скачанный Kokoro или голос iPhone
     func removePiper(language: String) {
         Task { await engine.unload() }
         for voice in PiperVoice.voices(for: language) {
             try? FileManager.default.removeItem(at: Self.root.appendingPathComponent(voice.folder))
         }
         piperPhases[language] = .notDownloaded
-        if bookChoice(language).hasPrefix("piper:") { setBookChoice(language, "system") }
+        if bookChoice(language).hasPrefix("piper:") { setBookChoice(language, downloadedChoice(language) ?? "system") }
     }
 
     /// Выбор в настройках: кто читает английские книги (прежний выбор — только для переноса на новый)

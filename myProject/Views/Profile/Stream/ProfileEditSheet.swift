@@ -100,7 +100,12 @@ struct ProfileEditSheet: View {
         .environment(\.isSettingsSheet, true)
         .onAppear {
             name = profile.hasOwnName ? profile.name : ""
-            if let art = ProfileAvatarArt.Kind.allCases.first(where: { chosen.hasPrefix($0.rawValue) }) { source = .art(art) }
+            // Окно открывается там, откуда нынешняя аватарка: у фото — на «Фото», там же «Убрать аватарку»
+            if let art = ProfileAvatarArt.Kind.allCases.first(where: { chosen.hasPrefix($0.rawValue) }) {
+                source = .art(art)
+            } else if profile.avatarData != nil {
+                source = .photo
+            }
         }
         .onChange(of: name) { _, name in rename(name) }
         .onChange(of: pickedPhoto) { _, item in if let item { load(item) } }

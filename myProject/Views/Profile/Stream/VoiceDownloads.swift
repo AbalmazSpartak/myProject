@@ -344,6 +344,10 @@ struct DownloadedVoices: View {
         default: false
         }
         guard isReading else { return String(localized: "Освободится \(size). Книги сейчас читает другой голос, для них ничего не изменится.") }
+        // Дальше читает другой скачанный голос этого языка (NeuralVoice.kokoroRemoved, removePiper)
+        if let next = installed.first(where: { $0 != voice && $0.language == voice.language && !($0 == .kokoroLight && NeuralVoice.shared.kokoroTooSlow) }) {
+            return String(localized: "Освободится \(size). Книги на этом языке будет читать \(next == .kokoroLight ? "Kokoro" : next.title). Скачать можно снова.")
+        }
         return String(localized: "Освободится \(size). Книги на этом языке будет читать голос iPhone, пока не выберете другой. Скачать можно снова.")
     }
 }

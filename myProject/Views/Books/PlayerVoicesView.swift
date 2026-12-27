@@ -188,7 +188,7 @@ struct PlayerVoicesView: View {
     // MARK: - Нейроголоса
 
     private var neuralSection: some View {
-        section(String(localized: "Нейроголоса"), note: neuralNote) {
+        section(hasNeural ? String(localized: "Нейроголоса") : String(localized: "Уже на iPhone"), note: neuralNote) {
             if !voices.isEmpty { genders }
             BookPanel(radius: 20) {
                 LazyVStack(spacing: 0) {
@@ -224,6 +224,11 @@ struct PlayerVoicesView: View {
     private var code: String { NeuralVoice.languageCode(language) }
     /// Чем книга читается сейчас на самом деле: выбранный голос могли удалить
     private var current: VoicePreview.Sample { BookVoiceName(language: language).sample }
+
+    /// Нейроголосов этого языка ещё не скачали — в списке один голос iPhone
+    private var hasNeural: Bool {
+        !voices.isEmpty || (neural.piperPhase(code) == .ready && NeuralVoice.installedPiper(language: code) != nil)
+    }
 
     /// Голос Piper этого языка и голос iPhone — после голосов Kokoro
     @ViewBuilder
