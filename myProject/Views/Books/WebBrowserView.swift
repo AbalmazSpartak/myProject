@@ -143,7 +143,7 @@ private struct WebViewHost: UIViewRepresentable {
     func updateUIView(_ uiView: WKWebView, context: Context) {}
 }
 
-/// «Из веб-браузера»: свой браузер. Страницу — в книгу, главы подряд — сборщиком, ссылки на файлы книг — сразу в библиотеку.
+/// «Веб-браузер»: свой браузер. Страницу — в книгу, главы подряд — сборщиком, ссылки на файлы книг — сразу в библиотеку.
 /// Браузер создаётся один раз, когда экран открыт (WKWebView тяжёлый)
 struct WebBrowserView: View {
     @State private var browser: WebBrowser?

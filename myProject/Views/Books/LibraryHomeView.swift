@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// «Мои книги» по варианту C холста «LexiStream: Библиотека»:
-/// «Продолжить чтение» (последняя книга с цитатой-ориентиром и кнопками), полки «Читаю», «Новые» и «Все книги»
+/// «Продолжить чтение» (последняя книга с цитатой-ориентиром и кнопками), полки «Читаю» и «Все книги»
 struct LibraryHomeView<Search: View>: View {
     /// Все книги в порядке, выбранном в чипе сортировки
     let books: [Book]
@@ -18,8 +18,8 @@ struct LibraryHomeView<Search: View>: View {
     let onRead: (Book) -> Void
     /// «Плеер»: сразу плеер
     let onListen: (Book) -> Void
-    /// «＋ Добавить книгу»: выбранный в меню источник (файл, каталог, текст…)
-    let onAdd: (BookSource) -> Void
+    /// «Добавить книгу» в пустой библиотеке: переход на «Подписки», где все способы добавить
+    let onAdd: () -> Void
     let onDelete: (Book) -> Void
     let onSearchAudio: () -> Void
     /// Поле поиска над полками; на главной библиотеке оно в шапке
@@ -52,10 +52,6 @@ struct LibraryHomeView<Search: View>: View {
             .sorted { ($0.lastOpenedAt ?? .distantPast) > ($1.lastOpenedAt ?? .distantPast) }
     }
 
-    private var fresh: [Book] {
-        books.filter { $0.id != hero?.id && $0.lastOpenedAt == nil }.sorted { $0.addedAt > $1.addedAt }
-    }
-
     // MARK: - Экран
 
     var body: some View {
@@ -69,7 +65,6 @@ struct LibraryHomeView<Search: View>: View {
                 } else {
                     if let hero { heroCard(hero) }
                     if !reading.isEmpty { shelf(String(localized: "Читаю"), reading) }
-                    freshShelf
                     allBooks
                 }
             }
@@ -195,22 +190,6 @@ struct LibraryHomeView<Search: View>: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(alignment: .top, spacing: 18) {
                     ForEach(items) { shelfBook($0, width: 104) }
-                }
-                .padding(.bottom, 6)
-                .padding(.trailing, 6)
-            }
-            .scrollClipDisabled()
-        }
-    }
-
-    /// «Новые»: первой всегда карточка «Добавить книгу»
-    private var freshShelf: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            sectionTitle(String(localized: "Новые"))
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(alignment: .top, spacing: 18) {
-                    ShelfAddCard(isSketch: isSketch, onPick: onAdd)
-                    ForEach(fresh) { shelfBook($0, width: 104) }
                 }
                 .padding(.bottom, 6)
                 .padding(.trailing, 6)
@@ -433,11 +412,13 @@ struct LibraryHomeView<Search: View>: View {
                 .scaledFont(size: 16)
                 .foregroundColor(Color.brandMuted)
                 .multilineTextAlignment(.center)
-            AddBookMenu(onPick: onAdd) { LibraryButton(title: String(localized: "Добавить книгу"), systemImage: "plus", isMain: true) }
+            Button(action: onAdd) { LibraryButton(title: String(localized: "Добавить книгу"), systemImage: "plus", isMain: true) }
+                .buttonStyle(.plain)
                 .padding(.top, 8)
-            Text("EPUB, FB2, MOBI, PDF и другие")
+            Text("Откроются «Подписки»: свой файл, бесплатная классика или страница с сайта")
                 .scaledFont(size: 14, design: isSketch ? .rounded : .default)
                 .foregroundColor(Color.brandMuted)
+                .multilineTextAlignment(.center)
         }
         .padding(24)
         .frame(maxWidth: .infinity)
@@ -529,53 +510,5 @@ private struct LibraryButton: View {
             .frame(maxWidth: compact ? nil : .infinity, minHeight: compact ? 44 : 50)
             .background(isMain ? Color.brandButton : Color.brandFill, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         }
-    }
-}
-
-/// Первая карточка полки «Новые»: добавить книгу из «Файлов»
-private struct ShelfAddCard: View {
-    let isSketch: Bool
-    let onPick: (BookSource) -> Void
-
-    var body: some View {
-        AddBookMenu(onPick: onPick) {
-            VStack(alignment: .leading, spacing: 6) {
-                Color.clear
-                    .aspectRatio(2.0 / 3.0, contentMode: .fit)
-                    .overlay {
-                        VStack(spacing: 8) {
-                            Image(systemName: "plus")
-                                .scaledFont(size: 26, weight: .medium)
-                            Text("Добавить книгу")
-                                .scaledFont(size: 13, weight: .semibold)
-                                .multilineTextAlignment(.center)
-                        }
-                        .foregroundColor(Color.brandTint)
-                        .padding(8)
-                    }
-                    .background(Color.brandTint.opacity(0.06), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                    .overlay {
-                        RoundedRectangle(cornerRadius: 10, style: .continuous)
-                            .strokeBorder(isSketch ? NewStyle.outline : Color.brandTint.opacity(0.45),
-                                          style: StrokeStyle(lineWidth: isSketch ? NewStyle.lineWidth : 1.5, dash: [6, 5]))
-                    }
-                    .background {
-                        if isSketch {
-                            RoundedRectangle(cornerRadius: 10, style: .continuous).fill(NewStyle.pastels[1]).offset(x: 4, y: 4)
-                        }
-                    }
-                    .padding(.trailing, 4)
-                    .padding(.bottom, 4)
-                Text("EPUB, FB2, MOBI, PDF и другие")
-                    .scaledFont(size: 12)
-                    .foregroundColor(Color.brandMuted)
-                    .lineLimit(2)
-                Text("Файл, каталог, сайт")
-                    .scaledFont(size: 12, weight: .medium)
-                    .foregroundColor(Color.brandMuted)
-            }
-            .frame(width: 104)
-        }
-        .accessibilityLabel("Добавить книгу")
     }
 }

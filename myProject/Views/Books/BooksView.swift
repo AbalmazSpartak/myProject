@@ -14,6 +14,8 @@ struct BooksView: View {
     var hasTabBar = false
     /// Раздел зафиксирован (отдельная вкладка «Аудио»): плашка разделов скрыта
     var fixedTab: LibraryTab? = nil
+    /// Перейти на вкладку «Подписки» нижней панели; без панели «Подписки» — раздел здесь же
+    var openSubscriptions: (() -> Void)? = nil
 
     @AppStorage(AppDesign.storageKey) private var design = AppDesign.classic.rawValue
     @State private var openedBook: Book?
@@ -218,7 +220,9 @@ struct BooksView: View {
             // Текст ещё не скачан — страница книги: там кнопка «Загрузить текст»
             onRead: { if $0.isTextPending { openedBook = $0 } else { readerBook = $0 } },
             onListen: { if $0.isTextPending { openedBook = $0 } else { playerBook = $0 } },
-            onAdd: { open($0) },
+            onAdd: {
+                if let openSubscriptions { openSubscriptions() } else { withAnimation { tab = .subscriptions } }
+            },
             onDelete: { bookToDelete = $0 },
             onSearchAudio: { tab = .audio },
             // На главной поле поиска — под шапкой, по кружку с лупой
@@ -272,10 +276,13 @@ struct BooksView: View {
             .replacingOccurrences(of: "’", with: "'")
     }
 
-    /// Источники книг; пока один — каталог Gutenberg
+    /// Все способы добавить книгу: свой файл — первым и заметнее остальных, дальше текст, каталоги, лента и браузер
     private var subscriptions: some View {
         ScrollView {
             VStack(spacing: 14) {
+                AddBookCard { isImporting = true }
+                subscriptionRow(icon: "doc.on.clipboard.fill", title: String(localized: "Из вставленного текста"),
+                                subtitle: String(localized: "Текст из буфера обмена или набранный — в книгу")) { isShowingTextImport = true }
                 subscriptionRow(icon: "books.vertical.fill", title: String(localized: "Каталог бесплатных книг"),
                                 subtitle: String(localized: "Классика на английском — бесплатно")) { isShowingCatalog = true }
                 subscriptionRow(icon: "building.columns.fill", title: String(localized: "Каталоги OPDS"),
@@ -440,7 +447,6 @@ struct BooksView: View {
             Spacer()
             HStack(spacing: 16) {
                 HelpButton(topic: .books)
-                // Книга из «Файлов» — первая карточка «Моих книг», каталог — в «Подписках»
                 if !hasTabBar {
                     Button { isShowingSettings = true } label: {
                         Image(systemName: "gearshape.fill")
@@ -476,18 +482,6 @@ struct BooksView: View {
         }
     }
 
-    /// Пункт меню «＋ Добавить книгу»
-    private func open(_ source: BookSource) {
-        switch source {
-        case .file: isImporting = true
-        case .catalog: isShowingCatalog = true
-        case .text: isShowingTextImport = true
-        case .opds: isShowingOPDS = true
-        case .feed: isShowingFeed = true
-        case .browser: isShowingBrowser = true
-        }
-    }
-
     // MARK: - Загрузка из «Файлов»
 
     private func importBook(_ url: URL) async {
@@ -509,6 +503,45 @@ struct BooksView: View {
         } catch {
             errorMessage = BookImport.message(for: error)
         }
+    }
+}
+
+/// «Добавить книгу» — первая карточка «Подписок»: файл из «Файлов». Залита цветом кнопок, в «Скетче» — жёлтая с контуром
+private struct AddBookCard: View {
+    let action: () -> Void
+    @AppStorage(AppDesign.storageKey) private var design = AppDesign.classic.rawValue
+
+    private var isSketch: Bool { design == AppDesign.sketch.rawValue }
+
+    var body: some View {
+        Button(action: action) {
+            if isSketch {
+                content.newCard(radius: 14, fill: NewStyle.yellow, shadow: NewStyle.yellowShadow, offset: 4)
+            } else {
+                content.background(Color.brandButton, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            }
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var content: some View {
+        HStack(spacing: 14) {
+            Image(systemName: "plus")
+                .font(.system(size: 26, weight: .semibold))
+                .frame(width: 44)
+            VStack(alignment: .leading, spacing: 3) {
+                Text("Добавить книгу")
+                    .scaledFont(size: 19, weight: .semibold)
+                Text("Файл EPUB, FB2, MOBI, PDF и другие")
+                    .scaledFont(size: 14)
+            }
+            .multilineTextAlignment(.leading)
+            Spacer()
+        }
+        .foregroundStyle(isSketch ? NewStyle.onYellow : Color.brandOnButton)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 20)
+        .contentShape(Rectangle())
     }
 }
 

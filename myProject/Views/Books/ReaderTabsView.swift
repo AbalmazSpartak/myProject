@@ -23,7 +23,7 @@ struct ReaderTabsView: View {
 
     var body: some View {
         TabView(selection: $tab) {
-            NavigationStack { BooksView(isHome: true, hasTabBar: true).sketchTabBarInset() }
+            NavigationStack { BooksView(isHome: true, hasTabBar: true, openSubscriptions: { tab = .subscriptions }).sketchTabBarInset() }
                 .tabItem { Label("Библиотека", systemImage: "book") }
                 .tag(Tab.library)
 
@@ -281,7 +281,7 @@ private struct ReaderProfileView: View {
                 .accessibilityLabel("Все книги")
             }
             if shelf.isEmpty {
-                Text("Книг пока нет. Добавьте первую в «Библиотеке».")
+                Text("Книг пока нет. Добавьте первую в «Подписках».")
                     .scaledFont(size: 15)
                     .foregroundColor(Color.brandMuted)
             } else {
