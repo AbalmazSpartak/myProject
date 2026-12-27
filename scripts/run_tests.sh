@@ -23,6 +23,9 @@ python3 scripts/l10n_strings.py check || status=1
 echo; echo "== Info.plist и AppBrand (LexiStream / Stream) =="
 python3 scripts/check_reader_plist.py || status=1
 
+echo; echo "== Защита установки Stream на iPhone =="
+python3 scripts/test_stream_install.py || status=1
+
 echo; echo "== Логика приложения (Swift) =="
 BIN="$(mktemp -d)/logic-tests"
 swiftc -swift-version 6 -default-isolation MainActor -enable-upcoming-feature NonisolatedNonsendingByDefault -o "$BIN" \
