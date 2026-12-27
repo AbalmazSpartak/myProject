@@ -25,19 +25,23 @@
 4. Поставь Stream на iPhone командой `/install` из папки `test-git-stream`, ветка `stream`.
 5. Напиши пользователю, какой коммит установлен и что проверить на телефоне.
 
-Подробные шаги — в скиле `/finish` (`.claude/skills/finish/`).
+Подробные шаги — в навыке `/finish` (`.claude/skills/finish/SKILL.md`), установка — в `/install` (`.claude/skills/install/SKILL.md`).
+- Навыка нет в списке (чат открыт выше папки кода) — прочитай его файл `SKILL.md` и выполни по шагам. Hook тогда тоже не работает, поэтому `check_stream_install.py` запусти явно.
+- Без отправки на GitHub задача не закончена: после push хеши `stream` и `origin/stream` должны совпасть, только потом установка.
+- Очередь между чатами: слияние в `stream`, push, сборка в `test-git-stream` и установка — только со взятой очередью (`python3 scripts/stream_lock.py take "<чат>"`, снять — `release <ключ>`). Чужую не снимай, даже если она похожа на забытую: скажи, кто держит и как давно, и спроси. Не держи её, пока ждёшь пользователя.
 
 Запреты:
 - Не ставь Stream на iPhone из другой ветки: это заменит версию с работой других чатов. Исключение: пользователь сам попросил поставить пробную версию из конкретной ветки.
 - Если сборка или тесты не прошли либо есть конфликт, который нельзя уверенно разобрать, не вливай и не ставь. Объясни, что случилось.
 - Если в `test-git-stream` есть чужие незакоммиченные правки, не ставь: они попадут в сборку. Сначала спроси пользователя.
-- Если iPhone заблокирован или недоступен, попроси разблокировать его. Не пиши, что приложение обновлено, пока установка не прошла.
+- Если iPhone заблокирован или недоступен, попроси разблокировать его и жди не больше 2 минут. Потом скажи, что осталась только установка, и дай команду `/Users/spartak/Documents/myProject/test-git-stream/scripts/deliver_stream.sh` (сама пересоберёт, если `stream` ушёл вперёд). Не пиши, что приложение обновлено, пока установка не прошла.
 
 Правило не касается LexiStream и задач, которые не меняют приложение (макеты, тексты, документация).
 
 Автоматическая проверка: hook `.claude/hooks/stream-install-guard.sh` (`.claude/settings.json`, логика — `scripts/check_stream_install.py`, тест — `scripts/test_stream_install.py`) останавливает `xcrun devicectl device install app`, если Stream собран не из ветки `stream` или в той копии есть незакоммиченные правки.
 - Путь к `.app` пиши в команде явно и полностью: с переменной, `~`, `*` или относительным путём команда блокируется для любого приложения, потому что приложение нельзя определить.
 - Пробная версия: `STREAM_TRIAL_BRANCH=<ветка> xcrun devicectl device install app …`, где `<ветка>` — та, из которой собрано приложение. Только если пользователь сам попросил поставить из этой ветки (для `stream` с чужими правками — если он разрешил после вопроса). Сам этот признак не добавляй.
+- `deliver_stream.sh` ставит сам, hook его не видит: ту же проверку он запускает внутри, пробные версии не ставит.
 - Hook работает только в сессии Claude Code, открытой в папке самой копии. Если сессия открыта в другой папке (например, на уровень выше), он не загружается, поэтому перед установкой запускай проверку сам: `python3 scripts/check_stream_install.py /полный/путь/myProject.app` (это шаг `/install`).
 
 ## Build and Test Commands
@@ -46,7 +50,7 @@
   - Build with `-scheme`, not `-target`: since the FluidAudio package (Kokoro on Neural Engine) was added, `-target` fails with «failed creating index directory '-I/Users/…': Read-only file system» (and leaves junk in `myProject.xcodeproj/-Xcc/`, gitignored).
   - The app lands in DerivedData (`~/Library/Developer/Xcode/DerivedData/myProject-*/Build/Products/Debug-iphoneos/myProject.app`); install on the iPhone with `xcrun devicectl device install app --device <id> <full path>` (Stream — only by the rule above), on a simulator with `xcrun simctl install <device> <path>`.
   - The scheme is shared (`myProject.xcodeproj/xcshareddata/xcschemes/myProject.xcscheme`) since 2026-10-03; before that the auto-generated scheme once reported BUILD SUCCEEDED without compiling. If any build shows no `SwiftCompile` steps after source changes, don't trust it.
-- Install on the iPhone: the `/install` skill (`.claude/skills/install/`) builds, checks for `SwiftCompile` steps and the phone lock state, then installs. Stream — only from `test-git-stream`, see the rule above.
+- Install on the iPhone: the `/install` skill (`.claude/skills/install/`) builds through `scripts/checked_build.sh` (own log per run, real exit code, `BUILD SUCCEEDED` and `SwiftCompile` checks, stops below 8 GB of free disk), checks the phone lock state, then installs. Stream — only from `test-git-stream`, see the rule above.
 - Test: `./scripts/run_tests.sh` — word list checks plus logic tests (`scripts/logic-tests/main.swift`, compiled with `swiftc` on the Mac, no phone needed). There is no Xcode test target; UI is checked on the simulator/iPhone.
 - UI check (Stream, simulator): `./scripts/ui-check/run.sh <classic|sketch|glass>` walks 17 screens in light and dark and saves screenshots plus the list of controls; `./scripts/ui-check/compare.sh build/ui-check/classic build/ui-check/glass` fails if a control is missing. Build for the simulator first (`-derivedDataPath build/DerivedData`). Details — `scripts/ui-check/README.md`.
 

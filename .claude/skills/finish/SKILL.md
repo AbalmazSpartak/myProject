@@ -5,8 +5,9 @@ description: Завершить задачу по Stream — закоммити�
 
 # /finish — завершение задачи по Stream
 
-Делай шаги по порядку. На каждом шаге при ошибке — остановись и коротко объясни по-русски, что случилось.
+Делай шаги по порядку. На каждом шаге при ошибке — остановись, сними свою очередь, если взял, и коротко объясни по-русски, что случилось.
 Правило и все запреты — в CLAUDE.md, «Stream: завершение задачи и установка на iPhone». Прочитай их перед началом.
+Команды — из корня своей рабочей копии. Долгие (сборка, ожидание очереди) запускай с `timeout: 600000` или в фоне. Не добавляй к ним `| tail` и `| tee`: потеряется код выхода.
 
 ## 1. Свои правки
 - `git branch --show-current`: `lexistream-dev` (LexiStream) или `main` (WordLearner) — остановись и скажи, что `/finish` только для Stream.
@@ -19,31 +20,47 @@ git fetch origin
 git log --oneline stream..origin/stream
 git merge stream
 ```
-- Вторая команда что-то показала — на GitHub есть коммиты, которых нет в местной ветке `stream`. Сначала обнови её: `git -C /Users/spartak/Documents/myProject/test-git-stream merge --ff-only origin/stream` (только если там нет незакоммиченных правок), потом вливай. Не обновляется — остановись и объясни.
+- Вторая команда что-то показала — на GitHub есть коммиты, которых нет в местной `stream`. До `git merge stream` возьми очередь (шаг 3), выполни `git -C /Users/spartak/Documents/myProject/test-git-stream merge --ff-only origin/stream` (только если там нет незакоммиченных правок) и сними её. Не обновляется — остановись и объясни.
 - Работаешь прямо в `stream` — вливать нечего, переходи к сборке.
 - Конфликт, который нельзя уверенно разобрать: `git merge --abort`, остановись и объясни.
 ```
-xcodebuild -project myProject.xcodeproj -scheme myProject -destination 'generic/platform=iOS Simulator' -configuration Debug -derivedDataPath build/DerivedData build 2>&1 | tee /tmp/claude-501/finish-build.log | tail -5
+./scripts/checked_build.sh finish-sim -project myProject.xcodeproj -scheme myProject -destination 'generic/platform=iOS Simulator' -configuration Debug -derivedDataPath build/DerivedData build
 ./scripts/run_tests.sh
 ```
-- Нужны `BUILD SUCCEEDED` и «ИТОГ: всё в порядке». Менялся код, а `grep -c SwiftCompile /tmp/claude-501/finish-build.log` даёт 0 — сборке не верить.
-- Не прошло — не вливай и не ставь, покажи первые ошибки.
-- Менялись только макеты, тексты или документация — сборка не нужна, тесты запусти.
+- Нужны код 0 у обеих, `BUILD SUCCEEDED` и «ИТОГ: всё в порядке». Иначе не вливай и не ставь, покажи первые ошибки.
+- Код 3 — ничего не скомпилировано: если код менялся, сборке не верить. Код 4 — меньше 8 ГБ на диске: скажи пользователю, сам ничего не удаляй.
+- Менялись только макеты, тексты, скрипты или документация — сборка не нужна, тесты запусти.
 
-## 3. В stream и на GitHub
+## 3. Очередь, stream и GitHub
+Посмотри, что войдёт (только своё, без секретов и лишних файлов), и свободное место (меньше 8 ГБ — остановись и скажи). Запомни список коммитов для отчёта: после слияния он будет пуст.
+```
+git log --oneline stream..HEAD
+git diff --stat stream...HEAD
+df -h .
+```
+Менялось приложение — уже сейчас попроси пользователя держать iPhone разблокированным, но не жди ответа. Затем возьми очередь:
+```
+python3 scripts/stream_lock.py take "<чат или задача>"
+```
+- Команда печатает ключ — запомни его, он нужен для снятия. Держи очередь до конца установки (шаг 4). **Снимай при любой остановке и перед любым вопросом пользователю:** `python3 scripts/stream_lock.py release <ключ>`.
+- Код 1 — за 9 минут не освободилась. Скажи, кто держит и как давно, и спроси, что делать. Сам не снимай, даже если она похожа на забытую; `release --force` — только с разрешения пользователя.
 ```
 git -C /Users/spartak/Documents/myProject/test-git-stream status --short --branch
-git -C /Users/spartak/Documents/myProject/test-git-stream merge --ff-only <своя ветка>
 git fetch origin
+git log --oneline HEAD..stream
+git log --oneline HEAD..origin/stream
+git -C /Users/spartak/Documents/myProject/test-git-stream merge --ff-only <своя ветка>
 git push origin stream:stream
+git fetch origin
+git rev-parse stream origin/stream
 ```
-- Первая команда должна показать ветку `stream` без правок. Есть чужие незакоммиченные правки — остановись и спроси пользователя.
-- `--ff-only` не прошёл или GitHub отклонил push — `stream` ушёл вперёд: повтори шаг 2, потом этот. Никакого force.
-- Проверь, что отправлено: `git fetch origin`, затем `git rev-parse stream origin/stream` — два одинаковых хеша.
+- Первая команда должна показать ветку `stream` без правок. Есть чужие незакоммиченные правки — остановись и спроси.
+- Любой `git log` что-то показал, `--ff-only` не прошёл или GitHub отклонил push — `stream` ушёл вперёд: сними очередь и повтори с шага 2. Никакого force.
+- **Без отправки задача не закончена.** Последняя команда должна дать два одинаковых хеша; разные — к установке не переходи.
 
 ## 4. iPhone
-- Изменилось приложение — поставь его навыком `/install` из папки `/Users/spartak/Documents/myProject/test-git-stream`.
-- Менялись только макеты, тексты или документация — установку пропусти.
+- Изменилось приложение — выполни навык `/install` из папки `/Users/spartak/Documents/myProject/test-git-stream`. Очередь уже твоя: второй раз не бери, передай ключ; после установки `/install` её снимет.
+- Приложение не менялось — установку пропусти и сними очередь.
 
 ## 5. Отчёт
-Коротко: что сделано → коммит (`git log -1 --oneline`) и что `stream` отправлен → установлено ли на iPhone (если нет — почему) → что проверить на телефоне.
+Проверь `python3 scripts/stream_lock.py status`: твоей очереди там быть не должно. Коротко: что сделано → список вошедших коммитов из шага 3 → `stream` отправлен, хеш совпадает с `origin/stream` → установлено ли на iPhone (если нет — почему и команда для доставки) → что проверить на телефоне.

@@ -26,6 +26,9 @@ python3 scripts/check_reader_plist.py || status=1
 echo; echo "== Защита установки Stream на iPhone =="
 python3 scripts/test_stream_install.py || status=1
 
+echo; echo "== Очередь и сборка Stream =="
+python3 scripts/test_stream_queue.py || status=1
+
 echo; echo "== Логика приложения (Swift) =="
 BIN="$(mktemp -d)/logic-tests"
 swiftc -swift-version 6 -default-isolation MainActor -enable-upcoming-feature NonisolatedNonsendingByDefault -o "$BIN" \
