@@ -183,7 +183,7 @@ enum Backup {
         ReaderSettings.themeKey, ReaderSettings.fontSizeKey, ReaderSettings.fontKey, ReaderSettings.overridesBookFontKey, ReaderSettings.serifFamilyKey, ReaderSettings.sansFamilyKey, ReaderSettings.fontWeightKey, ReaderSettings.monoFamilyKey, ReaderSettings.spacingKey,
         ReaderSettings.nightBrightnessKey, ReaderSettings.nightWarmthKey, ReaderSettings.nightTextKey, "scan_hide_learning",
         DailyReminder.enabledKey, DailyReminder.timeKey, CloudContext.enabledKey, CloudContext.qualityKey, BookWordsAI.choiceKey,
-        SpeechSettings.accentKey, SpeechSettings.rateKey, SpeechSettings.bookRateKey, NeuralVoice.wordHighlightKey, SpeechSettings.autoSpeakKey, SpeechSettings.voiceKey,
+        SpeechSettings.accentKey, SpeechSettings.rateKey, BookSpeed.key, BookSpeed.oldRateKey, NeuralVoice.wordHighlightKey, SpeechSettings.autoSpeakKey, SpeechSettings.voiceKey,
         DailyNewWords.limitKey, "new_words_day", "new_words_count", SessionLength.key, StudyScope.storageKey,
         "books_order", LaunchScreen.storageKey,
     ] + [ReaderSettings.hyphenationKey, ReaderSettings.savedThemesKey, ReaderQuickAction.storageKey, ReaderAutoScroll.speedKey, AmbientPlayer.soundsKey, AmbientPlayer.volumeKey] + ReaderSettings.layoutKeys + RSVPSettings.allKeys

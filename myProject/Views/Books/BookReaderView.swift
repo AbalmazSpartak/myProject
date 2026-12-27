@@ -476,6 +476,8 @@ struct BookReaderView: View {
         // Шрифт книги (EPUB) знает только читалка этой книги — подставляем его до первой разбивки на страницы
         .onAppear { style = .current(book: book.id) }
         .onAppear(perform: setUpListening)
+        // Статистика: под плеером текста не видно — там время идёт, только пока звучит голос
+        .countsReadingTime(book: book.id, title: book.title, isReading: !isShowingPlayer)
         // Ход добавления книги читалка показывает в своей шапке, у ▶ — общая капсула вверху экрана прячется
         .bookImportHost()
         .task {
@@ -638,10 +640,14 @@ struct BookReaderView: View {
                     onPageTurn: {
                         glance = nil
                         setChromeHidden(true)
+                        ReadingTime.shared.touched()
                     },
                     onTap: handleTap,
                     onSelectionStart: { setChromeHidden(true) },
-                    onSelectionChange: { isSelectingText = $0 },
+                    onSelectionChange: {
+                        isSelectingText = $0
+                        ReadingTime.shared.touched()
+                    },
                     onNote: { text, paragraph, range in
                         guard chapterStarts.indices.contains(chapterIndex) else { return }
                         noteText = ""
@@ -694,7 +700,10 @@ struct BookReaderView: View {
                     translationFont: style.typeface.font(size: style.fontSize * 0.86),
                     onShiftTranslation: shiftTranslation,
                     bookmarked: chapterBookmarks,
-                    onScrollDirection: { setChromeHidden($0) },
+                    onScrollDirection: {
+                        setChromeHidden($0)
+                        ReadingTime.shared.touched()
+                    },
                     onVisible: {
                         glance = nil
                         rememberVisiblePlace($0)
@@ -860,6 +869,7 @@ struct BookReaderView: View {
     private func rememberVisiblePlace(_ paragraph: Int) {
         // Перелистнули — глава, открытая с конца, дальше открывается по месту чтения
         opensAtEndOf = nil
+        ReadingTime.shared.touched()
         guard chapterStarts.indices.contains(chapterIndex), !isShowingPlayer else { return }
         if speech.isPlaying || speech.isPreparing, speech.isLoaded(book: book.id, chapter: chapterIndex) { return }
         book.position = chapterStarts[chapterIndex] + paragraph

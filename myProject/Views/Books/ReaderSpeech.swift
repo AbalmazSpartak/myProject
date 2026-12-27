@@ -12,10 +12,9 @@ import SwiftUI
 @MainActor
 @Observable
 final class ReaderSpeech: NSObject {
-    /// Скорость относительно настройки «Озвучки»
-    static let speedKey = "reader_speech_speed"
-    /// 0,5 и 0,6 — для начинающих. Нейроголос ниже 1× говорит в обычном темпе, замедляется готовый звук (см. neuralSpeedSetting)
-    static let speeds: [Double] = [0.5, 0.6, 0.75, 1, 1.25, 1.5]
+    /// Скорость чтения книг — одна на плеер и «Озвучку» (BookSpeed)
+    static let speedKey = BookSpeed.key
+    static let speeds = BookSpeed.steps
     /// «0,75×», «1×»
     static func speedTitle(_ value: Double) -> String {
         value == 1 ? "1×" : "\(value.formatted(.number.locale(AppLanguage.displayLocale)))×"
@@ -24,13 +23,13 @@ final class ReaderSpeech: NSObject {
     static let sentencePause: TimeInterval = 0.12
     static let paragraphPause: TimeInterval = 0.3
 
-    private(set) var isPlaying = false
+    private(set) var isPlaying = false { didSet { reportTime() } }
     /// Читаемый абзац главы; nil — чтение не начиналось или остановлено
     private(set) var paragraph: Int?
     /// Произносимое слово внутри абзаца (UTF-16, как NSRange); у нейросетевого голоса — всё предложение
     private(set) var word: NSRange?
     /// Нейросетевой голос готовит фразу — на ▶️ крутится индикатор
-    private(set) var isPreparing = false
+    private(set) var isPreparing = false { didSet { reportTime() } }
     /// Текст подсвечивается под запись диктора (живой голос): абзац и слово — его, сам голос молчит
     private(set) var isFollowingRecording = false
     /// Плеер открыт, чтение не началось — первые фразы тихо готовятся заранее (▶️ пока серая, потом начнёт сразу)
@@ -75,6 +74,8 @@ final class ReaderSpeech: NSObject {
     @ObservationIgnored private var playerPitched = false
     /// Играет записанная озвучка главы, а не голос, готовящий фразы на лету
     @ObservationIgnored private var isPlayingRecording = false
+    /// С какой скоростью голос говорил при записи этой главы: до выбранной её доводит проигрыватель
+    @ObservationIgnored private var recordedSpeed = 1.0
     /// Частота, на которую подключён плеер (у Kokoro и Piper она разная); nil — плеер ещё не подключён
     @ObservationIgnored private var playerRate: Double?
     @ObservationIgnored private var neuralTask: Task<Void, Never>?
@@ -183,6 +184,11 @@ final class ReaderSpeech: NSObject {
     override init() {
         super.init()
         synthesizer.delegate = self
+    }
+
+    /// Время чтения голосом идёт, пока он звучит, а не готовится
+    private func reportTime() {
+        ReadingTime.shared.setVoice(self, book: isPlaying && !isPreparing ? bookID : nil, title: bookTitle)
     }
 
     /// Текст главы для чтения
@@ -568,7 +574,7 @@ final class ReaderSpeech: NSObject {
         #endif
         // Записанная озвучка: скорость — у проигрывателя, без перезапуска (движок остановлен — звук переключился, тогда как обычно)
         if isPlayingRecording, audioEngine.isRunning {
-            timePitch.rate = Float(Self.readerSpeed())
+            timePitch.rate = stretch
             return
         }
         // На паузе готовый звук — на старой скорости: выбрасываем, продолжение приготовит заново
@@ -740,10 +746,7 @@ final class ReaderSpeech: NSObject {
     }
 
     private func currentRate() -> Float {
-        let base = SpeechSettings.bookRate
-        let speed = UserDefaults.standard.object(forKey: Self.speedKey) as? Double ?? 1
-        // Выше 0,75 голос iOS начинает глотать слова
-        return Float(min(max(base * speed, Double(AVSpeechUtteranceMinimumSpeechRate)), 0.75))
+        SpeechSettings.systemRate(speed: BookSpeed.current)
     }
 
     private func stopSynthesizer() {
@@ -855,7 +858,8 @@ final class ReaderSpeech: NSObject {
                               recorded: (chapter: AudiobookChapter, url: URL)? = nil) {
         stopNeural()
         isPlayingRecording = recorded != nil
-        timePitch.rate = Float(Self.readerSpeed())
+        recordedSpeed = recorded.map { $0.chapter.speed ?? BookSpeed.oldRecordingSpeed } ?? 1
+        timePitch.rate = stretch
         paragraph = index
         isPreparing = true
         // Kokoro на процессоре не успевает короткими фразами — ему большие куски; Piper и Kokoro на нейроядре — по предложению
@@ -1037,10 +1041,8 @@ final class ReaderSpeech: NSObject {
         }
     }
 
-    /// Скорость чтения из настроек читалки (1 — обычная)
-    private static func readerSpeed() -> Double {
-        UserDefaults.standard.object(forKey: speedKey) as? Double ?? 1
-    }
+    /// Во сколько раз проигрыватель ускоряет или замедляет готовый звук
+    private var stretch: Float { Float(BookSpeed.current / max(recordedSpeed, 0.1)) }
 
     /// Записанная озвучка текущей главы тем голосом, которым читает книга сейчас; nil — записи нет.
     /// Включена многоголосая запись — сначала она (по героям, если есть разметка, иначе одним голосом реплик),
@@ -1245,7 +1247,7 @@ final class ReaderSpeech: NSObject {
 
     private func preparePlayer(rate: Double) throws {
         // Через timePitch: записанная озвучка (её скорость — у проигрывателя) и живой нейроголос ниже 1× (модель говорит в обычном темпе)
-        let pitched = isPlayingRecording || Self.readerSpeed() < 1
+        let pitched = isPlayingRecording || BookSpeed.current < 1
         if playerRate != rate || playerPitched != pitched {
             audioEngine.stop()
             if playerRate == nil {
@@ -1506,7 +1508,7 @@ final class ReaderSpeech: NSObject {
         NSRange(location: piece.starts[0], length: piece.ends[piece.ends.count - 1] - piece.starts[0])
     }
 
-    /// Скорость нейросетевого голоса: множитель читалки и — мягче — скорость чтения из «Озвучки»
+    /// Скорость, с которой говорит сама модель
     private func neuralSpeed() -> Float {
         Self.neuralSpeedSetting()
     }
@@ -1514,8 +1516,7 @@ final class ReaderSpeech: NSObject {
     /// Ниже 1× модель не замедляем: Kokoro тогда растягивает концы слов в скрип (см. WordStretch).
     /// Голос говорит в обычном темпе, а готовый звук замедляет проигрыватель без смены высоты (preparePlayer, timePitch)
     private static func neuralSpeedSetting() -> Float {
-        let speed = UserDefaults.standard.object(forKey: Self.speedKey) as? Double ?? 1
-        return Float(max(speed, 1) * SpeechSettings.bookNeuralSpeedFactor)
+        Float(max(BookSpeed.current, 1))
     }
 
     // MARK: - Экран блокировки и наушники
@@ -1757,5 +1758,15 @@ enum SpokenText {
     private static func regex(_ pattern: String, caseSensitive: Bool = false) -> NSRegularExpression {
         // Шаблоны написаны здесь же — ошибка в них видна при первом чтении вслух
         try! NSRegularExpression(pattern: pattern, options: caseSensitive ? [] : [.caseInsensitive])
+    }
+}
+
+extension BookSpeed {
+    /// Прежний бегунок «Скорость чтения» — в одну скорость с плеером: при запуске и после восстановления из копии
+    @MainActor
+    static func mergeOldSettings() {
+        mergeOldSettings(wordsRate: UserDefaults.standard.object(forKey: SpeechSettings.rateKey) as? Double) {
+            SpeechSettings.neuralSpeedFactor(rate: $0)
+        }
     }
 }

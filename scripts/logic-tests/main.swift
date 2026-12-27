@@ -2691,6 +2691,137 @@ do {
     expect(RecordingChapters(titles: []).names.isEmpty, "запись: глав нет")
 }
 
+// MARK: - Время чтения (Профиль → «Статистика»)
+
+do {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = TimeZone(identifier: "Europe/Moscow")!
+    calendar.firstWeekday = 2
+    func day(_ month: Int, _ day: Int, _ hour: Int = 12, year: Int = 2026) -> Date {
+        calendar.date(from: DateComponents(year: year, month: month, day: day, hour: hour))!
+    }
+    let alice = UUID(uuidString: "00000000-0000-0000-0000-00000000000A")!, holmes = UUID(uuidString: "00000000-0000-0000-0000-00000000000B")!
+
+    // Журнал
+    var log = ReadingLog()
+    expect(log.isEmpty, "журнал: сначала пустой")
+    log.add(.init(eyes: 600), book: alice, title: "Alice", on: day(12, 27), calendar: calendar)
+    log.add(.init(voice: 300), book: alice, title: "Alice", on: day(12, 27, 23), calendar: calendar)
+    log.add(.init(eyes: 120), book: holmes, title: "Holmes", on: day(12, 27), calendar: calendar)
+    log.add(.init(), book: holmes, title: "Holmes", on: day(12, 28), calendar: calendar)
+    expectEqual(log.days.keys.sorted(), ["2026-12-27"], "журнал: пустое время дня не заводит")
+    expectEqual(log.books(on: day(12, 27, 1), calendar: calendar)[alice.uuidString], .init(eyes: 600, voice: 300), "журнал: день складывается")
+    log.add(.init(eyes: 60.4), book: holmes, title: "", on: day(12, 28, 0), calendar: calendar)
+    expectEqual(log.titles[holmes.uuidString], "Holmes", "журнал: пустое название прежнее не затирает")
+    let data = try! JSONEncoder().encode(log)
+    expect(String(decoding: data, as: UTF8.self).contains("[600,300]"), "журнал в файле: [глазами, голосом]")
+    let back = try! JSONDecoder().decode(ReadingLog.self, from: data)
+    expectEqual(back.books(on: day(12, 28), calendar: calendar)[holmes.uuidString], .init(eyes: 60), "журнал из файла: целые секунды")
+
+    // Счётчик
+    let start = day(12, 27, 10)
+    var meter = ReadingMeter()
+    expect(!meter.isRunning && meter.advance(to: start) == nil, "счётчик: книги нет — не идёт")
+    meter.openBook = alice
+    meter.touch(at: start)
+    expectEqual(meter.advance(to: start + 100), .init(book: alice, time: .init(eyes: 100)), "счётчик: глазами")
+    expectEqual(meter.advance(to: start + 200), .init(book: alice, time: .init(eyes: 80)), "счётчик: 3 минуты без страниц — дальше не читают")
+    expect(meter.advance(to: start + 900) == nil, "счётчик: книга просто открыта")
+    meter.touch(at: start + 900)
+    expectEqual(meter.advance(to: start + 910), .init(book: alice, time: .init(eyes: 10)), "счётчик: перелистнули — снова идёт")
+    meter.voiceBook = alice
+    expectEqual(meter.advance(to: start + 925), .init(book: alice, time: .init(voice: 15)), "счётчик: голос важнее глаз — минуты не двоятся")
+    meter.isActive = false
+    expectEqual(meter.advance(to: start + 940), .init(book: alice, time: .init(voice: 15)), "счётчик: голос идёт и в свёрнутом приложении")
+    expect(meter.advance(to: start + 4000) == nil, "счётчик: приложение спало — часа из воздуха нет")
+    meter.voiceBook = nil
+    expect(!meter.isRunning && meter.advance(to: start + 4010) == nil, "счётчик: свёрнуто и тихо — не идёт")
+    meter.isActive = true
+    meter.touch(at: start + 5000)
+    _ = meter.advance(to: start + 5000)
+    expect(meter.advance(to: start + 4000) == nil, "счётчик: часы перевели назад")
+
+    // Неделя: понедельник 21 — воскресенье 27 декабря
+    log.add(.init(eyes: 1800), book: holmes, title: "Holmes", on: day(12, 21, 0), calendar: calendar)
+    log.add(.init(eyes: 60), book: holmes, title: "Holmes", on: day(12, 20, 23), calendar: calendar)
+    let week = ReadingStats(log: log, span: .week, containing: day(12, 24), now: day(12, 27, 20), calendar: calendar)
+    expectEqual(week.columns.count, 7, "неделя: семь столбиков")
+    expectEqual(week.columns.map(\.time.total), [1800, 0, 0, 0, 0, 0, 1020], "неделя: воскресенье 20-го не попало")
+    expectEqual(week.columns.map(\.isNow), [false, false, false, false, false, false, true], "неделя: сегодня")
+    expectEqual(week.total, .init(eyes: 2520, voice: 300), "неделя: итог")
+    expectEqual(week.books.map(\.title), ["Holmes", "Alice"], "неделя: сначала те, что читали дольше")
+    expect(week.hasEarlier && !week.hasLater, "неделя: раньше читали, позже — ещё не было")
+    let before = ReadingStats(log: log, span: .week, containing: week.date(shifted: -1, calendar: calendar), now: day(12, 27, 20), calendar: calendar)
+    expectEqual(before.total.total, 60, "прошлая неделя")
+    expect(!before.hasEarlier && before.hasLater, "прошлая неделя: раньше ничего, вперёд можно")
+    let ahead = ReadingStats(log: log, span: .week, containing: day(12, 28), now: day(12, 28), calendar: calendar)
+    expectEqual(ahead.columns.map(\.isAhead), [false, true, true, true, true, true, true], "неделя: дни, что ещё не наступили")
+
+    // Месяц и год
+    let month = ReadingStats(log: log, span: .month, containing: day(12, 1), now: day(12, 27), calendar: calendar)
+    expectEqual(month.columns.count, 31, "месяц: дни декабря")
+    expectEqual(month.total.total, 2940.4, "месяц: итог")
+    let february = ReadingStats(log: log, span: .month, containing: day(2, 10, year: 2027), now: day(2, 10, year: 2027), calendar: calendar)
+    expectEqual(february.columns.count, 28, "месяц: февраль")
+    expectEqual(february.date(shifted: -1, calendar: calendar), day(1, 1, 0, year: 2027), "месяц: на месяц раньше")
+    let year = ReadingStats(log: log, span: .year, containing: day(12, 27), now: day(12, 27), calendar: calendar)
+    expectEqual(year.columns.count, 12, "год: двенадцать месяцев")
+    expectEqual(year.columns[11].time.total, 2940.4, "год: декабрь")
+    expect(year.columns[11].isNow && !year.hasEarlier && !year.hasLater, "год: этот месяц")
+    expect(ReadingStats(log: ReadingLog(), span: .week, containing: day(12, 27), now: day(12, 27), calendar: calendar).total.total == 0, "неделя без чтения")
+
+    // Перевод часов: день в 23 и 25 часов не теряется и не двоится
+    var berlin = calendar
+    berlin.timeZone = TimeZone(identifier: "Europe/Berlin")!
+    let march = ReadingStats(log: log, span: .month, containing: berlin.date(from: DateComponents(year: 2027, month: 3, day: 28))!, now: day(3, 28, year: 2027), calendar: berlin)
+    expectEqual(march.columns.count, 31, "месяц с переводом часов вперёд")
+    expectEqual(Set(march.columns.map { ReadingLog.key($0.start, berlin) }).count, 31, "месяц с переводом часов: дни не повторяются")
+
+    // Сетка графика: вторая линия — вдвое выше первой, обе под верхом
+    expect(ReadingStats.scale(highest: 0) == (60, 120), "сетка: пусто")
+    expect(ReadingStats.scale(highest: 35 * 60) == (15 * 60, 35 * 60), "сетка: 15 и 30 минут")
+    expect(ReadingStats.scale(highest: 130 * 60) == (3600, 130 * 60), "сетка: 1 и 2 часа")
+}
+
+// MARK: - Одна скорость чтения вместо двух
+
+do {
+    let suite = "logic-tests-book-speed"
+    let defaults = UserDefaults(suiteName: suite)!
+    // Как SpeechSettings.neuralSpeedFactor: 0,3 → 0,75×, 0,45 → 1×, 0,55 → 1,25×
+    func factor(_ rate: Double) -> Double { rate <= 0.45 ? 0.75 + 0.25 * (rate - 0.3) / 0.15 : 1 + 0.25 * (rate - 0.45) / 0.1 }
+    func merged(speed: Double?, slider: Double?, words: Double? = nil) -> Double? {
+        defaults.removePersistentDomain(forName: suite)
+        if let speed { defaults.set(speed, forKey: BookSpeed.key) }
+        if let slider { defaults.set(slider, forKey: BookSpeed.oldRateKey) }
+        BookSpeed.mergeOldSettings(defaults, wordsRate: words, factor: factor)
+        return defaults.object(forKey: BookSpeed.key) as? Double
+    }
+    expectEqual(merged(speed: nil, slider: nil), nil, "скорость: ничего не меняли — обычная")
+    expectEqual(merged(speed: 1.25, slider: nil), 1.25, "скорость: только в плеере — остаётся")
+    expectEqual(merged(speed: nil, slider: 0.3), 0.75, "скорость: только бегунок")
+    expectEqual(merged(speed: 1.25, slider: 0.55), 1.5, "скорость: 1,25 × 1,25 — ближе к 1,5")
+    expectEqual(merged(speed: 0.75, slider: 0.55), 1, "скорость: 0,75 × 1,25 — обычная")
+    expectEqual(merged(speed: nil, slider: nil, words: 0.3), 0.75, "скорость: книга шла за скоростью слов")
+    expectEqual(merged(speed: 1, slider: 0.45, words: 0.3), 1, "скорость: свой бегунок книг важнее скорости слов")
+    expect(defaults.object(forKey: BookSpeed.oldRateKey) == nil, "скорость: старый бегунок убран")
+    defaults.set(1.25, forKey: BookSpeed.key)
+    BookSpeed.mergeOldSettings(defaults, wordsRate: 0.3, factor: factor)
+    expectEqual(defaults.object(forKey: BookSpeed.key) as? Double, 1.25, "скорость: второй запуск ничего не меняет")
+    // Восстановили старую копию: в ней ещё был бегунок
+    defaults.set(0.3, forKey: BookSpeed.oldRateKey)
+    BookSpeed.mergeOldSettings(defaults, wordsRate: nil, factor: factor)
+    expectEqual(defaults.object(forKey: BookSpeed.key) as? Double, 1.25, "скорость: старая копия не перебивает выбранную")
+    defaults.removeObject(forKey: BookSpeed.key)
+    defaults.set(0.3, forKey: BookSpeed.oldRateKey)
+    BookSpeed.mergeOldSettings(defaults, wordsRate: nil, factor: factor)
+    expectEqual(defaults.object(forKey: BookSpeed.key) as? Double, 0.75, "скорость: старая копия без своей скорости — из бегунка")
+    defaults.removePersistentDomain(forName: suite)
+    expectEqual(BookSpeed.nearest(to: 0.9), 1, "скорость: 0,9 → 1")
+    expectEqual(BookSpeed.nearest(to: 3), 1.5, "скорость: быстрее всех — 1,5")
+    expectEqual(BookSpeed.nearest(to: 0), 1, "скорость: нуля не бывает")
+}
+
 // MARK: - Итог
 
 if failures.isEmpty {

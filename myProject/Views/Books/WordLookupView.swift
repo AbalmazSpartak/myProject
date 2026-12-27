@@ -230,13 +230,9 @@ struct WordLookupView: View {
         }
     }
 
-    /// Новая скорость слов (общая с «Озвучкой») и сразу слово этой скоростью.
-    /// Скорость чтения книги вслух, пока она не выбрана отдельно, повторяет скорость слов — закрепляем её, чтобы книга не ускорилась
+    /// Новая скорость слов (общая с «Озвучкой») и сразу слово этой скоростью. У книги скорость своя (BookSpeed)
     private func setSpeed(_ rate: Double, slow: Double?) {
         Haptics.tap()
-        if UserDefaults.standard.object(forKey: SpeechSettings.bookRateKey) == nil {
-            UserDefaults.standard.set(SpeechSettings.bookRate, forKey: SpeechSettings.bookRateKey)
-        }
         // 0,3× и 0,5× — только для слова: общую скорость «Озвучки» и книгу не трогают
         slowFactor = slow ?? 0
         if slow == nil { speechRate = rate }

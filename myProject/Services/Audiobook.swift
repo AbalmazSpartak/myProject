@@ -199,7 +199,8 @@ final class AudiobookRecorder {
         let script = dialogue == nil ? nil : SpeakerScript.find(title: title)
         let key = AudiobookStore.currentKey(voice, title: title)
         let isKokoroML = if case .kokoroML = voice.engine { true } else { false }
-        let speed = Float(SpeechSettings.bookNeuralSpeedFactor)
+        // Записывается в обычном темпе: скорость книги — у проигрывателя
+        let speed: Float = 1
         job = Job(bookID: bookID, title: title, voiceKey: key, fraction: 0, chapter: 0, total: 0, only: only)
         UIApplication.shared.isIdleTimerDisabled = true
         task = Task {
@@ -345,7 +346,7 @@ final class AudiobookRecorder {
         // В главе без слов (одни «* * *») записывать нечего
         guard let done = draft, !done.entries.isEmpty else {
             AudiobookDraft.remove(audio: files.audio, log: files.log)
-            try AudiobookStore.save(AudiobookChapter(rate: 0, paragraphCount: paragraphCount, segments: []),
+            try AudiobookStore.save(AudiobookChapter(rate: 0, paragraphCount: paragraphCount, segments: [], speed: Double(speed)),
                                     book: bookID, key: key, index: index)
             return
         }
@@ -358,7 +359,7 @@ final class AudiobookRecorder {
         let final = AudiobookStore.audioURL(book: bookID, key: key, chapter: index)
         try? FileManager.default.removeItem(at: final)
         try FileManager.default.moveItem(at: temporary, to: final)
-        try AudiobookStore.save(AudiobookChapter(rate: rate, paragraphCount: paragraphCount, segments: done.segments),
+        try AudiobookStore.save(AudiobookChapter(rate: rate, paragraphCount: paragraphCount, segments: done.segments, speed: Double(speed)),
                                 book: bookID, key: key, index: index)
         AudiobookDraft.remove(audio: files.audio, log: files.log)
         DeviceLog.write(String(format: "Запись озвучки: глава %d готова — предложений %d, звука %.0f с, в этот раз вызовов голоса %d за %.0f с",

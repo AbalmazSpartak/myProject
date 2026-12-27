@@ -33,6 +33,7 @@ struct MyApp: App {
         // Выпуск — читалка: режим «Только читалка» до того, как кто-то прочтёт настройки (AppScope)
         AppScope.applyAtLaunch()
         AppLanguage.applyAtLaunch()
+        BookSpeed.mergeOldSettings()
         AppFonts.register()
         // Свои шрифты из Настроек → Шрифт → Управление шрифтами
         UserFontStore.registerAll()

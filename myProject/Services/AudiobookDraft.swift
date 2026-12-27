@@ -25,6 +25,9 @@ nonisolated struct AudiobookChapter: Codable, Sendable {
     /// Сколько было абзацев в главе при записи: изменился текст — запись не подходит
     let paragraphCount: Int
     let segments: [Segment]
+    /// Во сколько раз быстрее обычного говорил голос при записи; nil — записана до 2026-12-28, тогда скорость зависела
+    /// от бегунка в настройках (BookSpeed.oldRecordingSpeed)
+    var speed: Double?
 }
 
 /// Начатая, ещё не готовая глава: звук готовых предложений подряд (PCM 16 бит, chNNNN.part.pcm) и журнал (chNNNN.part.jsonl):

@@ -28,13 +28,10 @@ enum SpeechSettings {
     static let wordSlowKey = "speech_word_slow"
     static var wordSlowFactor: Double { UserDefaults.standard.double(forKey: wordSlowKey) }
 
-    /// Скорость чтения книг вслух — своя; пока не выбрана, такая же, как у слов
-    static let bookRateKey = "book_speech_rate"
-    static var bookRate: Double {
-        let defaults = UserDefaults.standard
-        return defaults.object(forKey: bookRateKey) as? Double ?? defaults.object(forKey: rateKey) as? Double ?? defaultRate
+    /// Голос iPhone, когда читает книгу: speed — скорость книги (0,5×…1,5×). Выше 0,75 он начинает глотать слова
+    static func systemRate(speed: Double) -> Float {
+        Float(min(max(defaultRate * speed, Double(AVSpeechUtteranceMinimumSpeechRate)), 0.75))
     }
-    static var bookNeuralSpeedFactor: Double { neuralSpeedFactor(rate: bookRate) }
 
     /// Произносить английское слово сразу при показе, без нажатия на динамик
     static let autoSpeakKey = "speech_auto"

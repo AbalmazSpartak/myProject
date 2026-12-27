@@ -13,6 +13,7 @@ set -u
 DESIGN=${1:-classic}
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 OUT=${2:-$ROOT/build/ui-check/$DESIGN}
+OUT=${OUT:A}   # пульт пишет снимки сам и понимает только полный путь
 THEMES=(${=THEMES:-light dark})
 HERE=$ROOT/scripts/ui-check
 APP=$ROOT/build/DerivedData/Build/Products/Debug-iphonesimulator/myProject.app

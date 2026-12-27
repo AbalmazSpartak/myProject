@@ -187,8 +187,7 @@ final class RSVPReader: Identifiable {
     /// Сколько осталось до конца главы: по скорости показа, с голосом — по обычному темпу речи
     var remainingSeconds: Int {
         let left = Double(max(words.count - index, 0))
-        let speed = UserDefaults.standard.object(forKey: ReaderSpeech.speedKey) as? Double ?? 1
-        let wpm = isVoiceOn ? 160 * speed : Double(RSVPSettings.wpm)
+        let wpm = isVoiceOn ? 160 * BookSpeed.current : Double(RSVPSettings.wpm)
         return Int(left * 60 / max(wpm, 1))
     }
 
@@ -256,6 +255,7 @@ final class RSVPReader: Identifiable {
             let shown = group
             try? await Task.sleep(for: .seconds(duration(of: shown)))
             guard !Task.isCancelled, isPlaying else { return }
+            ReadingTime.shared.touched()
             // Пока слово стояло, место сдвинули (кнопки, ползунок, «Контекст») — дальше с нового места
             guard index == shown.lowerBound else { continue }
             flashes += 1

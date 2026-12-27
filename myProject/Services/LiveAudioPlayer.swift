@@ -14,7 +14,7 @@ final class LiveAudioPlayer {
     private(set) var audiobook: LibriVox.Audiobook?
     /// Номер главы LibriVox, которая сейчас загружена в плеер
     private(set) var section: Int?
-    private(set) var isPlaying = false
+    private(set) var isPlaying = false { didSet { reportTime() } }
     private(set) var isLoading = false
     private(set) var time: Double = 0
     private(set) var duration: Double = 0
@@ -41,6 +41,8 @@ final class LiveAudioPlayer {
     private var loopPause: Task<Void, Never>?
     private var endObserver: NSObjectProtocol?
     private var statusObservation: NSKeyValueObservation?
+    /// Звучит ли запись на самом деле: нажали ▶, но интернет ещё не отдал звук — нет
+    private var soundObservation: NSKeyValueObservation?
     private var remoteTargets: [(MPRemoteCommand, Any)] = []
     private var artwork: MPMediaItemArtwork?
     private var lastSaved = Date.distantPast
@@ -237,6 +239,21 @@ final class LiveAudioPlayer {
         statusObservation = Self.watchStatus(item) { [weak self] status, seconds, error in
             Task { @MainActor in self?.statusChanged(status, seconds: seconds, error: error) }
         }
+    }
+
+    /// Время чтения голосом идёт, пока запись звучит; пауза между повторами фразы — тоже слушают
+    private func reportTime() {
+        if soundObservation == nil, isPlaying {
+            soundObservation = Self.watchSound(player) { [weak self] in
+                Task { @MainActor in self?.reportTime() }
+            }
+        }
+        let isHeard = isPlaying && (player.timeControlStatus == .playing || loopPause != nil)
+        ReadingTime.shared.setVoice(self, book: isHeard ? bookID : nil, title: bookTitle)
+    }
+
+    private nonisolated static func watchSound(_ player: AVPlayer, _ handler: @escaping @Sendable () -> Void) -> NSKeyValueObservation {
+        player.observe(\.timeControlStatus, options: [.new]) { _, _ in handler() }
     }
 
     /// KVO зовёт замыкание из своего потока: оно не должно быть «главнопоточным», иначе Swift 6 роняет приложение

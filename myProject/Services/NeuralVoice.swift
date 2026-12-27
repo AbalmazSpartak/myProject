@@ -658,20 +658,21 @@ final class NeuralVoice {
             utterance.voice = language == "en"
                 ? SpeechSettings.resolveVoice(accent: accent, identifier: UserDefaults.standard.string(forKey: SpeechSettings.voiceKey) ?? "")
                 : SpeechSettings.bestVoice(language: language)
-            utterance.rate = Float(min(max(SpeechSettings.bookRate, Double(AVSpeechUtteranceMinimumSpeechRate)), 0.75))
+            utterance.rate = SpeechSettings.systemRate(speed: BookSpeed.current)
             systemPreview.speak(utterance)
             return
         }
         isPreviewingBook = true
         previewTask = Task {
-            let result = try? await bookAudio(text, voice: voice, speed: Float(SpeechSettings.bookNeuralSpeedFactor))
+            let result = try? await bookAudio(text, voice: voice, speed: Float(max(BookSpeed.current, 1)))
             guard !Task.isCancelled else { return }
             isPreviewingBook = false
             if let audio = result?.audio { try? playPreview(audio) }
         }
     }
 
-    private static func previewText(_ language: String) -> String {
+    /// Фраза для пробы голоса на языке книги
+    static func previewText(_ language: String) -> String {
         switch language {
         case "ru": "Здравствуйте! Так будут звучать книги."
         case "pl": "Cześć! Tak będą brzmiały książki."
@@ -681,6 +682,8 @@ final class NeuralVoice {
         case "pt": "Olá! É assim que os livros vão soar."
         case "nl": "Hallo! Zo klinken boeken."
         case "cs": "Ahoj! Takto budou znít knihy."
+        case "fr": "Bonjour ! Voici la voix qui lira vos livres."
+        case "it": "Ciao! Ecco la voce che leggerà i tuoi libri."
         default: "Hello! This is how books will sound."
         }
     }

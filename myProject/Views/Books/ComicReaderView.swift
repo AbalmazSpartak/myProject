@@ -38,7 +38,11 @@ struct ComicReaderView: View {
             book.lastOpenedAt = Date()
             DailyReminder.rememberBook(book.title)
         }
-        .onChange(of: page) { _, page in remember(page) }
+        .onChange(of: page) { _, page in
+            remember(page)
+            ReadingTime.shared.touched()
+        }
+        .countsReadingTime(book: book.id, title: book.title)
         .onDisappear { modelContext.saveReporting() }
     }
 

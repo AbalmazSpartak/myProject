@@ -212,6 +212,7 @@ extension BookReaderView {
     }
 
     func toggleChrome() {
+        ReadingTime.shared.touched()
         setChromeHidden(!isChromeHidden)
     }
 

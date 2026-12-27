@@ -10,8 +10,7 @@ struct SpeechSettingsView: View {
     @AppStorage(SpeechSettings.wordsEngineKey) private var wordsEngine = ""
     @AppStorage(NeuralVoice.wordHighlightKey) private var wordHighlight = true
     @AppStorage("settings_book_language") private var bookLanguage = "en"
-    /// Не читается: подписка на ключ перерисовывает экран, когда бегунок книг меняет значение
-    @AppStorage(SpeechSettings.bookRateKey) private var bookRateValue = 0.0
+    @AppStorage(BookSpeed.key) private var bookSpeed = 1.0
     @AppStorage(SpeechSettings.rateKey) private var speechRate = SpeechSettings.defaultRate
     @AppStorage(SpeechSettings.autoSpeakKey) private var autoSpeak = false
     @State private var neuralVoice = NeuralVoice.shared
@@ -102,7 +101,9 @@ struct SpeechSettingsView: View {
                 LabeledContent("Голос", value: neuralVoice.bookVoiceTitle(bookLanguage))
             }
 
-            SpeechRateSlider(rate: bookRate, title: "Скорость чтения")
+            Picker("Скорость чтения", selection: $bookSpeed) {
+                ForEach(BookSpeed.steps, id: \.self) { Text(ReaderSpeech.speedTitle($0)).tag($0) }
+            }
 
             Button {
                 neuralVoice.previewBook(language: bookLanguage)
@@ -118,7 +119,7 @@ struct SpeechSettingsView: View {
         } header: {
             SettingsView.header("Книги")
         } footer: {
-            Text("Как читаются книги вслух. Голос и скорость выбираются для каждого языка книги отдельно от слов.")
+            Text("Как читаются книги вслух. Голос выбирается для каждого языка книги, скорость — та же, что в плеере.")
                 .textSelection(.enabled)
         }
     }
@@ -136,10 +137,6 @@ struct SpeechSettingsView: View {
 
     private var bookLanguageTitle: String {
         NeuralVoice.PiperVoice.languages.first { $0.code == bookLanguage }?.title ?? ""
-    }
-
-    private var bookRate: Binding<Double> {
-        Binding(get: { SpeechSettings.bookRate }, set: { UserDefaults.standard.set($0, forKey: SpeechSettings.bookRateKey) })
     }
 
     var body: some View {
