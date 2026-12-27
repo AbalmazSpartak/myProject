@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Проход по 17 экранам Stream на симуляторе — в светлой и тёмной теме, в выбранном оформлении.
+# Проход по 23 экранам Stream на симуляторе — в светлой и тёмной теме, в выбранном оформлении.
 # На каждом экране: скриншот (.png) и список управления (.controls.txt) — по нему compare.sh проверяет, что ничего не пропало.
 #
 #   ./scripts/ui-check/run.sh classic            → build/ui-check/classic/{light,dark}/NN-экран.{png,controls.txt}
@@ -99,7 +99,13 @@ pass() {
        "tap Подписки" "wait 1.5" "screen $T/14-subscriptions" \
        "tap Закладки" "wait 1.5" "screen $T/15-bookmarks" \
        "tap Профиль" "wait 1.5" "screen $T/16-profile" \
-       "tap Оформление" "wait 1.5" "screen $T/17-appearance" "tap Назад" "wait 1.2" \
+       "tap Оформление" "wait 1.5" "screen $T/17-appearance" "tap Назад" "wait 1.2"
+  step "tap Статистика" "wait 1.2" "screen $T/18-statistics" "tap Общее" "wait 1" \
+       "tap Имя и аватарка" "wait 1.5" "screen $T/19-name" "tap Готово" "wait 1.2" \
+       "tap Озвучка" "wait 1.5" "screen $T/20-narration" \
+       "tap Сменить" "wait 1.5" "screen $T/21-voices" "tap Закрыть" "wait 1.2" "tap Назад" "wait 1.2" \
+       "tap Резервная копия" "wait 1.5" "screen $T/22-backup" "tap Назад" "wait 1.2" \
+       "tap Место на iPhone" "wait 2" "screen $T/23-storage" "tap Назад" "wait 1.2" \
        "tap Библиотека" "wait 1.5"
 }
 
@@ -119,7 +125,7 @@ xcrun simctl shutdown $UDID
 
 count=0
 for theme in $THEMES; do count=$((count + $(ls $OUT/$theme/*.controls.txt 2>/dev/null | wc -l))); done
-want=$((17 * ${#THEMES}))
+want=$((23 * ${#THEMES}))
 echo "Экранов снято: $count из $want"
 if [ -s $FAILS ]; then echo "Шаги с ошибками ($FAILS):"; cat $FAILS; exit 1; fi
 [ "$count" = "$want" ] || exit 1

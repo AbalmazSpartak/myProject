@@ -9,11 +9,15 @@
 set -u
 A=${1:?папка A}; B=${2:?папка B}
 missing=0
+# Время чтения, размеры и даты от прохода к проходу свои, стиль в «Профиле» — свой у оформления: сравниваем подписи без них
+labels() {
+  sed -E 's/[0-9]+([.,][0-9]+)? (КБ|МБ|ГБ|байт|мин|ч)/N \2/g; s/N ч N мин/N мин/g; s/[0-9]+ (января|февраля|марта|апреля|мая|июня|июля|августа|сентября|октября|ноября|декабря)/N месяца/g; s/(Оформление, )(Классический|Скетч|Стекло)/\1N/' "$1" | sort -u
+}
 for a in $A/*/*.controls.txt; do
   rel=${a#$A/}; name=${rel%.controls.txt}; b=$B/$rel
   if [ ! -f "$b" ]; then echo "НЕТ ЭКРАНА  $name"; missing=1; continue; fi
-  gone=$(comm -23 <(sort "$a") <(sort "$b"))
-  added=$(comm -13 <(sort "$a") <(sort "$b"))
+  gone=$(comm -23 <(labels "$a") <(labels "$b"))
+  added=$(comm -13 <(labels "$a") <(labels "$b"))
   diff=""
   if command -v magick > /dev/null && [ -f "$A/$name.png" ] && [ -f "$B/$name.png" ]; then
     px=$(magick compare -metric AE -fuzz 4% "$A/$name.png" "$B/$name.png" null: 2>&1 | cut -d' ' -f1)

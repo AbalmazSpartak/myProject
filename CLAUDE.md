@@ -52,7 +52,7 @@
   - The scheme is shared (`myProject.xcodeproj/xcshareddata/xcschemes/myProject.xcscheme`) since 2026-10-03; before that the auto-generated scheme once reported BUILD SUCCEEDED without compiling. If any build shows no `SwiftCompile` steps after source changes, don't trust it.
 - Install on the iPhone: the `/install` skill (`.claude/skills/install/`) builds through `scripts/checked_build.sh` (own log per run, real exit code, `BUILD SUCCEEDED` and `SwiftCompile` checks, stops below 8 GB of free disk), checks the phone lock state, then installs. Stream — only from `test-git-stream`, see the rule above.
 - Test: `./scripts/run_tests.sh` — word list checks plus logic tests (`scripts/logic-tests/main.swift`, compiled with `swiftc` on the Mac, no phone needed). There is no Xcode test target; UI is checked on the simulator/iPhone.
-- UI check (Stream, simulator): `./scripts/ui-check/run.sh <classic|sketch|glass>` walks 17 screens in light and dark and saves screenshots plus the list of controls; `./scripts/ui-check/compare.sh build/ui-check/classic build/ui-check/glass` fails if a control is missing. Build for the simulator first (`-derivedDataPath build/DerivedData`). Details — `scripts/ui-check/README.md`.
+- UI check (Stream, simulator): `./scripts/ui-check/run.sh <classic|sketch|glass>` walks 23 screens in light and dark and saves screenshots plus the list of controls; `./scripts/ui-check/compare.sh build/ui-check/classic build/ui-check/glass` fails if a control is missing. Build for the simulator first (`-derivedDataPath build/DerivedData`). Details — `scripts/ui-check/README.md`.
 
 ## Glass design («Стекло», Stream)
 - Third `AppDesign` option next to «Классический» and «Скетч», rolled out screen by screen (mockup and spec — `design/stream-glass/`). Where a screen has no glass yet, it looks exactly like «Классический».
@@ -60,6 +60,13 @@
 - Glass surfaces: `.glassSurface(.thin / .regular / .thick, in: shape, tint:)` (`Views/Core/GlassSurface.swift`); in the reader pass the page colour as `tint`. On iOS 26+ it is Apple's Liquid Glass (`glassEffect`, tinted with the page colour; user's decision 2026-12-23: «как у Apple»), on iOS 18–25 a material plus tone layer.
 - Transparency slider (Profile → «Оформление», only in «Стекло»): `GlassDensity` (`glass_density`, 0 clear … 1 dense, 0.5 = the standard look). `GlassSurface` reads it itself, so new glass needs nothing extra. The clear end keeps some tint on purpose, for legibility. The iOS 26+ reader menu is a system sheet and ignores the slider; Reduce Transparency and Increase Contrast override it.
 - After each stage: build, `./scripts/run_tests.sh`, the UI check (glass vs classic, and classic vs the baseline from before the stage), then `stream` and the iPhone by the rule above.
+
+## Profile and settings (Stream)
+- Screens — `myProject/Views/Profile/Stream` (rows and groups — `SettingsKit.swift`), decisions and mock-up — `design/stream-profile/`. The other files in `Views/Profile` are LexiStream's screens.
+- One list of settings: a new setting is a row in `SettingsList` (or on one of its inner screens) that shows its current value.
+- A new `UserDefaults` setting also goes into the backup: `settingsKeys` / `lookKeys` / `readingKeys` in `Services/Backup.swift`.
+- Read-aloud speed is one for the whole app: `BookSpeed.key`. LibriVox recordings keep their own.
+- Reading time lives in a JSON file (`ReadingLog`), not in SwiftData, so statistics don't need a schema version. It never leaves the phone (except in a backup file the user saves).
 
 ## Servers
 - `server/account` (login and account), `server/ai` (AI hints and book word translation, with quotas and a monthly budget), `server/word-race` — Cloudflare Workers deployed with `wrangler`.
@@ -72,7 +79,7 @@
 - After adding UI text: build Stream, `python3 scripts/l10n_strings.py sync`, then `missing` → translate → `import file.tsv`. `./scripts/run_tests.sh` fails if a string has no English translation.
 - Russian values are written into the catalog too (`sync`/`import` do it): without a Russian table iOS falls back to English on Russian phones.
 - iOS permission texts (camera, microphone, speech recognition, local network): Russian is in the project settings (`INFOPLIST_KEY_…UsageDescription`) and `Info.plist`, both languages are in `myProject/InfoPlist.xcstrings`. Change them together; `./scripts/run_tests.sh` compares them. In Stream only a website in the built-in browser can ask for the camera or microphone.
-- In-app switch (Settings → «Язык приложения», `AppLanguage`) writes the app's `AppleLanguages`, like iOS per-app language; takes effect after a restart.
+- In-app switch (Profile → «Язык», `AppLanguage`) writes the app's `AppleLanguages`, like iOS per-app language; takes effect after a restart.
 - Translating words from books: `TranslationTarget` — LexiStream always Russian; Stream uses the phone language (English phone → only «Толкование»).
 
 ## Database schema (SwiftData)
