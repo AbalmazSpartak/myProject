@@ -8097,6 +8097,22 @@
         }
       }
     },
+    "Из пометок, героев и поиска на странице книги можно просто заглянуть в другое место: если не листать дальше, место, где вы остановились, не изменится." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From Marks, Characters and Search on the book page you can simply take a look at another place: unless you turn the page there, the place where you stopped stays the same."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Из пометок, героев и поиска на странице книги можно просто заглянуть в другое место: если не листать дальше, место, где вы остановились, не изменится."
+          }
+        }
+      }
+    },
     "Из словаря" : {
       "localizations" : {
         "en" : {
@@ -8225,18 +8241,18 @@
         }
       }
     },
-    "Изменить книгу — «Изменить» на странице книги или долгое нажатие на обложку → «Изменить…»: обложка, название, автор, подзаголовок, серия, издатель, ISBN, язык, темы и описание. Что есть в самом файле (EPUB, FB2, MOBI, комиксы), заполняется само при добавлении книги." : {
+    "Изменить книгу — «…» на странице книги → «Изменить сведения» или долгое нажатие на обложку → «Изменить…»: обложка, название, автор, подзаголовок, серия, издатель, ISBN, язык, темы и описание. Что есть в самом файле (EPUB, FB2, MOBI, комиксы), заполняется само при добавлении книги." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "To edit a book, tap “Edit” on the book page or long-press the cover → “Edit…”: cover, title, author, subtitle, series, publisher, ISBN, language, subjects and description. Whatever the file itself contains (EPUB, FB2, MOBI, comics) is filled in automatically when the book is added."
+            "value" : "To edit a book, tap “…” on the book page → “Edit details”, or long-press the cover → “Edit…”: cover, title, author, subtitle, series, publisher, ISBN, language, subjects and description. Whatever the file itself contains (EPUB, FB2, MOBI, comics) is filled in automatically when the book is added."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Изменить книгу — «Изменить» на странице книги или долгое нажатие на обложку → «Изменить…»: обложка, название, автор, подзаголовок, серия, издатель, ISBN, язык, темы и описание. Что есть в самом файле (EPUB, FB2, MOBI, комиксы), заполняется само при добавлении книги."
+            "value" : "Изменить книгу — «…» на странице книги → «Изменить сведения» или долгое нажатие на обложку → «Изменить…»: обложка, название, автор, подзаголовок, серия, издатель, ISBN, язык, темы и описание. Что есть в самом файле (EPUB, FB2, MOBI, комиксы), заполняется само при добавлении книги."
           }
         }
       }
@@ -20909,6 +20925,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Страница книги"
+          }
+        }
+      }
+    },
+    "Страница книги показывает главу и фразу, на которых вы остановились. Полоска под ними — главы книги: чем длиннее глава, тем шире кусочек, прочитанное закрашено. Ниже — главы, пометки, герои и поиск в одно нажатие, озвучка и сведения о книге." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The book page shows the chapter and the phrase where you stopped. The bar below them is the chapters of the book: the longer the chapter, the wider its piece, and what you have read is filled in. Below are the chapters, marks, characters and search in one tap, narration and details about the book."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Страница книги показывает главу и фразу, на которых вы остановились. Полоска под ними — главы книги: чем длиннее глава, тем шире кусочек, прочитанное закрашено. Ниже — главы, пометки, герои и поиск в одно нажатие, озвучка и сведения о книге."
           }
         }
       }
