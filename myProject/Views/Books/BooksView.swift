@@ -17,7 +17,11 @@ struct BooksView: View {
 
     @AppStorage(AppDesign.storageKey) private var design = AppDesign.classic.rawValue
     @State private var openedBook: Book?
+    /// Книга из раздела «Аудио»: страница книги, поверх — плеер
     @State private var listenBook: Book?
+    /// «Читать» и «Плеер» в «Моих книгах»: сразу читалка или плеер, без страницы книги
+    @State private var readerBook: Book?
+    @State private var playerBook: Book?
     @State private var isImporting = false
     @State private var isShowingCatalog = false
     @State private var isShowingTextImport = false
@@ -121,6 +125,22 @@ struct BooksView: View {
             BookDetailView(book: book, startsListening: true)
                 .toolbar(.hidden, for: .tabBar)
         }
+        .navigationDestination(item: $readerBook) { book in
+            Group {
+                if book.isComic {
+                    ComicReaderView(book: book)
+                } else {
+                    BookReaderView(book: book)
+                }
+            }
+            .toolbar(.hidden, for: .navigationBar)
+            .toolbar(.hidden, for: .tabBar)
+        }
+        .navigationDestination(item: $playerBook) { book in
+            BookReaderView(book: book, listensOnOpen: true)
+                .toolbar(.hidden, for: .navigationBar)
+                .toolbar(.hidden, for: .tabBar)
+        }
         .fileImporter(isPresented: $isImporting, allowedContentTypes: UTType.readableBookFiles) { result in
             if case .success(let url) = result {
                 Task { await importBook(url) }
@@ -194,8 +214,10 @@ struct BooksView: View {
             query: query,
             order: order,
             search: searchField,
-            onRead: { openedBook = $0 },
-            onListen: { listenBook = $0 },
+            onOpen: { openedBook = $0 },
+            // Текст ещё не скачан — страница книги: там кнопка «Загрузить текст»
+            onRead: { if $0.isTextPending { openedBook = $0 } else { readerBook = $0 } },
+            onListen: { if $0.isTextPending { openedBook = $0 } else { playerBook = $0 } },
             onAdd: { open($0) },
             onDelete: { bookToDelete = $0 },
             onSearchAudio: { tab = .audio },
