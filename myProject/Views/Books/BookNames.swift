@@ -141,6 +141,8 @@ struct BookNamesView: View {
     let onSearch: (String) -> Void
 
     @Environment(\.dismiss) private var dismiss
+    /// Названия глав без «CHAPTER IV» и не заглавными буквами
+    @State private var numbering = ChapterNumbering(titles: [])
 
     private var visible: [(name: BookName, count: Int)] {
         (names ?? []).compactMap { name in
@@ -208,15 +210,15 @@ struct BookNamesView: View {
                 }
             }
             .task {
-                guard names == nil else { return }
                 let chapters = chapters
+                numbering = await Task.detached(priority: .userInitiated) { ChapterNumbering(chapters: chapters) }.value
+                guard names == nil else { return }
                 names = await Task.detached(priority: .userInitiated) { BookNames.find(in: chapters) }.value
             }
         }
     }
 
     private func chapterTitle(_ index: Int) -> String {
-        let title = chapters.indices.contains(index) ? chapters[index].title.trimmingCharacters(in: .whitespacesAndNewlines) : ""
-        return title.isEmpty ? String(localized: "глава \(index + 1)") : title
+        numbering.name(for: index, title: chapters.indices.contains(index) ? chapters[index].title : "")
     }
 }

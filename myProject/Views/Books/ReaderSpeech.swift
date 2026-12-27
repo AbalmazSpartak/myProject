@@ -16,6 +16,10 @@ final class ReaderSpeech: NSObject {
     static let speedKey = "reader_speech_speed"
     /// 0,5 и 0,6 — для начинающих. Нейроголос ниже 1× говорит в обычном темпе, замедляется готовый звук (см. neuralSpeedSetting)
     static let speeds: [Double] = [0.5, 0.6, 0.75, 1, 1.25, 1.5]
+    /// «0,75×», «1×»
+    static func speedTitle(_ value: Double) -> String {
+        value == 1 ? "1×" : "\(value.formatted(.number.locale(AppLanguage.displayLocale)))×"
+    }
     /// Паузы чтеца: между предложениями — короткая, между абзацами — длиннее
     static let sentencePause: TimeInterval = 0.12
     static let paragraphPause: TimeInterval = 0.3

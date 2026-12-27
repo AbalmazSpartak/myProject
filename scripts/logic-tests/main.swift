@@ -2439,6 +2439,147 @@ expectEqual(glassSteps.map(GlassDensity.snapped), glassSteps, "стекло: д�
 expectEqual(GlassDensity.snapped(0.1 + 0.4 + 1e-12), 0.5, "стекло: середина с погрешностью — ровно середина")
 expectEqual([-3, 7, Double.nan].map(GlassDensity.snapped), [0, 1, 0.5], "стекло: испорченное значение не выходит за шкалу")
 
+// MARK: - Названия глав из заглавных букв
+
+expectEqual(ChapterTitleCase.readable("PETER BREAKS THROUGH"), "Peter Breaks Through", "заглавные → обычное название")
+expectEqual(ChapterTitleCase.readable("THE FLIGHT"), "The Flight", "служебное слово в начале — с большой")
+expectEqual(ChapterTitleCase.readable("COME AWAY, COME AWAY!"), "Come Away, Come Away!", "запятая фразу не начинает")
+expectEqual(ChapterTitleCase.readable("DO YOU BELIEVE IN FAIRIES?"), "Do You Believe in Fairies?", "служебное слово внутри — с маленькой")
+expectEqual(ChapterTitleCase.readable("“HOOK OR ME THIS TIME”"), "“Hook or Me This Time”", "название в кавычках")
+expectEqual(ChapterTitleCase.readable("WHAT WE WERE LOOKING FOR"), "What We Were Looking For", "последнее слово — с большой")
+expectEqual(ChapterTitleCase.readable("DR. JEKYLL WAS QUITE AT EASE"), "Dr. Jekyll Was Quite at Ease", "Dr. — не конец фразы")
+expectEqual(ChapterTitleCase.readable("MR. AND MRS. DARLING"), "Mr. and Mrs. Darling", "Mr. and Mrs.")
+expectEqual(ChapterTitleCase.readable("DOWN THE RABBIT-HOLE"), "Down the Rabbit-Hole", "слово через дефис")
+expectEqual(ChapterTitleCase.readable("PETER’S “DON’T” AND O’BRIEN"), "Peter’s “Don’t” and O’Brien", "апострофы")
+expectEqual(ChapterTitleCase.readable("HENRY VIII AND THE 2ND DAY"), "Henry VIII and the 2nd Day", "римский номер и 2ND")
+expectEqual(ChapterTitleCase.readable("PART II. THE LIGHTHOUSE"), "Part II. The Lighthouse", "новая фраза после номера")
+expectEqual(ChapterTitleCase.readable("CHAPTER IV: OF MICE"), "Chapter IV: Of Mice", "после двоеточия — с большой")
+expectEqual(ChapterTitleCase.readable("BY J. M. BARRIE"), "By J. M. Barrie", "инициалы")
+expectEqual(ChapterTitleCase.readable("The Flight"), "The Flight", "обычное название не меняется")
+expectEqual(ChapterTitleCase.readable("IV"), "IV", "один номер не меняется")
+expectEqual(ChapterTitleCase.readable("I."), "I.", "одна буква не меняется")
+expectEqual(ChapterTitleCase.readable("ПРИЕЗД ЧИЧИКОВА"), "ПРИЕЗД ЧИЧИКОВА", "по-русски без имён из текста — как в книге")
+expectEqual(ChapterTitleCase.readable("ПРИЕЗД ЧИЧИКОВА В ГОРОД", names: ["чичикова"]), "Приезд Чичикова в город", "по-русски — имена с большой")
+do {
+    let text = ["Чичиков приехал в город. В Петербурге шёл снег, и Чичикову было скучно.", "Анна вышла. Анны не было дома. Правда ли это?",
+                "Правда всегда одна. Он говорил правду.", "Вронский кивнул, и Анатолий вслед за Вронским. Анатолий ушёл. Петербург спал."]
+    let names = ChapterTitleCase.names(in: ["ПИСЬМО ИЗ ПЕТЕРБУРГА", "ЧИЧИКОВЫ", "НЕМНОГО ПРАВДЫ О ВРОНСКОМ", "АННЕ — ОТ АНАТОЛИЯ", "СНЕГ", "THE FLIGHT"], paragraphs: text)
+    expectEqual(names, ["петербурга", "чичиковы", "вронском", "анне", "анатолия"], "имена в другом падеже; «правды» и «снег» — не имена")
+    expectEqual(ChapterTitleCase.readable("НЕМНОГО ПРАВДЫ О ВРОНСКОМ", names: names), "Немного правды о Вронском", "по-русски — имя в другом падеже")
+    expectEqual(ChapterTitleCase.names(in: ["THE FLIGHT", "Приезд Чичикова"], paragraphs: text), nil, "имена не нужны — текст не разбираем")
+}
+do {
+    let titles = ["CONTENTS", "Chapter I PETER BREAKS THROUGH", "Chapter II THE SHADOW", "CHAPTER TWENTY-ONE. THE END", "Chapter Twenty-Two"]
+    let numbering = ChapterNumbering(titles: titles)
+    expectEqual(titles.indices.map { numbering.listTitle(for: $0, title: titles[$0]) },
+                ["Contents", "1. Peter Breaks Through", "2. The Shadow", "3. The End", "Глава 4"], "оглавление из заглавных букв — обычным письмом")
+    expectEqual(numbering.name(for: 1, title: titles[1]), "Peter Breaks Through", "название главы без номера")
+    expectEqual(numbering.name(for: 4, title: titles[4]), "Глава 4", "номер из двух слов — не название")
+    expectEqual(ChapterNumbering.cleanTitle("IV. A SCANDAL IN BOHEMIA"), "A Scandal in Bohemia", "номер без слова «Chapter» — не часть названия")
+    expectEqual(ChapterNumbering.cleanTitle("1941"), "1941", "год — это название")
+    expect(ChapterNumbering.cleanTitle("IV.") == nil, "один римский номер — без названия")
+    expectEqual(ChapterNumbering.cleanTitle("Civil. War"), "Civil. War", "слово из букв римских цифр — не номер")
+    let russian = [BookChapter(title: "ГЛАВА ПЕРВАЯ. ПРИЕЗД ЧИЧИКОВА", paragraphs: ["Приехал Чичиков.", "Все ждали Чичикова, и Чичикова встретили."])]
+    expectEqual(ChapterNumbering(chapters: russian).name(for: 0, title: russian[0].title), "Приезд Чичикова", "имя найдено в тексте книги")
+}
+
+// MARK: - Страница книги: место чтения, фраза, время
+
+do {
+    let flight = "“Second to the right, and straight on till morning.” That, Peter had told Wendy, was the way to the Neverland; but even birds could not have sighted it with these instructions."
+    let book = [
+        BookChapter(title: "Contents", paragraphs: ["Contents", "Chapter I PETER BREAKS THROUGH", "Chapter II THE SHADOW"]),
+        BookChapter(title: "Chapter I PETER BREAKS THROUGH", paragraphs: ["Chapter I PETER BREAKS THROUGH", "All children, except one, grow up. They soon know that they will grow up.", "Yes.", "No."]),
+        BookChapter(title: "Chapter II THE FLIGHT", paragraphs: ["Chapter II", "THE FLIGHT", BookFigure.marker(3), "* * *", flight, "One two three four."]),
+    ]
+    let outline = BookOutline(book)
+    expectEqual(outline.paragraphCount, 13, "страница книги: все абзацы сосчитаны")
+    expectEqual(outline.starts, [0, 3, 7], "страница книги: начала глав")
+    expectEqual(outline.words(in: 1), 5 + 14 + 1 + 1, "страница книги: слова главы")
+    expectEqual(outline.words, book.flatMap(\.paragraphs).reduce(0) { $0 + $1.split(whereSeparator: \.isWhitespace).count }, "страница книги: слов столько же, сколько раньше")
+    expectEqual(outline.opening(), "All children, except one, grow up.", "«Начинается так»: без содержания и номера главы")
+    expectEqual(outline.name(of: 2), "The Flight", "страница книги: название главы")
+    expectEqual(outline.numberText(of: 2), "Глава 2 из 2", "страница книги: содержание главой не считается")
+    expect(outline.numberText(of: 0) == nil, "страница книги: у содержания номера нет")
+    // Остановились в самом начале главы: заголовок, картинка и звёздочки — не фраза
+    expectEqual(outline.phrase(at: 7), flight, "фраза: заголовок, картинка и «* * *» пропущены")
+    expectEqual(outline.phrase(at: 5), "Yes.\nNo.", "фраза: короткая реплика — вместе со следующей")
+    expect(outline.phrase(at: 13) == nil, "фраза: после последнего абзаца её нет")
+    let start = outline.place(at: 7)
+    expectEqual(start?.chapter, 2, "место: глава")
+    expectEqual(start?.fraction, 0, "место: начало главы")
+    expectEqual(start?.chapterWordsLeft, outline.words(in: 2), "место: впереди вся глава")
+    let last = outline.place(at: 12)
+    expectEqual(last?.wordsLeft, 4, "место: осталось четыре слова")
+    expect((last?.fraction ?? 0) > 0.8, "место: глава почти прочитана")
+    expectEqual(outline.place(at: 99)?.wordsLeft, 0, "место: номер за концом книги не падает")
+    expect(BookOutline([]).place(at: 0) == nil && BookOutline([]).phrase(at: 0) == nil && BookOutline([]).opening() == nil, "пустая книга не падает")
+}
+do {
+    // «The Adventures of Tom Sawyer»: первая реплика из одного слова
+    let tom = BookOutline([BookChapter(title: "CHAPTER I", paragraphs: ["CHAPTER I", "“TOM!”", "No answer.", "“TOM!”", "No answer."])])
+    expectEqual(tom.opening(), "“TOM!” No answer. “TOM!”", "«Начинается так»: слишком короткая фраза дополняется")
+    // Титул без отдельной главы
+    let plain = BookOutline([BookChapter(title: "Peter Pan", paragraphs: ["Peter Pan", "by J. M. Barrie", "All children, except one, grow up."])])
+    expectEqual(plain.opening(), "All children, except one, grow up.", "«Начинается так»: название и автор пропущены")
+}
+expectEqual(BookTime.text(minutes: 163), "2 ч 43 мин", "время: часы и минуты")
+expectEqual(BookTime.text(minutes: 120), "2 ч", "время: ровно часы")
+expectEqual(BookTime.text(minutes: 0.2), "1 мин", "время: меньше минуты")
+expectEqual((BookTime.listening(characters: 14 * 60 * 30, speed: 0.75)).rounded(), 40, "слушать: 30 минут на 0,75× — это 40")
+do {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = TimeZone(identifier: "Europe/Moscow")!
+    let russian = Locale(identifier: "ru_RU")
+    func day(_ year: Int, _ month: Int, _ day: Int, _ hour: Int, _ minute: Int) -> Date {
+        calendar.date(from: DateComponents(year: year, month: month, day: day, hour: hour, minute: minute))!
+    }
+    /// Пробел перед «г.» бывает неразрывным
+    func text(_ date: Date, now: Date) -> String {
+        BookTime.date(date, now: now, calendar: calendar, locale: russian).split(whereSeparator: \.isWhitespace).joined(separator: " ")
+    }
+    expectEqual(text(day(2026, 12, 27, 21, 5), now: day(2026, 12, 27, 23, 50)), "сегодня, 21:05", "дата: сегодня")
+    let night = day(2026, 12, 27, 0, 30)
+    expectEqual(text(day(2026, 12, 26, 22, 40), now: night), "вчера, 22:40", "дата: вчера, хотя прошло меньше двух часов")
+    expectEqual(text(day(2026, 12, 12, 9, 0), now: night), "12 декабря", "дата: этот год")
+    expectEqual(text(day(2025, 12, 12, 9, 0), now: night), "12 декабря 2025 г.", "дата: прошлый год")
+}
+expectEqual([1, 2, 5, 11, 21].map(BookCounts.chapters), ["1 глава", "2 главы", "5 глав", "11 глав", "21 глава"], "числа: главы")
+expectEqual([1, 3, 9].map(BookCounts.marks), ["1 пометка", "3 пометки", "9 пометок"], "числа: пометки")
+expectEqual([BookCounts.chapters(3, of: 17), BookCounts.chapters(1, of: 21), BookCounts.chapters(1, of: 11)], ["3 из 17 глав", "1 из 21 главы", "1 из 11 глав"], "числа: сколько из скольких глав")
+
+do {
+    let russian = Locale(identifier: "ru_RU")
+    func text(_ value: String) -> String { BookTime.published(value, locale: russian).split(whereSeparator: \.isWhitespace).joined(separator: " ") }
+    expectEqual(text("2008-06-25"), "25 июня 2008 г.", "дата издания: из файла Gutenberg")
+    expectEqual(["1865", "June 1911", "2008-06", "2008-13-40"].map(text), ["1865", "June 1911", "2008-06", "2008-13-40"], "дата издания: остальное как есть")
+}
+expectEqual(BookSubjects.tidy(["Fantasy literature", "Peter Pan (Fictitious character) -- Fiction", "Pirates -- Fiction", "pirates -- Juvenile fiction", "Fiction",
+                               "Great Britain -- History -- Civil War -- Fiction"]),
+            ["Fantasy literature", "Peter Pan (Fictitious character)", "Pirates", "Fiction", "Great Britain, History, Civil War"], "темы книги без «-- Fiction» и повторов")
+do {
+    expectEqual(BookOutline.tidyStart("W HEN Jane and Elizabeth were alone"), "When Jane and Elizabeth were alone", "буквица отдельно от слова")
+    expectEqual(BookOutline.tidyStart("“I T is a truth"), "“It is a truth", "буквица после кавычки")
+    expectEqual(BookOutline.tidyStart("M R. BENNET was among"), "MR. BENNET was among", "буквица перед заглавными подряд")
+    expectEqual(BookOutline.tidyStart("I AM going, A MAN said"), "I AM going, A MAN said", "«I AM» — два слова")
+    expectEqual(BookOutline.tidyStart("ALL children, except one", isChapterStart: true), "All children, except one", "первое слово заглавными")
+    expectEqual(BookOutline.tidyStart("ВСЕ счастливые семьи", isChapterStart: true), "Все счастливые семьи", "первое слово заглавными по-русски")
+    expectEqual(BookOutline.tidyStart("ALL children, except one"), "ALL children, except one", "в середине главы заглавные — как в книге")
+    expectEqual(BookOutline.tidyStart("“TOM!” No answer.", isChapterStart: true), "“TOM!” No answer.", "возглас — как в книге")
+    expectEqual(BookOutline.tidyStart("II The road", isChapterStart: true), "II The road", "римский номер — как в книге")
+    expectEqual(BookOutline.tidyStart("", isChapterStart: true), "", "пустой абзац")
+    let strip = ChapterStripLayout.segments(lengths: [1000, 50, 3000], width: 104)
+    expectEqual(strip.map { ($0.start * 10).rounded() / 10 }, [0, 26.5, 30.5], "лента глав: начала кусков")
+    expectEqual(strip.map { ($0.width * 10).rounded() / 10 }, [24.5, 2, 73.5], "лента глав: ширина по длине, короткая глава — не тоньше 2")
+    let titled = ChapterStripLayout.segments(lengths: [10, 1000, 3000, 0], width: 102)
+    expectEqual(titled.map { ($0.start * 10).rounded() / 10 }, [0, 0, 27, 104], "лента глав: титул не сдвигает первую главу")
+    expectEqual(titled.map { ($0.width * 10).rounded() / 10 }, [0, 25, 75, 0], "лента глав: титул и пустой раздел — без своего куска")
+    expect(ChapterStripLayout.segments(lengths: [], width: 100).isEmpty && ChapterStripLayout.segments(lengths: [5], width: 0).isEmpty, "лента глав: пусто")
+    let many = ChapterStripLayout.segments(lengths: Array(repeating: 10, count: 61), width: 305)
+    expect(ChapterStripLayout.isSolid(61) && abs(many[60].start - 300) < 0.01 && abs(many[60].width - 5) < 0.01, "лента глав: больше 40 — без промежутков")
+    expectEqual(ChapterStripLayout.segments(lengths: [0, 0], width: 102).map(\.width), [50, 50], "лента глав: длина неизвестна — поровну")
+}
+
 // MARK: - Итог
 
 if failures.isEmpty {

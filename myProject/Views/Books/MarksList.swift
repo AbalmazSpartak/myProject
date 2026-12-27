@@ -43,7 +43,7 @@ nonisolated struct MarksPlaces: Sendable {
             defer { start += chapter.paragraphs.count }
             return start
         }
-        let numbering = ChapterNumbering(titles: chapters.map(\.title))
+        let numbering = ChapterNumbering(chapters: chapters)
         titles = chapters.indices.map { numbering.listTitle(for: $0, title: chapters[$0].title) }
         paragraphs = chapters.map(\.paragraphs)
     }

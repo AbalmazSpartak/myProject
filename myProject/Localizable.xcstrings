@@ -65,6 +65,22 @@
         }
       }
     },
+    "%@ · до конца главы %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · %@ left in chapter"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · до конца главы %@"
+          }
+        }
+      }
+    },
     "%@ · книга %@" : {
       "localizations" : {
         "en" : {
@@ -97,6 +113,22 @@
         }
       }
     },
+    "%@ · скачано %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · %@ downloaded"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · скачано %@"
+          }
+        }
+      }
+    },
     "%@ · скачано глав: %lld из %lld" : {
       "localizations" : {
         "en" : {
@@ -109,6 +141,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ · скачано глав: %lld из %lld"
+          }
+        }
+      }
+    },
+    "%@ · скачано, %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · downloaded, %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · скачано, %@"
           }
         }
       }
@@ -177,6 +225,38 @@
         }
       }
     },
+    "%lld глава" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld chapters"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld глава"
+          }
+        }
+      }
+    },
+    "%lld главы" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld chapters"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld главы"
+          }
+        }
+      }
+    },
     "%lld за 7 дней · %@ всего" : {
       "localizations" : {
         "en" : {
@@ -237,6 +317,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld из %lld глав"
+          }
+        }
+      }
+    },
+    "%lld из %lld главы" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld of %lld chapters"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld из %lld главы"
           }
         }
       }
@@ -305,6 +401,54 @@
         }
       }
     },
+    "%lld пометка" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld marks"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld пометка"
+          }
+        }
+      }
+    },
+    "%lld пометки" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld marks"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld пометки"
+          }
+        }
+      }
+    },
+    "%lld пометок" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld marks"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld пометок"
+          }
+        }
+      }
+    },
     "%lld пт" : {
       "localizations" : {
         "en" : {
@@ -365,6 +509,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld ч %lld мин"
+          }
+        }
+      }
+    },
+    "%lld%% книги" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld%% of the book"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld%% книги"
           }
         }
       }
@@ -433,6 +593,22 @@
         }
       }
     },
+    ". Не закрывайте приложение" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : ". Don’t close the app"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : ". Не закрывайте приложение"
+          }
+        }
+      }
+    },
     ". Не закрывайте приложение, экран не погаснет." : {
       "localizations" : {
         "en" : {
@@ -461,6 +637,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : ". Реплики без разметки читает голос реплик."
+          }
+        }
+      }
+    },
+    "1 глава" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 chapter"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 глава"
+          }
+        }
+      }
+    },
+    "1 пометка" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 mark"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 пометка"
           }
         }
       }
@@ -573,6 +781,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kokoro · ещё голоса"
+          }
+        }
+      }
+    },
+    "Kokoro не успевает на этом iPhone. Есть голоса легче" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kokoro can’t keep up on this iPhone. Lighter voices are available"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kokoro не успевает на этом iPhone. Есть голоса легче"
           }
         }
       }
@@ -781,6 +1005,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pangolin, Kurale и PT Sans"
+          }
+        }
+      }
+    },
+    "Project Gutenberg не отвечал. Живой голос уже можно слушать." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Project Gutenberg didn’t respond. You can already listen to the human narration."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Project Gutenberg не отвечал. Живой голос уже можно слушать."
           }
         }
       }
@@ -4017,6 +4257,22 @@
         }
       }
     },
+    "Вся книга займёт около %@. Запись идёт, пока приложение открыто." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The whole book takes about %@. Recording runs while the app is open."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вся книга займёт около %@. Запись идёт, пока приложение открыто."
+          }
+        }
+      }
+    },
     "Всё повторено 🎉" : {
       "localizations" : {
         "en" : {
@@ -4125,6 +4381,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Вы ещё не открывали книг в LexiStream"
+          }
+        }
+      }
+    },
+    "Вы остановились здесь" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You stopped here"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вы остановились здесь"
           }
         }
       }
@@ -4753,6 +5025,22 @@
         }
       }
     },
+    "Герои" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Characters"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Герои"
+          }
+        }
+      }
+    },
     "Герои и места" : {
       "localizations" : {
         "en" : {
@@ -4977,6 +5265,22 @@
         }
       }
     },
+    "Голос ещё не скачан, читает голос iPhone" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not downloaded yet, the iPhone voice reads"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Голос ещё не скачан, читает голос iPhone"
+          }
+        }
+      }
+    },
     "Голос загружается" : {
       "localizations" : {
         "en" : {
@@ -5057,6 +5361,22 @@
         }
       }
     },
+    "Голос реплик" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dialogue voice"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Голос реплик"
+          }
+        }
+      }
+    },
     "Голос реплик: %@" : {
       "localizations" : {
         "en" : {
@@ -5069,6 +5389,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Голос реплик: %@"
+          }
+        }
+      }
+    },
+    "Голос скачан, но книги читает голос iPhone" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The voice is downloaded, but the iPhone voice reads books"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Голос скачан, но книги читает голос iPhone"
           }
         }
       }
@@ -5101,6 +5437,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Голос: по умолчанию"
+          }
+        }
+      }
+    },
+    "Голоса" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voices"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Голоса"
           }
         }
       }
@@ -5165,6 +5517,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Голоса появятся, когда вы скачаете голос: Настройки → «Озвучка» → «Нейросетевой голос»."
+          }
+        }
+      }
+    },
+    "Голоса, главы, удаление" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voices, chapters, storage"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Голоса, главы, удаление"
           }
         }
       }
@@ -5277,6 +5645,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Готово"
+          }
+        }
+      }
+    },
+    "Готово %@. Не закрывайте приложение, экран не погаснет." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ done. Don’t close the app; the screen won’t turn off."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Готово %@. Не закрывайте приложение, экран не погаснет."
           }
         }
       }
@@ -5617,6 +6001,22 @@
         }
       }
     },
+    "Для этого языка его нет, читает голос iPhone" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not available for this language, the iPhone voice reads"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Для этого языка его нет, читает голос iPhone"
+          }
+        }
+      }
+    },
     "Для этой книги записи нет." : {
       "localizations" : {
         "en" : {
@@ -5645,6 +6045,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "До конца главы"
+          }
+        }
+      }
+    },
+    "До конца главы %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ left in the chapter"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "До конца главы %@"
+          }
+        }
+      }
+    },
+    "До конца раздела %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ left in the section"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "До конца раздела %@"
           }
         }
       }
@@ -6061,6 +6493,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Другой чтец (%lld записи)"
+          }
+        }
+      }
+    },
+    "Другой чтец · записей: %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Another narrator · recordings: %lld"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Другой чтец · записей: %lld"
           }
         }
       }
@@ -6897,6 +7345,38 @@
         }
       }
     },
+    "Записана вся книга · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Whole book recorded · %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Записана вся книга · %@"
+          }
+        }
+      }
+    },
+    "Записанные заранее главы играют сразу, без подготовки." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chapters recorded in advance play right away, with no preparation."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Записанные заранее главы играют сразу, без подготовки."
+          }
+        }
+      }
+    },
     "Записано %@ · %@" : {
       "localizations" : {
         "en" : {
@@ -6941,6 +7421,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Записано: все %lld глав · %@"
+          }
+        }
+      }
+    },
+    "Записать" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Record"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Записать"
+          }
+        }
+      }
+    },
+    "Записать всю книгу" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Record the whole book"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Записать всю книгу"
           }
         }
       }
@@ -7037,6 +7549,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Записи: %lld — от старых к новым"
+          }
+        }
+      }
+    },
+    "Записываю" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recording"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Записываю"
+          }
+        }
+      }
+    },
+    "Записываю главу %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recording chapter %lld"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Записываю главу %lld"
           }
         }
       }
@@ -7697,6 +8241,22 @@
         }
       }
     },
+    "Изменить сведения" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit details"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Изменить сведения"
+          }
+        }
+      }
+    },
     "Изменить фото" : {
       "localizations" : {
         "en" : {
@@ -7949,6 +8509,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ищу записи LibriVox…"
+          }
+        }
+      }
+    },
+    "Ищу запись в LibriVox…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Looking for a LibriVox recording…"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ищу запись в LibriVox…"
           }
         }
       }
@@ -8845,6 +9421,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Книги читает голос на нейроядре. Эта версия нужна только для «Озвучить» в выделенном тексте — без неё его читает голос iPhone."
+          }
+        }
+      }
+    },
+    "Книгу читает человек. Записи проекта LibriVox." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Read by a person. Recordings from the LibriVox project."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Книгу читает человек. Записи проекта LibriVox."
           }
         }
       }
@@ -10689,6 +11281,22 @@
         }
       }
     },
+    "Начинается так" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How it begins"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Начинается так"
+          }
+        }
+      }
+    },
     "Нашлась «%@», но нового для полей без замка в ней нет." : {
       "localizations" : {
         "en" : {
@@ -11197,6 +11805,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Недавно открытые"
+          }
+        }
+      }
+    },
+    "Нейроголос" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neural voice"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нейроголос"
+          }
+        }
+      }
+    },
+    "Нейроголос %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neural voice %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нейроголос %@"
           }
         }
       }
@@ -11837,6 +12477,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Нужен нейросетевой голос: Настройки → Озвучка → Нейросетевой голос. Записанная озвучка читается им же."
+          }
+        }
+      }
+    },
+    "О книге" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "About the book"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "О книге"
           }
         }
       }
@@ -14321,6 +14977,22 @@
         }
       }
     },
+    "Подсветка предложений и скорость работают с записью как обычно. Другой голос — другая запись: её нужно сделать заново." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sentence highlighting and speed work with a recording as usual. A different voice needs its own recording."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подсветка предложений и скорость работают с записью как обычно. Другой голос — другая запись: её нужно сделать заново."
+          }
+        }
+      }
+    },
     "Подсветка слов" : {
       "localizations" : {
         "en" : {
@@ -14641,6 +15313,22 @@
         }
       }
     },
+    "Показать все: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show all: %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показать все: %@"
+          }
+        }
+      }
+    },
     "Показать инструменты" : {
       "localizations" : {
         "en" : {
@@ -14705,6 +15393,22 @@
         }
       }
     },
+    "Показать целиком" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show in full"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показать целиком"
+          }
+        }
+      }
+    },
     "Полное выравнивание" : {
       "localizations" : {
         "en" : {
@@ -14765,6 +15469,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Поменять группу и теги книги"
+          }
+        }
+      }
+    },
+    "Пометки" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Marks"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пометки"
           }
         }
       }
@@ -15793,6 +16513,22 @@
         }
       }
     },
+    "Прослушать на %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Listening time at %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Прослушать на %@"
+          }
+        }
+      }
+    },
     "Прослушать предложение" : {
       "localizations" : {
         "en" : {
@@ -15953,6 +16689,22 @@
         }
       }
     },
+    "Прочитать глазами" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reading time"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Прочитать глазами"
+          }
+        }
+      }
+    },
     "Пусто — блок не показывается" : {
       "localizations" : {
         "en" : {
@@ -16017,6 +16769,22 @@
         }
       }
     },
+    "Разбираю книгу…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Processing the book…"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Разбираю книгу…"
+          }
+        }
+      }
+    },
     "Разговорная форма · %@" : {
       "localizations" : {
         "en" : {
@@ -16061,6 +16829,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Раздел"
+          }
+        }
+      }
+    },
+    "Раздел %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Section %lld"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Раздел %lld"
           }
         }
       }
@@ -16365,6 +17149,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Рекорды в мини-играх"
+          }
+        }
+      }
+    },
+    "Реплики героев читает другой голос. Это отдельная запись, обычная остаётся." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Characters’ lines are read by another voice. This is a separate recording; the regular one stays."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Реплики героев читает другой голос. Это отдельная запись, обычная остаётся."
           }
         }
       }
@@ -16829,6 +17629,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Сбросить шрифт"
+          }
+        }
+      }
+    },
+    "Сведения" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Details"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сведения"
           }
         }
       }
@@ -17441,6 +18257,22 @@
         }
       }
     },
+    "Скачано %@. Остальные играют онлайн." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ downloaded. The rest play online."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скачано %@. Остальные играют онлайн."
+          }
+        }
+      }
+    },
     "Скачано %lld из %lld глав · остальное онлайн" : {
       "localizations" : {
         "en" : {
@@ -17485,6 +18317,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Скачано целиком · %@. Играет без интернета."
+          }
+        }
+      }
+    },
+    "Скачано целиком. Играет без интернета." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fully downloaded. Plays offline."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скачано целиком. Играет без интернета."
           }
         }
       }
@@ -17597,6 +18445,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Скачать главы"
+          }
+        }
+      }
+    },
+    "Скачать голос" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Download voice"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скачать голос"
           }
         }
       }
@@ -17725,6 +18589,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Скачиваю и готовлю голос — несколько минут…"
+          }
+        }
+      }
+    },
+    "Скачиваю: %@. Не закрывайте приложение" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Downloading: %@. Don’t close the app"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скачиваю: %@. Не закрывайте приложение"
+          }
+        }
+      }
+    },
+    "Скачиваю: %@. Слушать можно уже сейчас. Не закрывайте приложение, пока идёт загрузка." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Downloading: %@. You can listen right now. Don’t close the app while it’s downloading."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скачиваю: %@. Слушать можно уже сейчас. Не закрывайте приложение, пока идёт загрузка."
           }
         }
       }
@@ -19073,6 +19969,22 @@
         }
       }
     },
+    "Сменить" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сменить"
+          }
+        }
+      }
+    },
     "Сменить и удалить скачанное" : {
       "localizations" : {
         "en" : {
@@ -19517,6 +20429,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Сохранить тему"
+          }
+        }
+      }
+    },
+    "Справа — сколько читать" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reading time is on the right"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Справа — сколько читать"
           }
         }
       }
@@ -20269,6 +21197,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Текст из буфера обмена или набранный — в книгу"
+          }
+        }
+      }
+    },
+    "Текст книги ещё не скачан" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The book’s text isn’t downloaded yet"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Текст книги ещё не скачан"
           }
         }
       }
@@ -21057,6 +22001,22 @@
         }
       }
     },
+    "Удалить живую озвучку, %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete human narration, %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Удалить живую озвучку, %@"
+          }
+        }
+      }
+    },
     "Удалить закладку" : {
       "localizations" : {
         "en" : {
@@ -21085,6 +22045,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Удалить заметку"
+          }
+        }
+      }
+    },
+    "Удалить запись, %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete recording, %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Удалить запись, %@"
           }
         }
       }
@@ -21437,6 +22413,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Учу"
+          }
+        }
+      }
+    },
+    "Файл" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "File"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Файл"
           }
         }
       }
@@ -22833,6 +23825,22 @@
         }
       }
     },
+    "вчера, %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "yesterday, %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "вчера, %@"
+          }
+        }
+      }
+    },
     "вы" : {
       "localizations" : {
         "en" : {
@@ -23025,6 +24033,38 @@
         }
       }
     },
+    "дочитана" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "finished"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "дочитана"
+          }
+        }
+      }
+    },
+    "ещё %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ left"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ещё %@"
+          }
+        }
+      }
+    },
     "ещё не играли" : {
       "localizations" : {
         "en" : {
@@ -23053,6 +24093,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "женский"
+          }
+        }
+      }
+    },
+    "записана" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "recorded"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "записана"
+          }
+        }
+      }
+    },
+    "запись начата" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "recording started"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "запись начата"
           }
         }
       }
@@ -23441,6 +24513,22 @@
         }
       }
     },
+    "осталось ≈ %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "≈ %@ left"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "осталось ≈ %@"
+          }
+        }
+      }
+    },
     "перевод" : {
       "localizations" : {
         "en" : {
@@ -23501,6 +24589,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "подходит"
+          }
+        }
+      }
+    },
+    "пока без записи" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "not recorded yet"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "пока без записи"
           }
         }
       }
@@ -23645,6 +24749,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "сегодня"
+          }
+        }
+      }
+    },
+    "сегодня, %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "today, %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "сегодня, %@"
           }
         }
       }

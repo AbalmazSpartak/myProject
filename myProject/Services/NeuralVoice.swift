@@ -577,8 +577,9 @@ final class NeuralVoice {
     func bookVoice(language: String) -> BookVoice? {
         let language = Self.languageCode(language)
         let choice = bookChoice(language)
-        // Как читалось раньше — запоминаем, чтобы выбор не уплывал после скачиваний и удалений
-        if bookChoices[language] == nil { setBookChoice(language, choice) }
+        // Как читалось раньше — запоминаем, чтобы выбор не уплывал после скачиваний и удалений.
+        // Голосов ещё нет — это не выбор: первый скачанный начнёт читать сам
+        if bookChoices[language] == nil, choice != "system" || downloadedChoice(language) != nil { setBookChoice(language, choice) }
         if choice.hasPrefix("piper:") {
             guard let voice = PiperVoice(rawValue: String(choice.dropFirst(6))), voice.language == language,
                   piperPhase(language) == .ready, Self.installedPiper(language: language) == voice else { return nil }
@@ -590,6 +591,37 @@ final class NeuralVoice {
         if KokoroML.shared.isReady { return BookVoice(engine: .kokoroML(Self.kokoroName(id)), speaker: 0) }
         if phase == .ready, !kokoroTooSlow { return BookVoice(engine: .sherpa(.kokoro(Self.modelFolder)), speaker: Self.cpuSpeaker(id)) }
         return piperBookVoice(language: language)
+    }
+
+    /// Что с нейроголосом для книг на языке: читает их, скачан, но выключен, не скачан или такого языка нет
+    enum BookVoiceStatus { case on, off, missing, unavailable }
+
+    func bookVoiceStatus(_ language: String) -> BookVoiceStatus {
+        let language = Self.languageCode(language)
+        if bookVoice(language: language) != nil { return .on }
+        if downloadedChoice(language) != nil { return .off }
+        return PiperVoice.languages.contains { $0.code == language } ? .missing : .unavailable
+    }
+
+    /// Скачанный голос, который может читать книги на этом языке, — как строка выбора; nil — такого нет
+    private func downloadedChoice(_ language: String) -> String? {
+        if language == "en", KokoroML.shared.isReady || phase == .ready && !kokoroTooSlow { return "kokoro:\(selectedVoice)" }
+        guard piperPhase(language) == .ready else { return nil }
+        return Self.installedPiper(language: language).map { "piper:\($0.rawValue)" }
+    }
+
+    /// Книги на этом языке дальше читает скачанный голос, а не голос iPhone
+    func useDownloadedVoice(_ language: String) {
+        let language = Self.languageCode(language)
+        if let choice = downloadedChoice(language) { setBookChoice(language, choice) }
+    }
+
+    /// Собираются скачать голос для книг. Пока голосов не было, запоминался голос iPhone — это не выбор, скачанный его сменит
+    func forgetSystemFallback(_ language: String) {
+        let language = Self.languageCode(language)
+        guard bookChoices[language] == "system", downloadedChoice(language) == nil else { return }
+        bookChoices[language] = nil
+        UserDefaults.standard.removeObject(forKey: Self.bookChoiceKey(language))
     }
 
     /// Скачанный голос Piper для книг на этом языке — запасной, если фразу не смог прочитать Kokoro на нейроядре

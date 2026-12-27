@@ -2,7 +2,8 @@ import XCTest
 
 /// Пульт для Stream на симуляторе (scripts/ui-check): запускает приложение с выбранным оформлением и выполняет команды
 /// из файла — cmd.txt → выполнить → out.txt. Его запускает run.sh, команды шлёт drive.
-/// Окружение (из xcodebuild как TEST_RUNNER_…): UICHECK_DIR — папка для cmd/out, UICHECK_DESIGN — app_design (classic, sketch, glass)
+/// Окружение (из xcodebuild как TEST_RUNNER_…): UICHECK_DIR — папка для cmd/out, UICHECK_DESIGN — app_design (classic, sketch, glass),
+/// UICHECK_ARGS — ещё аргументы запуска через пробел (например, крупный текст)
 final class Driver: XCTestCase {
     let env = ProcessInfo.processInfo.environment
     lazy var dir = URL(fileURLWithPath: env["UICHECK_DIR"] ?? "/tmp/stream-ui-check")
@@ -11,8 +12,10 @@ final class Driver: XCTestCase {
     func testDrive() throws {
         executionTimeAllowance = 60 * 60 * 3
         continueAfterFailure = true
-        // Оформление — через аргументы запуска (UserDefaults, домен аргументов): на диске настройки не меняются
-        app.launchArguments = ["-app_design", env["UICHECK_DESIGN"] ?? "classic"]
+        // Оформление — через аргументы запуска (UserDefaults, домен аргументов): на диске настройки не меняются.
+        // Язык — тоже: шаги ищут русские подписи, а симулятор бывает на английском
+        app.launchArguments = ["-app_design", env["UICHECK_DESIGN"] ?? "classic", "-AppleLanguages", "(ru)", "-AppleLocale", "ru_RU"]
+            + (env["UICHECK_ARGS"] ?? "").split(separator: " ").map(String.init)
         app.launch()
         let fm = FileManager.default
         let cmdURL = dir.appendingPathComponent("cmd.txt")

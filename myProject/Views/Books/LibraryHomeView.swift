@@ -158,7 +158,7 @@ struct LibraryHomeView<Search: View>: View {
     static func progressLabel(_ book: Book) -> String {
         if book.progress <= 0 { return String(localized: "Не начата") }
         if book.progress >= 0.98 { return String(localized: "Прочитана") }
-        return "\(Int(book.progress * 100))%"
+        return "\(Int((book.progress * 100).rounded()))%"
     }
 
     /// Первые слова абзаца, на котором остановились (у непрочитанной книги цитаты нет)
@@ -170,7 +170,7 @@ struct LibraryHomeView<Search: View>: View {
             var index = 0
             for chapter in chapters {
                 if position < index + chapter.paragraphs.count {
-                    let words = chapter.paragraphs[position - index].split(whereSeparator: \.isWhitespace)
+                    let words = BookOutline.tidyStart(chapter.paragraphs[position - index]).split(whereSeparator: \.isWhitespace)
                     guard words.count >= 4 else { return nil }
                     var text = words.prefix(9).joined(separator: " ")
                     while let last = text.last, ".,;:!?…—-«»\"".contains(last) { text.removeLast() }

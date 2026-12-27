@@ -110,12 +110,14 @@ struct BookSearchView: View {
     let chapters: [BookChapter]
     @Binding var query: String
     /// Страницы есть (режим «Страницы»); в прокрутке «На странице» работает по всей главе
-    let isPaged: Bool
+    var isPaged = true
     let onSelect: (BookSearchResult) -> Void
-    /// Слово для подсветки на странице; пустое — подсветку снять
-    let onPageSearch: (String) -> Void
+    /// Слово для подсветки на странице; пустое — подсветку снять. nil — поиск со страницы книги: открытой страницы нет
+    var onPageSearch: ((String) -> Void)?
 
     @Environment(\.dismiss) private var dismiss
+    /// Названия глав без «CHAPTER IV» и не заглавными буквами
+    @State private var numbering = ChapterNumbering(titles: [])
     @State private var onPage = false
     @State private var results: [BookSearchResult] = []
     @State private var searchedQuery = ""
@@ -136,14 +138,16 @@ struct BookSearchView: View {
     var body: some View {
         NavigationStack {
             List {
-                Section {
-                    Picker("Где искать", selection: $onPage) {
-                        Text("По книге").tag(false)
-                        Text(isPaged ? "На странице" : "В главе").tag(true)
+                if onPageSearch != nil {
+                    Section {
+                        Picker("Где искать", selection: $onPage) {
+                            Text("По книге").tag(false)
+                            Text(isPaged ? "На странице" : "В главе").tag(true)
+                        }
+                        .pickerStyle(.segmented)
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets())
                     }
-                    .pickerStyle(.segmented)
-                    .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets())
                 }
                 if onPage {
                     Text(isPaged ? "Слово подсветится на странице и останется на ней при листании. Уберёте его кнопкой внизу."
@@ -204,13 +208,17 @@ struct BookSearchView: View {
             .onAppear { if query.isEmpty { isFocused = true } }
             .onSubmit(of: .search) { if onPage { dismiss() } }
             .onChange(of: onPage) { _, now in
-                if !now { onPageSearch("") }
+                if !now { onPageSearch?("") }
             }
             .task(id: "\(onPage)|\(query)") {
                 guard onPage else { return }
                 try? await Task.sleep(for: .milliseconds(300))
                 guard !Task.isCancelled else { return }
-                onPageSearch(query.trimmingCharacters(in: .whitespacesAndNewlines))
+                onPageSearch?(query.trimmingCharacters(in: .whitespacesAndNewlines))
+            }
+            .task {
+                let chapters = chapters
+                numbering = await Task.detached(priority: .userInitiated) { ChapterNumbering(chapters: chapters) }.value
             }
             // Ищем, когда перестали печатать; книга — в фоне, экран не тормозит
             .task(id: query) {
@@ -228,8 +236,6 @@ struct BookSearchView: View {
     }
 
     private func chapterTitle(_ index: Int) -> String {
-        let title = chapters.indices.contains(index) ? chapters[index].title.trimmingCharacters(in: .whitespacesAndNewlines) : ""
-        guard !title.isEmpty else { return String(localized: "Глава \(index + 1)") }
-        return ChapterNumbering.cleanTitle(title) ?? title
+        numbering.name(for: index, title: chapters.indices.contains(index) ? chapters[index].title : "")
     }
 }

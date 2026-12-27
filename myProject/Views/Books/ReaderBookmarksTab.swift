@@ -90,7 +90,7 @@ struct ReaderBookmarksTab: View {
                 SketchEditorSheet(quote: entry.sketch.quote, initial: entry.sketch.drawing,
                                   place: placeLine(book: entry.book, paragraph: entry.sketch.paragraph),
                                   onSave: { saveSketch(entry, drawing: $0) },
-                                  onDelete: { removeSketch(entry) },
+                                  onDelete: { saveSketch(entry, drawing: nil) },
                                   onGoTo: { pendingPlace = (entry.book, entry.sketch.paragraph) })
                     .appThemedColorScheme()
             }
@@ -140,22 +140,9 @@ struct ReaderBookmarksTab: View {
         openedBook = book
     }
 
-    private func saveSketch(_ entry: SketchEntry, drawing: PKDrawing) {
-        var ink = entry.book.ink
-        if drawing.strokes.isEmpty {
-            ink.sketches.removeAll { $0.id == entry.sketch.id }
-        } else if let index = ink.sketches.firstIndex(where: { $0.id == entry.sketch.id }) {
-            ink.sketches[index].drawing = drawing.dataRepresentation()
-            ink.sketches[index].edited = Date()
-        }
-        entry.book.ink = ink
-        modelContext.saveReporting()
-    }
-
-    private func removeSketch(_ entry: SketchEntry) {
-        var ink = entry.book.ink
-        ink.sketches.removeAll { $0.id == entry.sketch.id }
-        entry.book.ink = ink
+    /// nil — удалить заметку
+    private func saveSketch(_ entry: SketchEntry, drawing: PKDrawing?) {
+        entry.book.updateSketch(entry.sketch.id, drawing: drawing)
         modelContext.saveReporting()
     }
 
@@ -171,5 +158,20 @@ struct ReaderBookmarksTab: View {
             }
         }.value
         for (id, place) in loaded { places[id] = place }
+    }
+}
+
+extension Book {
+    /// Рукописную заметку поправили; nil или стёртый целиком лист — заметки больше нет
+    func updateSketch(_ id: UUID, drawing: PKDrawing?) {
+        var ink = ink
+        if let drawing, !drawing.strokes.isEmpty {
+            guard let index = ink.sketches.firstIndex(where: { $0.id == id }) else { return }
+            ink.sketches[index].drawing = drawing.dataRepresentation()
+            ink.sketches[index].edited = Date()
+        } else {
+            ink.sketches.removeAll { $0.id == id }
+        }
+        self.ink = ink
     }
 }

@@ -4,6 +4,7 @@
 #
 #   ./scripts/ui-check/run.sh classic            → build/ui-check/classic/{light,dark}/NN-экран.{png,controls.txt}
 #   ./scripts/ui-check/run.sh glass [папка]
+#   THEMES=dark ./scripts/ui-check/run.sh glass   → только тёмная тема
 #
 # Перед запуском собери Stream для симулятора (CLAUDE.md, с -derivedDataPath build/DerivedData). Приложение ставится
 # начисто, книга — «Pride and Prejudice» с Project Gutenberg (скачивается один раз в build/ui-check/book).
@@ -12,13 +13,12 @@ set -u
 DESIGN=${1:-classic}
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 OUT=${2:-$ROOT/build/ui-check/$DESIGN}
+THEMES=(${=THEMES:-light dark})
 HERE=$ROOT/scripts/ui-check
-WORK=$ROOT/build/ui-check/work
 APP=$ROOT/build/DerivedData/Build/Products/Debug-iphonesimulator/myProject.app
 BUNDLE=com.personalteam.stream
 BOOK=$ROOT/build/ui-check/book/pride-and-prejudice.epub
-export UICHECK_DIR=$WORK/driver
-FAILS=$OUT/problems.txt
+FAILS=$OUT/problems-${(j:-:)THEMES}.txt
 
 [ -d "$APP" ] || { echo "Нет сборки для симулятора: $APP"; exit 1; }
 UDID=$(xcrun simctl list devices available -j | SIM_NAME="${SIM_NAME:-iPhone 17}" python3 -c '
@@ -29,8 +29,13 @@ found = [(rt, d["udid"]) for rt, ds in devices.items() if "iOS" in rt for d in d
 print(sorted(found)[-1][1] if found else "")')
 [ -n "$UDID" ] || { echo "Нет симулятора «${SIM_NAME:-iPhone 17}»"; exit 1; }
 
-echo "Оформление: $DESIGN · симулятор $UDID · результат: $OUT"
-rm -rf "$OUT" "$UICHECK_DIR"; mkdir -p "$OUT" "$UICHECK_DIR" "$(dirname $BOOK)"
+# У каждого симулятора своя рабочая папка: проходы на разных симуляторах не мешают друг другу
+WORK=$ROOT/build/ui-check/work/$UDID
+export UICHECK_DIR=$WORK/driver
+
+echo "Оформление: $DESIGN · темы: $THEMES · симулятор $UDID · результат: $OUT"
+for theme in $THEMES; do rm -rf "$OUT/$theme"; done
+rm -rf "$UICHECK_DIR"; mkdir -p "$OUT" "$UICHECK_DIR" "$(dirname $BOOK)"
 : > $FAILS
 
 if [ ! -s "$BOOK" ]; then
@@ -40,14 +45,14 @@ fi
 xcrun simctl boot $UDID 2>/dev/null
 xcrun simctl bootstatus $UDID -b > /dev/null
 xcrun simctl status_bar $UDID override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
-xcrun simctl ui $UDID appearance light
+xcrun simctl ui $UDID appearance ${THEMES[1]}
 xcrun simctl uninstall $UDID $BUNDLE 2>/dev/null
 xcrun simctl install $UDID "$APP" || exit 1
 
 # Пульт: собрать (быстро, если уже собран) и запустить в фоне — он сам запускает Stream с нужным оформлением
 xcodebuild -project $HERE/Driver/Driver.xcodeproj -scheme Driver -destination "id=$UDID" -derivedDataPath $WORK/dd build-for-testing > $WORK/driver-build.log 2>&1 \
   || { echo "Пульт не собрался: $WORK/driver-build.log"; exit 1; }
-TEST_RUNNER_UICHECK_DIR=$UICHECK_DIR TEST_RUNNER_UICHECK_DESIGN=$DESIGN \
+TEST_RUNNER_UICHECK_DIR=$UICHECK_DIR TEST_RUNNER_UICHECK_DESIGN=$DESIGN TEST_RUNNER_UICHECK_ARGS="${UICHECK_ARGS:-}" \
   xcodebuild -project $HERE/Driver/Driver.xcodeproj -scheme Driver -destination "id=$UDID" -derivedDataPath $WORK/dd test-without-building > $WORK/driver-test.log 2>&1 &
 RUNNER=$!
 for i in $(seq 1 240); do [ -f $UICHECK_DIR/ready.txt ] && break; sleep 0.5; done
@@ -63,7 +68,7 @@ step() {
 
 # Книга: открыть файл — Stream добавит её и откроет читалку; дальше глава 4 (обычный текст) и в библиотеку.
 # Из ~/Documents симулятор файл не откроет (Operation not permitted) — открываем копию из /tmp
-OPEN=/tmp/stream-ui-check-book.epub
+OPEN=/tmp/stream-ui-check-$UDID.epub
 cp "$BOOK" $OPEN
 xcrun simctl openurl $UDID "file://$OPEN" || { echo "Книга не открылась"; $HERE/drive quit > /dev/null; exit 1; }
 step "wait 8" "tap Меню" "wait 1.5" "tap Все главы" "wait 1.5" "tap Глава 4" "wait 2" "tapxy 201 87" "wait 1" "tap Книги" "wait 2"
@@ -93,11 +98,13 @@ pass() {
        "tap Библиотека" "wait 1.5"
 }
 
-pass light
-xcrun simctl ui $UDID appearance dark
-# Тема меняется не сразу: раньше первый тёмный кадр иногда выходил светлым
-step "wait 4"
-pass dark
+first=1
+for theme in $THEMES; do
+  # Тема меняется не сразу: раньше первый тёмный кадр иногда выходил светлым
+  [ $first = 1 ] || { xcrun simctl ui $UDID appearance $theme; step "wait 4"; }
+  first=0
+  pass $theme
+done
 
 $HERE/drive quit > /dev/null
 wait $RUNNER 2>/dev/null
@@ -105,7 +112,9 @@ xcrun simctl ui $UDID appearance light
 xcrun simctl status_bar $UDID clear
 xcrun simctl shutdown $UDID
 
-count=$(ls $OUT/*/*.controls.txt 2>/dev/null | wc -l | tr -d ' ')
-echo "Экранов снято: $count из 34"
+count=0
+for theme in $THEMES; do count=$((count + $(ls $OUT/$theme/*.controls.txt 2>/dev/null | wc -l))); done
+want=$((17 * ${#THEMES}))
+echo "Экранов снято: $count из $want"
 if [ -s $FAILS ]; then echo "Шаги с ошибками ($FAILS):"; cat $FAILS; exit 1; fi
-[ "$count" = 34 ] || exit 1
+[ "$count" = "$want" ] || exit 1

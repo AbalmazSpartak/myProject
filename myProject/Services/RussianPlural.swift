@@ -1,7 +1,7 @@
 import Foundation
 
 /// Русские числительные с существительными: «1 слово», «2 слова», «5 слов»
-enum RussianPlural {
+nonisolated enum RussianPlural {
     /// Форма по числу: one — 1, 21; few — 2–4; many — 0, 5–20 и 11–14
     static func form(_ count: Int, one: String, few: String, many: String) -> String {
         let lastTwo = abs(count) % 100, last = abs(count) % 10

@@ -19,6 +19,38 @@ struct TappedWord: Identifiable {
     var example: BookExample.Draft?
 }
 
+/// Заглянули в другое место книги — к пометке, герою, найденному: где остановились до этого. Ушли, не перелистнув, — вернуть как было
+struct Glance {
+    private let position: Int
+    private let furthest: Int
+    private let date: Date?
+    /// Приложение свернули: место, которое смотрели
+    private var seen: Int?
+
+    init(from book: Book) {
+        position = book.position
+        furthest = book.furthest
+        date = book.lastOpenedAt
+    }
+
+    func restore(_ book: Book) {
+        book.position = position
+        book.furthest = furthest
+        book.lastOpenedAt = date
+    }
+
+    /// Свернули приложение — iPhone может закрыть его насовсем: в книге уже прежнее место. Вернулись — снова то, которое смотрели
+    mutating func appIsActive(_ isActive: Bool, _ book: Book) {
+        if isActive {
+            if let seen { book.position = seen }
+            seen = nil
+        } else if seen == nil {
+            seen = book.position
+            restore(book)
+        }
+    }
+}
+
 /// Читалка: глава прокручивается, нажатие на слово — перевод; место чтения запоминается
 struct BookReaderView: View {
     @Environment(\.dismiss) var dismiss
@@ -30,8 +62,10 @@ struct BookReaderView: View {
     var listenFromChapter: Int?
     /// С какого места главы listenFromChapter (доля текста, пришла из записи LibriVox); nil — с начала главы
     var listenFromFraction: Double?
-    /// Открыть плеер живого голоса (из «Аудио» или с карточки «Живой голос»), а не озвучку текста
+    /// Открыть плеер живого голоса (из «Аудио» или со страницы книги), а не озвучку текста
     var opensLive = false
+    /// Открыть текст на этом месте: главу, пометку, героя или найденное поиском на странице книги
+    var opensAt: BookPlace?
     @State private var didSetUpListening = false
     @State var livePlayer = LiveAudioPlayer.shared
     @State var transcriber = LiveTranscriber.shared
@@ -63,6 +97,9 @@ struct BookReaderView: View {
     @State var openedFigure: ReaderFigureItem?
     /// Номера глав для показа в шапке и оглавлении (считаются один раз на набор глав)
     @State var numbering = ChapterNumbering(titles: [])
+    /// Заглянули в другое место со страницы книги; nil — читают отсюда (перелистнули, слушают)
+    @State var glance: Glance?
+    @Environment(\.scenePhase) private var scenePhase
     /// С какого абзаца книги начинается каждая глава
     @State var chapterStarts: [Int] = []
     @State var chapterIndex = 0
@@ -219,254 +256,7 @@ struct BookReaderView: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            // Место под шапку — всегда одной высоты: свёрнута она или нет, текст не перекрывается и страница не прыгает
-            ZStack {
-                if inkController.isDrawing {
-                    InkDrawingHeader(controller: inkController, textColor: style.text, onDone: finishDrawing)
-                        .transition(.opacity)
-                } else if isChromeHidden {
-                    compactTitle
-                        .transition(.opacity)
-                } else {
-                    header
-                        .transition(.opacity)
-                }
-            }
-            .frame(height: Self.barHeight)
-            if AppDesign.isSketch {
-                // «Скетч»: линия под шапкой потолще и в цвет текста страницы — как линия над нижней панелью
-                Rectangle().fill(style.text.opacity(isChromeHidden ? 0 : 0.55)).frame(height: NewStyle.lineWidth)
-            } else {
-                // «Стекло»: у капсул шапки свой край — линии нет, но место под неё то же, текст не сдвигается
-                Divider().opacity(isChromeHidden || AppDesign.isGlass ? 0 : 0.4)
-            }
-            if let linkedParagraphs, style.layout == .pages, let chapter {
-                ReaderPagedText(
-                    chapterID: chapterIndex,
-                    paragraphs: linkedParagraphs,
-                    plainParagraphs: chapter.paragraphs,
-                    readerFont: style.typeface,
-                    fontSize: style.fontSize,
-                    textColor: style.text,
-                    lineSpacing: style.lineSpacing,
-                    paragraphStyle: style.paragraph,
-                    pageSetup: style.page,
-                    bookFraction: { paragraph in
-                        guard book.paragraphCount > 0, chapterStarts.indices.contains(chapterIndex) else { return 0 }
-                        return min(1, Double(chapterStarts[chapterIndex] + paragraph) / Double(book.paragraphCount))
-                    },
-                    startParagraph: startParagraph,
-                    hasPrevious: chapterIndex > 0,
-                    hasNext: chapterIndex + 1 < chapters.count,
-                    curl: style.pageTurn == .curl,
-                    animated: style.pageTurn != .instant,
-                    background: style.background,
-                    speech: speech,
-                    mark: mark,
-                    bookTitle: book.title,
-                    language: language,
-                    onVisible: rememberVisiblePlace,
-                    onPageParagraphs: { pageParagraphs.range = $0 },
-                    passage: bookPassage,
-                    bookmarked: chapterBookmarks,
-                    onBackgroundTap: toggleChrome,
-                    onPageTurn: { setChromeHidden(true) },
-                    onTap: handleTap,
-                    onSelectionStart: { setChromeHidden(true) },
-                    onSelectionChange: { isSelectingText = $0 },
-                    onNote: { text, paragraph, range in
-                        guard chapterStarts.indices.contains(chapterIndex) else { return }
-                        noteText = ""
-                        noteColor = .last
-                        noteDraft = NoteDraft(text: text, paragraph: chapterStarts[chapterIndex] + paragraph, range: range)
-                    },
-                    onHighlight: { text, paragraph, range, color, style in
-                        applyHighlight(text: text, paragraph: paragraph, range: range, color: color, style: style)
-                    },
-                    onRemoveHighlight: { removeHighlight(paragraph: $0, range: $1) },
-                    onSearch: { query in
-                        searchQuery = query
-                        isShowingSearch = true
-                    },
-                    noted: chapterNotedRanges,
-                    onPrevious: { go(to: chapterIndex - 1, atEnd: true) },
-                    onNext: { go(to: chapterIndex + 1) },
-                    bottomInset: bottomOverlayHeight,
-                    ink: inkHidden ? [] : chapterInk,
-                    sketches: inkHidden ? [] : chapterSketches,
-                    isDrawing: inkController.isDrawing,
-                    inkController: inkController,
-                    onInkChange: replaceInk,
-                    onSketch: { text, paragraph, range in newSketch(text: text, paragraph: paragraph, location: range.location) },
-                    onOpenSketch: openSketch,
-                    chapterCache: chapterCache,
-                    linkedVersion: linkedVersion,
-                    startsAtEnd: opensAtEndOf == chapterIndex,
-                    plainChapter: { chapters.indices.contains($0) ? chapters[$0].paragraphs : nil },
-                    figures: figures,
-                    onFigure: openFigure,
-                    autoScroll: autoScroll,
-                    pages: readyPages?.pages ?? [],
-                    page: readyPages?.page ?? 0,
-                    paginatedKey: readyPages?.key ?? ""
-                )
-                .equatable()
-                .id("\(chapterIndex)-\(style.phonicsID)-\(themeSwitchID)-\(contentVersion)")
-            } else if let linkedParagraphs {
-                ReaderChapterText(
-                    chapterID: chapterIndex,
-                    paragraphs: linkedParagraphs,
-                    font: style.typeface.font(size: style.fontSize),
-                    textColor: style.text,
-                    lineSpacing: style.lineSpacing,
-                    startParagraph: startParagraph,
-                    speech: speech,
-                    mark: mark,
-                    translations: showsParallel ? chapterTranslations : [],
-                    translationFont: style.typeface.font(size: style.fontSize * 0.86),
-                    onShiftTranslation: shiftTranslation,
-                    bookmarked: chapterBookmarks,
-                    onScrollDirection: { setChromeHidden($0) },
-                    onVisible: rememberVisiblePlace,
-                    onTap: handleTap,
-                    plainParagraphs: chapter?.paragraphs ?? [],
-                    uiFont: style.typeface.uiFont(size: style.fontSize),
-                    paragraphStyle: style.paragraph,
-                    bookTitle: book.title,
-                    language: language,
-                    passage: bookPassage,
-                    onSelectionStart: {
-                        isSelectingText = true
-                        setChromeHidden(true)
-                    },
-                    onSelectionEnd: {
-                        isSelectingText = false
-                        setChromeHidden(false)
-                    },
-                    onNote: { text, paragraph, range in
-                        guard chapterStarts.indices.contains(chapterIndex) else { return }
-                        noteText = ""
-                        noteColor = .last
-                        noteDraft = NoteDraft(text: text, paragraph: chapterStarts[chapterIndex] + paragraph, range: range)
-                    },
-                    onSketch: { text, paragraph, range in newSketch(text: text, paragraph: paragraph, location: range.location) },
-                    onHighlight: { text, paragraph, range, color, style in
-                        applyHighlight(text: text, paragraph: paragraph, range: range, color: color, style: style)
-                    },
-                    onRemoveHighlight: { removeHighlight(paragraph: $0, range: $1) },
-                    onSearch: { query in
-                        searchQuery = query
-                        isShowingSearch = true
-                    },
-                    noted: chapterNotedRanges,
-                    bottomInset: scrollBottomInset,
-                    panelInset: scrollBottomInset - bottomBarHeight,
-                    figures: figures,
-                    background: style.background,
-                    onFigure: openFigure,
-                    autoScroll: autoScroll,
-                    onAutoScrollEnd: {
-                        if chapterIndex + 1 < chapters.count { go(to: chapterIndex + 1) } else { autoScroll.stop() }
-                    }
-                ) {
-                    chapterNavigation
-                }
-                .equatable()
-                .id("\(chapterIndex)-\(style.phonicsID)-\(themeSwitchID)-\(showsParallel)-\(translationVersion)-\(contentVersion)-\(linkedVersion)")
-            } else {
-                Spacer()
-                ProgressView()
-                Spacer()
-            }
-        }
-        .background(style.background.ignoresSafeArea())
-        // Тёмная тема книги — светлые часы и батарея в статус-баре.
-        // Тема задаётся всему окну и снимается только после ухода читалки с экрана, поэтому при выходе
-        // сразу ставим тему приложения: страница книги и библиотека выезжают уже в своей теме, без перерисовки
-        .preferredColorScheme(isLeaving ? AppTheme.colorScheme : style.colorScheme)
-        .background(BackSwipeWatcher(onBegin: { isLeaving = true }, onCancel: { isLeaving = false }))
-        .readableColumn(PadLayout.readerWidth)
-        // Шрифт книги (EPUB) знает только читалка этой книги — подставляем его до первой разбивки на страницы
-        .onAppear { style = .current(book: book.id) }
-        .onAppear(perform: setUpListening)
-        // Ход добавления книги читалка показывает в своей шапке, у ▶ — общая капсула вверху экрана прячется
-        .bookImportHost()
-        .task {
-            // Выражения базы для окна слова разбираются заранее, в фоне: первое нажатие на слово их уже не ждёт
-            Task.detached(priority: .utility) { _ = BookPhrases.bundled.count }
-            await open()
-            speech.onChapterEnd = {
-                // Таймер сна «в конце главы» — дальше не читаем
-                if sleep == .chapterEnd {
-                    setSleep(.off)
-                    speech.stop()
-                    return
-                }
-                guard chapterIndex + 1 < chapters.count else { speech.stop(); return }
-                continuesReading = true
-                startParagraph = 0
-                chapterIndex += 1
-                book.position = chapterStarts[chapterIndex]
-                book.furthest = max(book.furthest, book.position)
-            }
-        }
-        // Диктор читает — подсветка слова в тексте, текст листается за ним (и переходит на следующую главу вместе с записью)
-        .onChange(of: livePlayer.time) { _, time in followRecording(at: time) }
-        .onChange(of: livePlayer.section) { _, _ in loadLiveMarks() }
-        .onChange(of: transcriber.finished) { _, _ in loadLiveMarks() }
-        // Глава докачалась, пока её слушают, — готовим подсветку
-        .onChange(of: liveDownloader.job?.done) { _, _ in loadLiveMarks() }
-        .onChange(of: playerVoice) { _, voice in
-            if voice == .live { loadLiveMarks() } else { liveMarks = [] }
-        }
-        // Место чтения — по абзацу, который читает голос: под плеером текст не виден и прокруткой место не запоминается
-        .onChange(of: speech.paragraph) { _, _ in rememberSpeechPlace() }
-        .onDisappear {
-            // Вышли из книги посреди рисования — нарисованное сохраняем
-            if inkController.isDrawing {
-                inkController.flush()
-                inkController.isDrawing = false
-            }
-            sleepTask?.cancel()
-            // Вышли из плеера или посреди чтения вслух — место озвучки; на паузе в тексте место уже по прокрутке
-            if isShowingPlayer || speech.isPlaying { rememberSpeechPlace() }
-            speech.stop()
-            if autoScroll.isRunning { UIApplication.shared.isIdleTimerDisabled = false }
-            autoScroll.stop()
-            // Фоновые звуки играют только в книге
-            if AmbientPlayer.shared.isPlaying { AmbientPlayer.shared.pause() }
-            // Вышли из книги — диктор тоже замолкает, как и нейроголос: звука, которым нечем управлять, не остаётся
-            if livePlayer.isCurrent(book.id) { livePlayer.pause() }
-        }
-        .onChange(of: speechSpeed) { _, _ in
-            speech.speedChanged()
-            warmUpSpeech()
-        }
-        // Открыли плеер — первые фразы готовятся заранее
-        .onChange(of: isShowingPlayer) { _, shown in if shown { warmUpSpeech() } }
-        // Голос сменился сам (Kokoro не успевает) — коротко говорим об этом
-        .overlay(alignment: .bottom) {
-            if let notice = speech.notice {
-                Text(notice)
-                    .scaledFont(size: 14)
-                    .foregroundColor(.white)
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 10)
-                    .background(Color.black.opacity(0.8), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    .padding(.horizontal, 20)
-                    .padding(.bottom, 40)
-                    .onTapGesture { speech.notice = nil }
-                    .transition(.opacity)
-            }
-        }
-        .animation(.easeInOut, value: speech.notice)
-        .task(id: speech.notice) {
-            guard speech.notice != nil else { return }
-            try? await Task.sleep(for: .seconds(6))
-            speech.notice = nil
-        }
+        session
         // Глава готовится, когда главы загружены и при каждой смене главы
         .task(id: "\(chapters.count)-\(chapterIndex)-\(style.phonicsID)-\(themeSwitchID)-\(contentVersion)-\(statusVersion)") { await prepareChapter() }
         .sheet(item: $tappedWord, onDismiss: {
@@ -516,7 +306,7 @@ struct BookReaderView: View {
                                 }
                             }
                     } else if let chapter {
-                        ReaderPlayerView(book: book, chapterTitle: chapter.title,
+                        ReaderPlayerView(book: book, chapterTitle: numbering.name(for: chapterIndex, title: chapter.title),
                                          chapterLabel: numbering.label(for: chapterIndex, title: chapter.title),
                                          chapterNumber: chapterIndex + 1, chapterCount: chapters.count,
                                          paragraphs: chapter.paragraphs, speech: speech, speed: $speechSpeed,
@@ -585,7 +375,7 @@ struct BookReaderView: View {
         // Фоновые звуки: панель из меню «Режим чтения»; под голос — тише
         .modifier(ReaderAmbientHost(isShowing: $isShowingAmbient, isVoicePlaying: speech.isPlaying || livePlayer.isPlaying))
         // Быстрое чтение: окно «с какого места», потом экран со словами
-        .modifier(ReaderRSVPHost(isChoosing: $isChoosingRSVP, book: book, chapters: chapters, chapterIndex: chapterIndex,
+        .modifier(ReaderRSVPHost(isChoosing: $isChoosingRSVP, book: book, chapters: chapters, numbering: numbering, chapterIndex: chapterIndex,
                                  pageParagraph: rsvpPageParagraph, style: style, figures: figures, language: speech.language,
                                  onOpen: prepareRSVP))
         .overlay(alignment: .bottom) {
@@ -719,6 +509,280 @@ struct BookReaderView: View {
         .environment(\.glassPageTone, AppDesign.isGlass ? GlassPageTone(color: style.background, isDark: pageIsDark) : nil)
     }
 
+    /// Страница книги и её жизнь: открытие, место чтения, голос, закрытие.
+    /// Окна, плеер и панели — в body, шапка и текст — в page: одним выражением это слишком долго для компилятора
+    private var session: some View {
+        page
+        // Шрифт книги (EPUB) знает только читалка этой книги — подставляем его до первой разбивки на страницы
+        .onAppear { style = .current(book: book.id) }
+        .onAppear(perform: setUpListening)
+        // Ход добавления книги читалка показывает в своей шапке, у ▶ — общая капсула вверху экрана прячется
+        .bookImportHost()
+        .task {
+            // Выражения базы для окна слова разбираются заранее, в фоне: первое нажатие на слово их уже не ждёт
+            Task.detached(priority: .utility) { _ = BookPhrases.bundled.count }
+            await open()
+            speech.onChapterEnd = {
+                // Таймер сна «в конце главы» — дальше не читаем
+                if sleep == .chapterEnd {
+                    setSleep(.off)
+                    speech.stop()
+                    return
+                }
+                guard chapterIndex + 1 < chapters.count else { speech.stop(); return }
+                continuesReading = true
+                startParagraph = 0
+                chapterIndex += 1
+                book.position = chapterStarts[chapterIndex]
+                book.furthest = max(book.furthest, book.position)
+            }
+        }
+        // Диктор читает — подсветка слова в тексте, текст листается за ним (и переходит на следующую главу вместе с записью)
+        .onChange(of: livePlayer.time) { _, time in followRecording(at: time) }
+        .onChange(of: livePlayer.section) { _, _ in loadLiveMarks() }
+        .onChange(of: transcriber.finished) { _, _ in loadLiveMarks() }
+        // Глава докачалась, пока её слушают, — готовим подсветку
+        .onChange(of: liveDownloader.job?.done) { _, _ in loadLiveMarks() }
+        .onChange(of: playerVoice) { _, voice in
+            if voice == .live { loadLiveMarks() } else { liveMarks = [] }
+        }
+        // Место чтения — по абзацу, который читает голос: под плеером текст не виден и прокруткой место не запоминается
+        .onChange(of: speech.paragraph) { _, _ in rememberSpeechPlace() }
+        .onDisappear {
+            // «Вы остановились здесь» на странице книги — когда закрыли, а не когда открыли
+            book.lastOpenedAt = Date()
+            // Вышли из книги посреди рисования — нарисованное сохраняем
+            if inkController.isDrawing {
+                inkController.flush()
+                inkController.isDrawing = false
+            }
+            sleepTask?.cancel()
+            // Вышли из плеера или посреди чтения вслух — место озвучки; на паузе в тексте место уже по прокрутке
+            if isShowingPlayer || speech.isPlaying { rememberSpeechPlace() }
+            // Со страницы книги только заглянули в другое место — читать дальше оттуда, где остановились
+            glance?.restore(book)
+            speech.stop()
+            if autoScroll.isRunning { UIApplication.shared.isIdleTimerDisabled = false }
+            autoScroll.stop()
+            // Фоновые звуки играют только в книге
+            if AmbientPlayer.shared.isPlaying { AmbientPlayer.shared.pause() }
+            // Вышли из книги — диктор тоже замолкает, как и нейроголос: звука, которым нечем управлять, не остаётся
+            if livePlayer.isCurrent(book.id) { livePlayer.pause() }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            guard glance != nil, phase != .inactive else { return }
+            glance?.appIsActive(phase == .active, book)
+            // Сразу на диск: закрытое в фоне приложение само уже не сохранит
+            if phase == .background { modelContext.saveReporting() }
+        }
+        .onChange(of: speechSpeed) { _, _ in
+            speech.speedChanged()
+            warmUpSpeech()
+        }
+        // Открыли плеер — первые фразы готовятся заранее
+        .onChange(of: isShowingPlayer) { _, shown in if shown { warmUpSpeech() } }
+        // Голос сменился сам (Kokoro не успевает) — коротко говорим об этом
+        .overlay(alignment: .bottom) {
+            if let notice = speech.notice {
+                Text(notice)
+                    .scaledFont(size: 14)
+                    .foregroundColor(.white)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 10)
+                    .background(Color.black.opacity(0.8), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .padding(.horizontal, 20)
+                    .padding(.bottom, 40)
+                    .onTapGesture { speech.notice = nil }
+                    .transition(.opacity)
+            }
+        }
+        .animation(.easeInOut, value: speech.notice)
+        .task(id: speech.notice) {
+            guard speech.notice != nil else { return }
+            try? await Task.sleep(for: .seconds(6))
+            speech.notice = nil
+        }
+    }
+
+    /// Шапка и текст главы
+    private var page: some View {
+        VStack(spacing: 0) {
+            // Место под шапку — всегда одной высоты: свёрнута она или нет, текст не перекрывается и страница не прыгает
+            ZStack {
+                if inkController.isDrawing {
+                    InkDrawingHeader(controller: inkController, textColor: style.text, onDone: finishDrawing)
+                        .transition(.opacity)
+                } else if isChromeHidden {
+                    compactTitle
+                        .transition(.opacity)
+                } else {
+                    header
+                        .transition(.opacity)
+                }
+            }
+            .frame(height: Self.barHeight)
+            if AppDesign.isSketch {
+                // «Скетч»: линия под шапкой потолще и в цвет текста страницы — как линия над нижней панелью
+                Rectangle().fill(style.text.opacity(isChromeHidden ? 0 : 0.55)).frame(height: NewStyle.lineWidth)
+            } else {
+                // «Стекло»: у капсул шапки свой край — линии нет, но место под неё то же, текст не сдвигается
+                Divider().opacity(isChromeHidden || AppDesign.isGlass ? 0 : 0.4)
+            }
+            if let linkedParagraphs, style.layout == .pages, let chapter {
+                ReaderPagedText(
+                    chapterID: chapterIndex,
+                    paragraphs: linkedParagraphs,
+                    plainParagraphs: chapter.paragraphs,
+                    readerFont: style.typeface,
+                    fontSize: style.fontSize,
+                    textColor: style.text,
+                    lineSpacing: style.lineSpacing,
+                    paragraphStyle: style.paragraph,
+                    pageSetup: style.page,
+                    bookFraction: { paragraph in
+                        guard book.paragraphCount > 0, chapterStarts.indices.contains(chapterIndex) else { return 0 }
+                        return min(1, Double(chapterStarts[chapterIndex] + paragraph) / Double(book.paragraphCount))
+                    },
+                    startParagraph: startParagraph,
+                    hasPrevious: chapterIndex > 0,
+                    hasNext: chapterIndex + 1 < chapters.count,
+                    curl: style.pageTurn == .curl,
+                    animated: style.pageTurn != .instant,
+                    background: style.background,
+                    speech: speech,
+                    mark: mark,
+                    bookTitle: book.title,
+                    language: language,
+                    onVisible: rememberVisiblePlace,
+                    onPageParagraphs: { pageParagraphs.range = $0 },
+                    passage: bookPassage,
+                    bookmarked: chapterBookmarks,
+                    onBackgroundTap: toggleChrome,
+                    onPageTurn: {
+                        glance = nil
+                        setChromeHidden(true)
+                    },
+                    onTap: handleTap,
+                    onSelectionStart: { setChromeHidden(true) },
+                    onSelectionChange: { isSelectingText = $0 },
+                    onNote: { text, paragraph, range in
+                        guard chapterStarts.indices.contains(chapterIndex) else { return }
+                        noteText = ""
+                        noteColor = .last
+                        noteDraft = NoteDraft(text: text, paragraph: chapterStarts[chapterIndex] + paragraph, range: range)
+                    },
+                    onHighlight: { text, paragraph, range, color, style in
+                        applyHighlight(text: text, paragraph: paragraph, range: range, color: color, style: style)
+                    },
+                    onRemoveHighlight: { removeHighlight(paragraph: $0, range: $1) },
+                    onSearch: { query in
+                        searchQuery = query
+                        isShowingSearch = true
+                    },
+                    noted: chapterNotedRanges,
+                    onPrevious: { go(to: chapterIndex - 1, atEnd: true) },
+                    onNext: { go(to: chapterIndex + 1) },
+                    bottomInset: bottomOverlayHeight,
+                    ink: inkHidden ? [] : chapterInk,
+                    sketches: inkHidden ? [] : chapterSketches,
+                    isDrawing: inkController.isDrawing,
+                    inkController: inkController,
+                    onInkChange: replaceInk,
+                    onSketch: { text, paragraph, range in newSketch(text: text, paragraph: paragraph, location: range.location) },
+                    onOpenSketch: openSketch,
+                    chapterCache: chapterCache,
+                    linkedVersion: linkedVersion,
+                    startsAtEnd: opensAtEndOf == chapterIndex,
+                    plainChapter: { chapters.indices.contains($0) ? chapters[$0].paragraphs : nil },
+                    figures: figures,
+                    onFigure: openFigure,
+                    autoScroll: autoScroll,
+                    pages: readyPages?.pages ?? [],
+                    page: readyPages?.page ?? 0,
+                    paginatedKey: readyPages?.key ?? ""
+                )
+                .equatable()
+                .id("\(chapterIndex)-\(style.phonicsID)-\(themeSwitchID)-\(contentVersion)")
+            } else if let linkedParagraphs {
+                ReaderChapterText(
+                    chapterID: chapterIndex,
+                    paragraphs: linkedParagraphs,
+                    font: style.typeface.font(size: style.fontSize),
+                    textColor: style.text,
+                    lineSpacing: style.lineSpacing,
+                    startParagraph: startParagraph,
+                    speech: speech,
+                    mark: mark,
+                    translations: showsParallel ? chapterTranslations : [],
+                    translationFont: style.typeface.font(size: style.fontSize * 0.86),
+                    onShiftTranslation: shiftTranslation,
+                    bookmarked: chapterBookmarks,
+                    onScrollDirection: { setChromeHidden($0) },
+                    onVisible: {
+                        glance = nil
+                        rememberVisiblePlace($0)
+                    },
+                    onTap: handleTap,
+                    plainParagraphs: chapter?.paragraphs ?? [],
+                    uiFont: style.typeface.uiFont(size: style.fontSize),
+                    paragraphStyle: style.paragraph,
+                    bookTitle: book.title,
+                    language: language,
+                    passage: bookPassage,
+                    onSelectionStart: {
+                        isSelectingText = true
+                        setChromeHidden(true)
+                    },
+                    onSelectionEnd: {
+                        isSelectingText = false
+                        setChromeHidden(false)
+                    },
+                    onNote: { text, paragraph, range in
+                        guard chapterStarts.indices.contains(chapterIndex) else { return }
+                        noteText = ""
+                        noteColor = .last
+                        noteDraft = NoteDraft(text: text, paragraph: chapterStarts[chapterIndex] + paragraph, range: range)
+                    },
+                    onSketch: { text, paragraph, range in newSketch(text: text, paragraph: paragraph, location: range.location) },
+                    onHighlight: { text, paragraph, range, color, style in
+                        applyHighlight(text: text, paragraph: paragraph, range: range, color: color, style: style)
+                    },
+                    onRemoveHighlight: { removeHighlight(paragraph: $0, range: $1) },
+                    onSearch: { query in
+                        searchQuery = query
+                        isShowingSearch = true
+                    },
+                    noted: chapterNotedRanges,
+                    bottomInset: scrollBottomInset,
+                    panelInset: scrollBottomInset - bottomBarHeight,
+                    figures: figures,
+                    background: style.background,
+                    onFigure: openFigure,
+                    autoScroll: autoScroll,
+                    onAutoScrollEnd: {
+                        if chapterIndex + 1 < chapters.count { go(to: chapterIndex + 1) } else { autoScroll.stop() }
+                    }
+                ) {
+                    chapterNavigation
+                }
+                .equatable()
+                .id("\(chapterIndex)-\(style.phonicsID)-\(themeSwitchID)-\(showsParallel)-\(translationVersion)-\(contentVersion)-\(linkedVersion)")
+            } else {
+                Spacer()
+                ProgressView()
+                Spacer()
+            }
+        }
+        .background(style.background.ignoresSafeArea())
+        // Тёмная тема книги — светлые часы и батарея в статус-баре.
+        // Тема задаётся всему окну и снимается только после ухода читалки с экрана, поэтому при выходе
+        // сразу ставим тему приложения: страница книги и библиотека выезжают уже в своей теме, без перерисовки
+        .preferredColorScheme(isLeaving ? AppTheme.colorScheme : style.colorScheme)
+        .background(BackSwipeWatcher(onBegin: { isLeaving = true }, onCancel: { isLeaving = false }))
+        .readableColumn(PadLayout.readerWidth)
+    }
+
     // MARK: - Логика
 
     /// Нажатие на картинку в тексте — она крупно, с увеличением пальцами
@@ -733,15 +797,15 @@ struct BookReaderView: View {
         // JSON большой книги разбирается в фоне: экран не замирает при открытии
         let data = book.chaptersData
         let bookID = book.id
-        let decoded = await Task.detached(priority: .userInitiated) { () -> ([BookChapter], String, [Int: BookFigureInfo]) in
+        let decoded = await Task.detached(priority: .userInitiated) { () -> ([BookChapter], String, [Int: BookFigureInfo], ChapterNumbering) in
             let list = (try? JSONDecoder().decode([BookChapter].self, from: data)) ?? []
-            return (list, BookLanguage.detect(list), BookFigureStore.info(book: bookID))
+            return (list, BookLanguage.detect(list), BookFigureStore.info(book: bookID), ChapterNumbering(chapters: list))
         }.value
         guard chapters.isEmpty else { return }
         // Картинки — раньше глав: первые страницы делятся уже с ними
         figures = decoded.2.isEmpty ? .none : ReaderFigures(book: bookID, info: decoded.2)
         chapters = decoded.0
-        numbering = ChapterNumbering(titles: chapters.map(\.title))
+        numbering = decoded.3
         // Язык, выбранный в «Изменить книгу», важнее определённого по тексту
         language = book.language.isEmpty ? decoded.1 : book.language
         speech.language = isEnglish ? nil : language
@@ -768,9 +832,15 @@ struct BookReaderView: View {
            let place = Self.speechPlace(book: book.id), place < chapterStarts.last.map({ $0 + (chapters.last?.paragraphs.count ?? 0) }) ?? 0 {
             book.position = place
         }
+        // Выбрали место на странице книги — открываем его, а не то, где остановились
+        if let opensAt {
+            if opensAt.isGlance { glance = Glance(from: book) }
+            book.position = min(max(opensAt.paragraph, 0), max(start - 1, 0))
+        }
         let position = book.position
         chapterIndex = chapterStarts.lastIndex { $0 <= position } ?? 0
         startParagraph = position - (chapterStarts.indices.contains(chapterIndex) ? chapterStarts[chapterIndex] : 0)
+        if let opensAt { mark.show(paragraph: startParagraph, range: opensAt.range) }
         book.lastOpenedAt = Date()
         DailyReminder.rememberBook(book.title)
     }
@@ -810,6 +880,7 @@ struct BookReaderView: View {
     private func rememberSpeechPlace() {
         guard let paragraph = speech.paragraph, speech.isLoaded(book: book.id, chapter: chapterIndex),
               chapterStarts.indices.contains(chapterIndex) else { return }
+        glance = nil
         book.position = chapterStarts[chapterIndex] + paragraph
         book.furthest = max(book.furthest, book.position)
         UserDefaults.standard.set(book.position, forKey: Self.speechPlaceKey(book.id))
@@ -893,7 +964,7 @@ struct BookReaderView: View {
         var speechStarted = false
         func startSpeech() {
             speechStarted = true
-            speech.load(paragraphs: chapter.paragraphs, chapterTitle: chapter.title, bookTitle: book.title,
+            speech.load(paragraphs: chapter.paragraphs, chapterTitle: numbering.name(for: index, title: chapter.title), bookTitle: book.title,
                         author: book.author, cover: book.coverData, bookID: book.id, chapter: index)
             if continuesReading {
                 continuesReading = false
@@ -948,6 +1019,7 @@ struct BookReaderView: View {
     /// atEnd — листают назад с первой страницы: предыдущая глава открывается на последней странице
     func go(to index: Int, atEnd: Bool = false) {
         guard chapters.indices.contains(index) else { return }
+        glance = nil
         speech.stop()
         mark.clear()
         startParagraph = atEnd ? max(chapters[index].paragraphs.count - 1, 0) : 0

@@ -33,6 +33,7 @@ extension BookReaderView {
             speech.stopFollowing()
             return
         }
+        glance = nil
         if index != chapterIndex {
             startParagraph = mark.paragraph - chapterStarts[index]
             chapterIndex = index

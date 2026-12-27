@@ -222,6 +222,7 @@ extension BookReaderView {
             kept.append(item)
         }
         guard !kept.isEmpty, let data = try? JSONEncoder().encode(kept) else { return }
+        glance = nil
         book.chaptersData = data
         book.paragraphCount = kept.reduce(0) { $0 + $1.paragraphs.count }
         book.position = 0
@@ -233,7 +234,7 @@ extension BookReaderView {
         book.bookmarks = bookmarks
         modelContext.saveReporting()
         chapters = kept
-        numbering = ChapterNumbering(titles: kept.map(\.title))
+        numbering = ChapterNumbering(titles: kept.map(\.title), names: numbering.names)
         var start = 0
         chapterStarts = kept.map { chapter in
             defer { start += chapter.paragraphs.count }

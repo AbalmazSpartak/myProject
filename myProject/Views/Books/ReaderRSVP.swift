@@ -132,6 +132,7 @@ final class RSVPReader: Identifiable {
 
     let chapters: [BookChapter]
     let book: BookInfo
+    private let numbering: ChapterNumbering
     private let figures: ReaderFigures
     private(set) var chapterIndex = 0
     private(set) var words: [RSVPWord] = []
@@ -152,9 +153,10 @@ final class RSVPReader: Identifiable {
 
     nonisolated var id: ObjectIdentifier { ObjectIdentifier(self) }
 
-    init(chapters: [BookChapter], book: BookInfo, figures: ReaderFigures, language: String?,
+    init(chapters: [BookChapter], numbering: ChapterNumbering, book: BookInfo, figures: ReaderFigures, language: String?,
          chapter: Int, paragraph: Int, location: Int) {
         self.chapters = chapters
+        self.numbering = numbering
         self.book = book
         self.figures = figures
         voice.language = language
@@ -166,8 +168,9 @@ final class RSVPReader: Identifiable {
     var chapterTitle: String { title(of: chapterIndex) }
 
     func title(of chapter: Int) -> String {
-        let title = chapters[safe: chapter]?.title.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        return title.isEmpty ? String(localized: "Глава \(chapter + 1)") : title
+        let title = chapters[safe: chapter]?.title ?? ""
+        let row = numbering.listTitle(for: chapter, title: title)
+        return row.isEmpty ? numbering.name(for: chapter, title: title) : row
     }
 
     /// Слова на экране: подряд и из одного абзаца
@@ -342,7 +345,7 @@ final class RSVPReader: Identifiable {
     private func loadVoice() {
         voice.stop()
         guard let chapter = chapters[safe: chapterIndex] else { return }
-        voice.load(paragraphs: chapter.paragraphs, chapterTitle: chapter.title, bookTitle: book.title, author: book.author,
+        voice.load(paragraphs: chapter.paragraphs, chapterTitle: numbering.name(for: chapterIndex, title: chapter.title), bookTitle: book.title, author: book.author,
                    cover: book.cover, bookID: book.id, chapter: chapterIndex)
         voiceMoved = true
     }
@@ -1044,6 +1047,7 @@ struct ReaderRSVPHost: ViewModifier {
     @Binding var isChoosing: Bool
     let book: Book
     let chapters: [BookChapter]
+    let numbering: ChapterNumbering
     let chapterIndex: Int
     /// Абзац главы, с которого открыта страница
     let pageParagraph: Int
@@ -1078,7 +1082,7 @@ struct ReaderRSVPHost: ViewModifier {
         case .saved: if let saved = RSVPPlace.load(book.id), chapters.indices.contains(saved.chapter) { place = saved }
         }
         onOpen()
-        reader = RSVPReader(chapters: chapters, book: .init(id: book.id, title: book.title, author: book.author, cover: book.coverData),
+        reader = RSVPReader(chapters: chapters, numbering: numbering, book: .init(id: book.id, title: book.title, author: book.author, cover: book.coverData),
                             figures: figures, language: language,
                             chapter: place.chapter, paragraph: place.paragraph, location: place.location)
     }

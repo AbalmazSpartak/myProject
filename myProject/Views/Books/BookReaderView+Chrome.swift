@@ -400,6 +400,7 @@ extension BookReaderView {
                 Slider(value: Binding(get: { fraction }, set: { barDrag = $0 }), in: 0...1) { editing in
                     if !editing, let value = barDrag {
                         barDrag = nil
+                        glance = nil
                         open(min(Int(value * Double(total)), total - 1))
                     }
                 }

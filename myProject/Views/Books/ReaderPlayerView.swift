@@ -380,9 +380,7 @@ struct ReaderPlayerView: View {
         String(localized: "Ещё \(max(Int((date.timeIntervalSinceNow / 60).rounded(.up)), 1)) мин")
     }
 
-    private func speedTitle(_ value: Double) -> String {
-        value == 1 ? "1×" : "\(value.formatted(.number.locale(AppLanguage.displayLocale)))×"
-    }
+    private func speedTitle(_ value: Double) -> String { ReaderSpeech.speedTitle(value) }
 
     private var chaptersButton: some View {
         Button(action: onChapters) {
