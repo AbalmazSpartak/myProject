@@ -155,6 +155,7 @@ final class VoicePreview {
     }
 
     /// Фраза договорена
+    @MainActor
     private final class SpeechEnd: NSObject, AVSpeechSynthesizerDelegate {
         var onEnd: (() -> Void)?
 

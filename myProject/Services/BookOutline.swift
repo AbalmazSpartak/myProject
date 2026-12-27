@@ -318,6 +318,12 @@ nonisolated enum ChapterStripLayout {
 /// «17 глав», «1 пометка» — числа с существительными. Ключ «1 …» отдельно: по-английски единственное число только у единицы,
 /// а по-русски — ещё у 21, 31…
 nonisolated enum BookCounts {
+    static func books(_ count: Int) -> String {
+        if count == 1 { return String(localized: "1 книга") }
+        return RussianPlural.form(count, one: String(localized: "\(count) книга"), few: String(localized: "\(count) книги"),
+                                  many: String(localized: "\(count) книг"))
+    }
+
     static func chapters(_ count: Int) -> String {
         if count == 1 { return String(localized: "1 глава") }
         return RussianPlural.form(count, one: String(localized: "\(count) глава"), few: String(localized: "\(count) главы"),

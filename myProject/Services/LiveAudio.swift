@@ -4,7 +4,7 @@ import Observation
 /// Живая озвучка книги на устройстве: Application Support/LiveAudio/<книга>/book.json (запись LibriVox с главами) + sNNN.mp3.
 /// Глава, которой ещё нет на устройстве, играет из интернета
 nonisolated enum LiveAudioStore {
-    private static var root: URL {
+    static var root: URL {
         URL.applicationSupportDirectory.appending(path: "LiveAudio", directoryHint: .isDirectory)
     }
 
@@ -133,6 +133,13 @@ final class LiveAudioDownloader {
     private var task: Task<Void, Never>?
 
     func isDownloading(_ book: UUID) -> Bool { job?.book == book }
+
+    /// Удалить запись диктора; если она качается или играет — сначала остановить
+    func discard(_ book: UUID) {
+        if isDownloading(book) { cancel() }
+        if LiveAudioPlayer.shared.isCurrent(book) { LiveAudioPlayer.shared.stop() }
+        LiveAudioStore.delete(book: book)
+    }
 
     func start(book: UUID) {
         guard job == nil, let audiobook = LiveAudioStore.audiobook(book: book) else { return }

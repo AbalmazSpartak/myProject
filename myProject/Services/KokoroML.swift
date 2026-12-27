@@ -25,7 +25,7 @@ final class KokoroML {
         case failed(String)
     }
 
-    static let installedKey = "kokoro_ml_installed"
+    nonisolated static let installedKey = "kokoro_ml_installed"
     /// Настройки: в режиме «Чтение» загружать заранее, при запуске приложения (по умолчанию — да)
     static let preloadKey = "kokoro_ml_preload"
     /// Язык последней открытой книги — нужен ли Kokoro вообще (русские книги читает Piper)
@@ -40,7 +40,7 @@ final class KokoroML {
     private var unloadTask: Task<Void, Never>?
 
     private init() {
-        phase = UserDefaults.standard.bool(forKey: Self.installedKey) && Self.modelsExist ? .ready : .notDownloaded
+        phase = Self.isInstalled ? .ready : .notDownloaded
         // Модели старого режима (проба «без видеоядра») не нужны — место освобождаем
         if let legacy = Self.modelFolders.first?.appendingPathComponent("ANE") {
             try? FileManager.default.removeItem(at: legacy)
@@ -71,11 +71,14 @@ final class KokoroML {
     var isReady: Bool { phase == .ready && Self.isSupported }
 
     /// Где FluidAudio держит модели: сам Kokoro и общий для него разбор произношения
-    private nonisolated static var modelFolders: [URL] {
+    nonisolated static var modelFolders: [URL] {
         let models = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("fluidaudio/Models", isDirectory: true)
         return [models.appendingPathComponent("kokoro-82m-coreml"), models.appendingPathComponent("kokoro")]
     }
+
+    /// Файлы на месте и загрузка была доведена до конца
+    nonisolated static var isInstalled: Bool { UserDefaults.standard.bool(forKey: installedKey) && modelsExist }
 
     private nonisolated static var modelsExist: Bool {
         modelFolders.allSatisfy { FileManager.default.fileExists(atPath: $0.path) }
@@ -84,7 +87,8 @@ final class KokoroML {
     // MARK: - Загрузка
 
     /// Скачать (если нет) и сразу загрузить в память; скачали — английские книги читает он
-    func download() {
+    /// (thenUse — даже если до этого для них был выбран другой голос)
+    func download(thenUse: Bool = false) {
         guard phase != .downloading else { return }
         phase = .downloading
         Task {
@@ -92,8 +96,9 @@ final class KokoroML {
                 _ = try await loaded()
                 UserDefaults.standard.set(true, forKey: Self.installedKey)
                 phase = .ready
+                if thenUse { NeuralVoice.shared.useKokoro() }
             } catch {
-                phase = .failed("Не удалось скачать голос. Проверьте интернет и место на iPhone.")
+                phase = .failed(String(localized: "Не удалось скачать голос. Проверьте интернет и место на iPhone."))
             }
         }
     }

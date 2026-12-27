@@ -25,6 +25,8 @@ nonisolated struct BackupFile: Codable, Sendable {
     var sharedSettings: Data
     /// Свои шрифты (Настройки → Шрифт → Управление шрифтами) — всегда, без переключателя. В копиях до 2026-12-16 поля нет
     var userFonts: [FontFileRecord]?
+    /// Время чтения по дням и книгам (Профиль → Статистика) — в копиях до 2026-12-28 поля нет
+    var readingLog: ReadingLog?
 
     /// Файл шрифта как есть
     struct FontFileRecord: Codable, Sendable {
@@ -147,10 +149,32 @@ nonisolated struct BackupFile: Codable, Sendable {
         var lockedFields: [String]?
         /// Картинки в тексте (схемы со сканов PDF, BookFigureStore) — в копиях до 2026-12-18 их нет
         var figureFiles: [FontFileRecord]?
+        /// Текст ещё не загружен (книгу добавили ради живой озвучки) — в копиях до 2026-12-28 поля нет
+        var isTextPending: Bool?
+
+        /// Закладки, заметки и рисунки; рисунки поверх текста — один на абзац, как на странице книги (MarkItem)
+        var marksCount: Int {
+            let bookmarks = bookmarksData.flatMap { try? JSONDecoder().decode([BookBookmark].self, from: $0).count } ?? 0
+            let notes = notesData.flatMap { try? JSONDecoder().decode([BookNote].self, from: $0).count } ?? 0
+            let ink = BookInk.decode(inkData)
+            return bookmarks + notes + ink.sketches.count + Set(ink.strokes.map(\.paragraph)).count
+        }
     }
 
     /// Что в копии — для подтверждения перед восстановлением
     var summary: String {
+        AppScope.isReaderApp ? readerSummary : learningSummary
+    }
+
+    /// Stream: книги и пометки, а не слова
+    private var readerSummary: String {
+        let marks = books.reduce(0) { $0 + $1.marksCount }
+        return [includesMedia ? BookCounts.books(books.count) : nil, marks > 0 ? BookCounts.marks(marks) : nil,
+                String(localized: "настройки"), readingLog.map { _ in String(localized: "статистика") }]
+            .compactMap { $0 }.joined(separator: ", ")
+    }
+
+    private var learningSummary: String {
         let learned = words.filter { $0.reps > 0 }.count
         var parts = [String(localized: "слов с прогрессом: \(learned)"), String(localized: "своих слов: \(words.filter(\.isCustom).count)"),
                      String(localized: "словарей: \(lists.count)"), String(localized: "тем: \(topics.count)")]
@@ -164,12 +188,15 @@ enum BackupError: LocalizedError {
     case unreadable, newerVersion
     /// Страховочная копия текущих данных не записалась — заменять данные нельзя
     case safetyCopyFailed(String)
+    /// Страницам комиксов из копии не хватает места
+    case noRoom
 
     var errorDescription: String? {
         switch self {
         case .unreadable: return String(localized: "Это не резервная копия \(AppBrand.name) или файл повреждён.")
         case .newerVersion: return String(localized: "Копия сделана в более новой версии приложения — обновите приложение.")
         case .safetyCopyFailed(let reason): return String(localized: "Не удалось сохранить страховочную копию текущих данных (\(reason)). Восстановление остановлено")
+        case .noRoom: return String(localized: "на iPhone мало места")
         }
     }
 }
@@ -186,8 +213,22 @@ enum Backup {
         SpeechSettings.accentKey, SpeechSettings.rateKey, BookSpeed.key, BookSpeed.oldRateKey, NeuralVoice.wordHighlightKey, SpeechSettings.autoSpeakKey, SpeechSettings.voiceKey,
         DailyNewWords.limitKey, "new_words_day", "new_words_count", SessionLength.key, StudyScope.storageKey,
         "books_order", LaunchScreen.storageKey,
-    ] + [ReaderSettings.hyphenationKey, ReaderSettings.savedThemesKey, ReaderQuickAction.storageKey, ReaderAutoScroll.speedKey, AmbientPlayer.soundsKey, AmbientPlayer.volumeKey] + ReaderSettings.layoutKeys + RSVPSettings.allKeys
+    ] + lookKeys + readingKeys + [ReaderSettings.hyphenationKey, ReaderSettings.savedThemesKey, ReaderQuickAction.storageKey, ReaderAutoScroll.speedKey, AmbientPlayer.soundsKey, AmbientPlayer.volumeKey] + ReaderSettings.layoutKeys + RSVPSettings.allKeys
         + NeuralVoice.PiperVoice.languages.map { NeuralVoice.bookChoiceKey($0.code) } + RaceGhost.allKeys
+    /// Стиль, цвета и шрифты приложения. Сменились — корень приложения строится заново (MyApp)
+    private static let lookKeys = [
+        AppDesign.storageKey, AppPalette.accentKey, AppPalette.buttonKey, AppPalette.backgroundKey, AppPalette.blackKey,
+        StylePalette.classicKey, StylePalette.sketchKey, DevFontSet.classicKey, DevFontSet.sketchKey,
+    ]
+    /// Что ещё выбирают в читалке, плеере и каталогах. Пароли каталогов в копию не попадают: они в связке ключей
+    private static let readingKeys = [
+        GlassDensity.storageKey, ReaderSettings.layoutKey, ReaderSettings.pageTurnKey, ReaderSettings.parallelKey, ReaderSettings.phonicsKey,
+        ReaderSettings.phonicsRulesKey, ReaderSettings.wordStatusKey, "reader_theme_basic", AppMode.tapTranslationKey,
+        ReaderSelectionPanel.systemTranslatorKey, BookPersonalFit.levelKey, NoteStyle.lastKey, NoteColor.lastKey, "player_shows_cover",
+        "liveaudio_speed", "audio_library_sort", "audio_catalog_sort", OPDSCatalogStore.key,
+        NeuralVoice.voiceKey, NeuralVoice.booksKey, NeuralVoice.englishBooksVoiceKey, NeuralVoice.multiVoiceKey, NeuralVoice.dialogueVoiceKey,
+        KokoroML.preloadKey, ProfileAvatarArt.storageKey,
+    ]
     /// Общие с виджетом: оценки по дням, серия дней
     private static let sharedKeys = ["daily_study_ratings", "daily_study_totals", "streak_days", "streak_best", StudyScope.storageKey]
 
@@ -243,13 +284,13 @@ enum Backup {
                                   fontFiles: font.map { $0.files.compactMap(fontRecord) },
                                   groupName: book.groupName, tags: book.tags,
                                   metadata: book.metadata, language: book.language, lockedFields: book.lockedFields,
-                                  figureFiles: figureRecords(book: book.id))
+                                  figureFiles: figureRecords(book: book.id), isTextPending: book.isTextPending)
         } : []
         return BackupFile(includesMedia: includeMedia, words: words, lists: lists, categories: categories, profile: profile,
                           topics: topics, topicRatings: topicRatings, topicComments: topicComments, books: books,
                           settings: plist(from: .standard, keys: settingsKeys),
                           sharedSettings: plist(from: AppGroup.defaults, keys: sharedKeys),
-                          userFonts: UserFontStore.fileURLs.compactMap(fontRecord))
+                          userFonts: UserFontStore.fileURLs.compactMap(fontRecord), readingLog: ReadingTime.shared.log)
     }
 
     /// Картинки книги; nil — их нет
@@ -271,6 +312,10 @@ enum Backup {
             stability: word.stability, dueDate: word.dueDate, reps: word.reps, lapses: word.lapses, lastReview: word.lastReview,
             bookExample: word.bookExample.isEmpty ? nil : word.bookExample,
             bookExampleSource: word.bookExampleSource.isEmpty ? nil : word.bookExampleSource)
+    }
+
+    private static var lookValues: [String] {
+        lookKeys.map { "\(UserDefaults.standard.object(forKey: $0) ?? "")" }
     }
 
     private static func plist(from defaults: UserDefaults, keys: [String]) -> Data {
@@ -296,23 +341,36 @@ enum Backup {
     }
 
     static func fileName(for date: Date = Date()) -> String {
-        "\(AppBrand.name)-\(date.formatted(.iso8601.year().month().day()))"
+        "\(AppBrand.name)-\(date.formatted(Date.ISO8601FormatStyle(timeZone: .current).year().month().day()))"
     }
 
     // MARK: - Восстановление: текущее заменяется тем, что в копии
+
+    /// С этих слов начинаются имена страховочных копий в «Документах» приложения
+    private nonisolated static let safetyPrefix = "Перед восстановлением"
+
+    /// Страховочные копии прошлых восстановлений: видны и удаляются в «Месте на iPhone»
+    nonisolated static var safetyCopies: [URL] {
+        ((try? FileManager.default.contentsOfDirectory(at: URL.documentsDirectory, includingPropertiesForKeys: [.fileSizeKey, .creationDateKey])) ?? [])
+            .filter { $0.lastPathComponent.precomposedStringWithCanonicalMapping.hasPrefix(safetyPrefix) }
+    }
+
+    /// Места должно хватить с запасом
+    nonisolated static func hasRoom(for bytes: Int64) -> Bool {
+        let free = (try? URL.documentsDirectory.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]))?
+            .volumeAvailableCapacityForImportantUsage ?? Int64.max
+        return free > bytes * 12 / 10 + 5_000_000
+    }
 
     /// Страховочная копия текущих данных: собирается из базы на главном потоке, кодируется и пишется в фоне.
     /// Не записалась или записалась не целиком — ошибка, и восстановление не начинается: иначе данные заменились бы без страховки
     private static func writeSafetyCopy(context: ModelContext) async throws {
         let safety = make(context: context, includeMedia: true)
-        let url = URL.documentsDirectory.appending(path: "Перед восстановлением \(fileName()).json")
+        let url = URL.documentsDirectory.appending(path: "\(safetyPrefix) \(fileName()).json")
         try await Task.detached(priority: .userInitiated) {
             let data: Data
             do { data = try encode(safety) } catch { throw BackupError.safetyCopyFailed(String(localized: "не удалось подготовить")) }
-            // Места должно хватить с запасом
-            let free = (try? URL.documentsDirectory.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]))?
-                .volumeAvailableCapacityForImportantUsage ?? Int64.max
-            guard free > Int64(data.count) * 12 / 10 + 5_000_000 else { throw BackupError.safetyCopyFailed(String(localized: "на iPhone мало места")) }
+            guard hasRoom(for: Int64(data.count)) else { throw BackupError.safetyCopyFailed(String(localized: "на iPhone мало места")) }
             do { try data.write(to: url, options: .atomic) } catch { throw BackupError.safetyCopyFailed(String(localized: "запись не удалась")) }
             let size = (try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? -1
             guard size == data.count else { throw BackupError.safetyCopyFailed(String(localized: "файл записался не целиком")) }
@@ -472,6 +530,7 @@ enum Backup {
             if let metadata = record.metadata { book.metadata = metadata.cleaned }
             book.language = record.language ?? ""
             book.lockedFields = record.lockedFields ?? []
+            book.isTextPending = record.isTextPending ?? false
             context.insert(book)
             if let family = record.fontFamily {
                 let files = (record.fontFiles ?? []).map { BookFont.File(name: $0.name, data: $0.data) }
@@ -491,8 +550,20 @@ enum Backup {
         }
 
         // 8. Настройки и статистика — после того как данные сохранены
+        if let log = backup.readingLog { ReadingTime.shared.replace(with: log) }
+        let look = lookValues
+        // Какой рисунок выбран для аватарки: в копии его может не быть (там фото или буква), а прежний относился к прежней аватарке
+        UserDefaults.standard.removeObject(forKey: ProfileAvatarArt.storageKey)
         apply(backup.settings, to: .standard)
         apply(backup.sharedSettings, to: AppGroup.defaults)
+        BookSpeed.mergeOldSettings()
+        NeuralVoice.shared.reloadChoices()
+        SketchChrome.apply(AppDesign.isSketch)
+        // Вид сменился — приложение перестроится; после этого снова открыть «Резервную копию», откуда восстанавливали
+        if AppScope.isReaderApp, lookValues != look {
+            SettingsReturn.isPending = true
+            SettingsReturn.opensBackup = true
+        }
 
         // 9. Свои шрифты — как в копии (в старых копиях их нет — свои шрифты не трогаем); шрифты книг читалка подхватит заново
         if let fonts = backup.userFonts {

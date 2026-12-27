@@ -154,9 +154,7 @@ final class BookAudio {
     }
 
     func deleteLive() {
-        if LiveAudioDownloader.shared.isDownloading(book.id) { LiveAudioDownloader.shared.cancel() }
-        if LiveAudioPlayer.shared.isCurrent(book.id) { LiveAudioPlayer.shared.stop() }
-        LiveAudioStore.delete(book: book.id)
+        LiveAudioDownloader.shared.discard(book.id)
         Task { await loadLive() }
     }
 

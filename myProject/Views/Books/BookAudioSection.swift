@@ -115,24 +115,6 @@ struct BookAudioSection: View {
     }
 }
 
-/// Нейроголос для языка книги ещё не скачан: сразу его загрузка, а не путь по настройкам.
-/// Английская книга — Kokoro и Piper, другая — голоса её языка
-struct BookVoiceDownload: View {
-    let language: String?
-
-    var body: some View {
-        let code = NeuralVoice.languageCode(language ?? BookLanguage.english)
-        Group {
-            if code != BookLanguage.english, let voices = NeuralVoice.PiperVoice.languages.first(where: { $0.code == code }) {
-                BookLanguageVoiceView(code: voices.code, title: voices.title)
-            } else {
-                NeuralVoiceSettingsView()
-            }
-        }
-        .onAppear { NeuralVoice.shared.forgetSystemFallback(code) }
-    }
-}
-
 /// Подписи записи и загрузки — одни и те же на странице и в окне
 enum BookAudioText {
     static func size(_ bytes: Int64) -> String {

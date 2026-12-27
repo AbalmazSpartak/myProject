@@ -461,7 +461,7 @@ struct BookAudioSheet: View {
                                  listen(to: audiobook)
                              }
                          },
-                         onDownload: { isDownloadingVoice = true }, onPreview: {})
+                         onPreview: {})
             .onAppear { isLiveChosen = LiveAudioStore.prefersLive(book: audio.book.id) }
             .background(Color.brandBackground.ignoresSafeArea())
             .navigationTitle("Голоса")

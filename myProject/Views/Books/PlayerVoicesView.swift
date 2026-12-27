@@ -1,29 +1,33 @@
 import SwiftUI
 import AVFoundation
 
-/// Окно «Голос» плеера: кто читает книгу — диктор или нейроголос, проба каждого голоса
+/// Окно «Голос» плеера и «Озвучки»: кто читает книгу — диктор или нейроголос, проба каждого голоса
 struct PlayerVoiceSheet: View {
-    let book: Book
+    /// nil — голос выбирают в настройках, для всех книг на языке
+    let book: Book?
     let language: String
-    let isLive: Bool
+    var isLive = false
     let onNeural: (String) -> Void
-    let onLive: (LibriVox.Audiobook) -> Void
-    let onDownload: () -> Void
-    let onPreview: () -> Void
+    var onLive: (LibriVox.Audiobook) -> Void = { _ in }
+    var onPreview: () -> Void = {}
 
     var body: some View {
         VStack(spacing: 0) {
-            SheetHeader(title: String(localized: "Голос"))
-            PlayerVoicesView(book: book, language: language, isLive: isLive, onNeural: onNeural, onLive: onLive, onDownload: onDownload, onPreview: onPreview)
+            SheetHeader(title: String(localized: "Голос")) {
+                if book == nil { Text(VoiceLanguages.title(NeuralVoice.languageCode(language))).scaledFont(size: 14) }
+            }
+            PlayerVoicesView(book: book, language: language, isLive: isLive, onNeural: onNeural, onLive: onLive, onPreview: onPreview)
         }
         .background(Color.brandBackground.ignoresSafeArea())
         .presentationDragIndicator(.visible)
     }
 }
 
-/// Голоса книги: живой голос (записи LibriVox) и нейроголоса. То же окно открывает «Сменить» на странице книги
+/// Голоса книги: живой голос (записи LibriVox), нейроголоса, голос iPhone и те, что можно скачать.
+/// То же окно открывают «Сменить» на странице книги и в «Озвучке»
 struct PlayerVoicesView: View {
-    let book: Book
+    /// nil — голос выбирают в настройках: записей LibriVox нет
+    let book: Book?
     let language: String
     /// Книгу сейчас читает диктор
     let isLive: Bool
@@ -31,8 +35,6 @@ struct PlayerVoicesView: View {
     let onNeural: (String) -> Void
     /// Запись LibriVox: книга слушается ею
     let onLive: (LibriVox.Audiobook) -> Void
-    /// Нейроголос ещё не скачан — открыть загрузку
-    let onDownload: () -> Void
     /// Перед пробой — книга на паузу, чтобы голоса не звучали вместе
     let onPreview: () -> Void
 
@@ -57,6 +59,8 @@ struct PlayerVoicesView: View {
     @State private var live = LiveState.searching
     @State private var showsOtherReaders = false
     @State private var preview = VoicePreview()
+    /// Качают голос из этого окна: скачается — книгу сразу читает он
+    @State private var isDownloading = false
 
     private var neural: NeuralVoice { NeuralVoice.shared }
     private var isEnglish: Bool { NeuralVoice.languageCode(language) == "en" }
@@ -73,9 +77,12 @@ struct PlayerVoicesView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
-                liveSection
+                if let book { liveSection(book) }
                 // Текст книги не скачан — читать нейроголосу нечего
-                if !book.isTextPending { neuralSection }
+                if book?.isTextPending != true {
+                    neuralSection
+                    downloads
+                }
             }
             .padding(.horizontal, 20)
             .padding(.top, 4)
@@ -83,8 +90,14 @@ struct PlayerVoicesView: View {
             .frame(maxWidth: PadLayout.columnWidth)
             .frame(maxWidth: .infinity)
         }
+        .environment(\.isSettingsSheet, true)
         .task { await loadLive() }
         .onDisappear { preview.stop() }
+        .onChange(of: choice) { _, choice in
+            guard isDownloading else { return }
+            isDownloading = false
+            onNeural(choice)
+        }
     }
 
     private func section<Content: View>(_ title: String, note: String? = nil, @ViewBuilder content: () -> Content) -> some View {
@@ -103,7 +116,7 @@ struct PlayerVoicesView: View {
 
     // MARK: - Живой голос
 
-    private var liveSection: some View {
+    private func liveSection(_ book: Book) -> some View {
         section(String(localized: "Живой голос: книгу читает человек"), note: isLive ? String(localized: "Чтец — волонтёр LibriVox, запись — общественное достояние. Скачанные главы играют без интернета, остальные — онлайн.") : nil) {
             BookPanel(radius: 20) {
                 VStack(spacing: 0) {
@@ -120,7 +133,7 @@ struct PlayerVoicesView: View {
                             .padding(.horizontal, 16)
                             .frame(minHeight: 56)
                     case .found(let recordings):
-                        liveRows(recordings)
+                        liveRows(recordings, of: book)
                     case .failed:
                         linkRow(String(localized: "LibriVox не ответил. Попробовать снова"), icon: "arrow.clockwise") { Task { await loadLive() } }
                     }
@@ -131,11 +144,11 @@ struct PlayerVoicesView: View {
 
     /// Нынешний чтец (или первый найденный), остальные — под «Другой чтец»
     @ViewBuilder
-    private func liveRows(_ recordings: [LibriVox.Audiobook]) -> some View {
+    private func liveRows(_ recordings: [LibriVox.Audiobook], of book: Book) -> some View {
         let shown = showsOtherReaders ? recordings : Array(recordings.prefix(1))
         ForEach(shown) { audiobook in
             if audiobook.id != shown.first?.id { LXDivider() }
-            row(audiobook.readerName, detail: liveDetail(audiobook), isOn: isLive && LiveAudioStore.audiobook(book: book.id)?.id == audiobook.id,
+            row(audiobook.readerName, detail: liveDetail(audiobook, of: book), isOn: isLive && LiveAudioStore.audiobook(book: book.id)?.id == audiobook.id,
                 sample: .live(audiobook)) { onLive(audiobook) }
         }
         if !showsOtherReaders, recordings.count > 1 {
@@ -146,7 +159,7 @@ struct PlayerVoicesView: View {
         }
     }
 
-    private func liveDetail(_ audiobook: LibriVox.Audiobook) -> String {
+    private func liveDetail(_ audiobook: LibriVox.Audiobook, of book: Book) -> String {
         let duration = String(localized: "запись LibriVox · \(LibriVox.durationText(audiobook.seconds))")
         guard LiveAudioStore.audiobook(book: book.id)?.id == audiobook.id else { return duration }
         let count = LiveAudioStore.downloadedCount(book: book.id, audiobook: audiobook)
@@ -157,6 +170,7 @@ struct PlayerVoicesView: View {
 
     /// Все записи книги: выбранная — первой, дальше найденные (сначала те, где читает один человек)
     private func loadLive() async {
+        guard let book else { return }
         let saved = LiveAudioStore.audiobook(book: book.id)
         func merged(_ found: [LibriVox.Audiobook]) -> [LibriVox.Audiobook] {
             guard let saved else { return found }
@@ -178,14 +192,13 @@ struct PlayerVoicesView: View {
             if !voices.isEmpty { genders }
             BookPanel(radius: 20) {
                 LazyVStack(spacing: 0) {
-                    let shown = voices.filter(gender.allows)
-                    ForEach(shown) { voice in
-                        if voice.id != shown.first?.id { LXDivider() }
-                        row(voice.name, detail: voice.spokenDetail, isOn: !isLive && choice == "kokoro:\(voice.id)", sample: .kokoro(voice.id)) {
+                    ForEach(voices.filter(gender.allows)) { voice in
+                        row(voice.name, detail: voice.spokenDetail, isOn: !isLive && current == .kokoro(voice.id), sample: .kokoro(voice.id)) {
                             onNeural("kokoro:\(voice.id)")
                         }
+                        LXDivider()
                     }
-                    if voices.isEmpty { otherVoices }
+                    otherVoices
                 }
             }
         }
@@ -208,29 +221,45 @@ struct PlayerVoicesView: View {
         }
     }
 
-    /// Kokoro не скачан или книга не английская: голос Piper этого языка, голос iPhone и загрузка
+    private var code: String { NeuralVoice.languageCode(language) }
+    /// Чем книга читается сейчас на самом деле: выбранный голос могли удалить
+    private var current: VoicePreview.Sample { BookVoiceName(language: language).sample }
+
+    /// Голос Piper этого языка и голос iPhone — после голосов Kokoro
     @ViewBuilder
     private var otherVoices: some View {
-        let status = neural.bookVoiceStatus(language)
-        let code = NeuralVoice.languageCode(language)
-        if let piper = NeuralVoice.installedPiper(language: code) {
-            row("Piper", detail: piper.title, isOn: !isLive && status == .on) { onNeural("piper:\(piper.rawValue)") }
+        if neural.piperPhase(code) == .ready, let piper = NeuralVoice.installedPiper(language: code) {
+            row(piper.title, detail: piper.spokenDetail, isOn: !isLive && current == .piper(piper), sample: .piper(piper)) {
+                onNeural("piper:\(piper.rawValue)")
+            }
             LXDivider()
         }
-        row(String(localized: "Голос iPhone"), detail: String(localized: "проще, работает сразу"), isOn: !isLive && status != .on) { onNeural("system") }
-        if status == .missing {
-            LXDivider()
-            linkRow(String(localized: "Скачать нейроголос"), icon: "arrow.down.circle", action: onDownload)
-        }
+        row(String(localized: "Голос iPhone"), detail: String(localized: "проще, работает сразу"), isOn: !isLive && current == .system(code),
+            sample: .system(code)) { onNeural("system") }
     }
 
     private var neuralNote: String? {
-        if voices.isEmpty {
-            return neural.bookVoiceStatus(language) == .unavailable ? String(localized: "Для языка этой книги нейроголоса пока нет.") : nil
+        VoiceDownload.all(for: code).isEmpty ? String(localized: "Для этого языка нейроголосов пока нет.") : nil
+    }
+
+    // MARK: - Можно скачать
+
+    /// Голоса языка, которых на iPhone ещё нет. Есть Kokoro на нейроядре — лёгкая версия для книг не нужна
+    @ViewBuilder
+    private var downloads: some View {
+        let list = VoiceDownload.all(for: code).filter { $0.state != .ready && !($0 == .kokoroLight && KokoroML.shared.isReady) }
+        if !list.isEmpty {
+            section(String(localized: "Можно скачать"), note: String(localized: "Скачается — и книги будет читать этот голос. Интернет для чтения не нужен.")) {
+                BookPanel(radius: 20) {
+                    VStack(spacing: 0) {
+                        ForEach(list) { item in
+                            if item != list.first { LXDivider().padding(.leading, 16) }
+                            VoiceDownloadRow(item: item) { isDownloading = true }
+                        }
+                    }
+                }
+            }
         }
-        // На iOS 26.4+ нейроядро у Kokoro не включаем — туда и не зовём
-        guard KokoroML.isSupported, !KokoroML.shared.isReady else { return nil }
-        return String(localized: "Ещё \(NeuralVoice.voices.count - NeuralVoice.cpuVoiceCount) голосов и чистый звук, без звона — скачайте «Голос Kokoro»: Настройки → «Озвучка» → «Нейросетевой голос».")
     }
 
     // MARK: - Строки
@@ -278,7 +307,7 @@ struct PlayerVoicesView: View {
                 preview.stop()
             } else {
                 onPreview()
-                preview.play(sample, book: book.id)
+                preview.play(sample, book: book?.id)
             }
         } label: {
             Group {

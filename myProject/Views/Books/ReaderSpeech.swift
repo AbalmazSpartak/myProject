@@ -1190,9 +1190,13 @@ final class ReaderSpeech: NSObject {
         DeviceLog.write("Kokoro на процессоре не успевает (\(isPlaying ? "чтение" : "пауза")), абзац \(index)")
         let resume = queue.first.map { ($0.paragraph, $0.range.location) } ?? (index, offset)
         let next = NeuralVoice.shared.bookVoice(language: language ?? BookLanguage.english)
-        notice = next == nil
-            ? "Kokoro не успевает на этом устройстве — читает системный голос. Быстрый голос Piper: Настройки → Озвучка → Нейросетевой голос"
-            : "Kokoro не успевает на этом устройстве — читает голос Piper"
+        notice = if next != nil {
+            String(localized: "Kokoro не успевает на этом устройстве — читает голос Piper")
+        } else if AppScope.isReaderApp {
+            String(localized: "Kokoro не успевает на этом iPhone — дальше читает голос iPhone. Есть голоса легче: «Профиль» → «Озвучка»")
+        } else {
+            "Kokoro не успевает на этом устройстве — читает системный голос. Быстрый голос Piper: Настройки → Озвучка → Нейросетевой голос"
+        }
         guard isPlaying else {
             stayPaused(paragraph: index, from: offset)
             return
@@ -1330,7 +1334,7 @@ final class ReaderSpeech: NSObject {
     private func showCurrent() {
         guard let first = queue.first else { return }
         paragraph = first.paragraph
-        word = first.words.first?.range ?? first.range
+        word = (NeuralVoice.highlightsWords ? first.words.first?.range : nil) ?? first.range
         updateNowPlaying()
     }
 
@@ -1340,7 +1344,7 @@ final class ReaderSpeech: NSObject {
         wordTask = Task {
             while !Task.isCancelled {
                 try? await Task.sleep(for: .milliseconds(60))
-                guard isPlaying, let item = queue.first, !item.words.isEmpty, let rate = playerRate,
+                guard isPlaying, let item = queue.first, !item.words.isEmpty, NeuralVoice.highlightsWords, let rate = playerRate,
                       let nodeTime = player.lastRenderTime, let time = player.playerTime(forNodeTime: nodeTime) else { continue }
                 let elapsed = Double(Int(time.sampleTime) - item.startSample) / rate
                 let current = item.words.last { $0.time <= elapsed } ?? item.words[0]

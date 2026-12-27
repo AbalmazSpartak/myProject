@@ -8,6 +8,10 @@ enum SettingsReturn {
     static var opensAppearance = false
     /// …а в нём — «Шрифты» (перестройку вызвал выбор шрифтов)
     static var opensFonts = false
+    /// Stream: …или «Свои цвета», и какую часть «Оформления» показать; перестройку после восстановления вызвала «Резервная копия»
+    static var opensColors = false
+    static var lookPart: LookSettingsView.Part?
+    static var opensBackup = false
 
     /// Профиль появился — открыть Настройки, если их закрыла перестройка
     static func consume() -> Bool {

@@ -22,12 +22,12 @@ struct AvatarPickerView: View {
 
     @State private var kind = Kind.animals
 
-    private static let animals = ["🦊", "🐼", "🦉", "🐱", "🐨", "🦁", "🐸", "🐙", "🐶", "🐯", "🐻", "🐰",
-                                  "🦄", "🐧", "🐵", "🦋", "🐢", "🐳", "🦜", "🐝", "🦔", "🐺", "🐮", "🐹"]
-    private static let icons = ["book.fill", "graduationcap.fill", "bolt.fill", "star.fill", "crown.fill", "flame.fill",
-                                "leaf.fill", "moon.stars.fill", "sun.max.fill", "globe.europe.africa.fill", "airplane",
-                                "music.note", "paintbrush.fill", "gamecontroller.fill", "heart.fill", "sparkles",
-                                "brain.head.profile", "paperplane.fill"]
+    static let animals = ["🦊", "🐼", "🦉", "🐱", "🐨", "🦁", "🐸", "🐙", "🐶", "🐯", "🐻", "🐰",
+                          "🦄", "🐧", "🐵", "🦋", "🐢", "🐳", "🦜", "🐝", "🦔", "🐺", "🐮", "🐹"]
+    static let icons = ["book.fill", "graduationcap.fill", "bolt.fill", "star.fill", "crown.fill", "flame.fill",
+                        "leaf.fill", "moon.stars.fill", "sun.max.fill", "globe.europe.africa.fill", "airplane",
+                        "music.note", "paintbrush.fill", "gamecontroller.fill", "heart.fill", "sparkles",
+                        "brain.head.profile", "paperplane.fill"]
 
     private var initial: String {
         String(name.trimmingCharacters(in: .whitespaces).prefix(1)).uppercased().ifEmpty("?")

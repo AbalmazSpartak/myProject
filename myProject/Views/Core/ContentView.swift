@@ -75,6 +75,7 @@ struct ContentView: View {
                 if let last = lastOpened, last.url == url, Date().timeIntervalSince(last.at) < 5 { return }
                 lastOpened = (url, Date())
                 Task {
+                    defer { BookImport.discardInboxCopy(url) }
                     // Скан без текста — спросим: страницы как фото или распознать текст
                     guard let mode = await ScanImportChoice.ask(url) else { return }
                     // Ход — капсулой (BookImportProgress): над нижней панелью, в шапке читалки у ▶ или вверху экрана; читать можно дальше

@@ -2,7 +2,7 @@ import SwiftUI
 import SwiftData
 
 /// Режим «Чтение» (LexiStream): нижняя панель — тумблер режима, Библиотека (Мои книги и Аудиокниги), Подписки, Закладки, Профиль.
-/// «Закладки» — закладки из всех книг («Заметки» пока пустые), «Профиль» — временный макет (потом разделим по назначению)
+/// «Закладки» — закладки из всех книг («Заметки» пока пустые), «Профиль» — у Stream свой (ReadingProfileView)
 struct ReaderTabsView: View {
     enum Tab: Hashable { case library, subscriptions, bookmarks, profile }
 
@@ -36,17 +36,23 @@ struct ReaderTabsView: View {
                 .tag(Tab.bookmarks)
 
             NavigationStack {
-                ReaderProfileView(
-                    openLibrary: { section in
-                        if section == .subscriptions {
-                            tab = .subscriptions
-                        } else {
-                            libraryTab = section
-                            tab = .library
-                        }
-                    },
-                    openBookmarks: { tab = .bookmarks }
-                )
+                Group {
+                    if AppScope.isReaderApp {
+                        ReadingProfileView()
+                    } else {
+                        ReaderProfileView(
+                            openLibrary: { section in
+                                if section == .subscriptions {
+                                    tab = .subscriptions
+                                } else {
+                                    libraryTab = section
+                                    tab = .library
+                                }
+                            },
+                            openBookmarks: { tab = .bookmarks }
+                        )
+                    }
+                }
                 .sketchTabBarInset()
             }
             .tabItem { Label("Профиль", systemImage: "person") }

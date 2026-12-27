@@ -38,7 +38,7 @@ nonisolated enum AudiobookStore {
         return voiceKey(voice, dialogue: dialogue)
     }
 
-    private static var root: URL {
+    static var root: URL {
         URL.applicationSupportDirectory.appending(path: "Audiobooks", directoryHint: .isDirectory)
     }
 
@@ -252,6 +252,17 @@ final class AudiobookRecorder {
 
     func cancel() {
         task?.cancel()
+    }
+
+    /// Удалить всё записанное в книге. Её запись ещё идёт — остановить и удалить снова: последнее предложение дописывается уже после остановки
+    func discard(_ book: UUID) {
+        AudiobookStore.delete(book: book)
+        guard isRecording(book), let task else { return }
+        cancel()
+        Task {
+            await task.value
+            AudiobookStore.delete(book: book)
+        }
     }
 
     /// dialogue — голос реплик (многоголосая запись); nil — всё читает voice.

@@ -28,7 +28,7 @@ struct GlassDensityRow: View {
                 Slider(value: Binding(get: { value }, set: { density = GlassDensity.snapped($0) }), in: 0...1, step: GlassDensity.step) {
                     Text("Прозрачность стекла")
                 }
-                .accessibilityValue(valueTitle)
+                .accessibilityValue(Self.spoken(value))
                 HStack {
                     Text("Прозрачнее")
                     Spacer()
@@ -48,15 +48,15 @@ struct GlassDensityRow: View {
     }
 
     /// Для VoiceOver: насколько прозрачнее или плотнее обычного
-    private var valueTitle: String {
-        if isStandard { return String(localized: "Обычная") }
+    static func spoken(_ value: Double) -> String {
+        if value == GlassDensity.standard { return String(localized: "Обычная") }
         let steps = Int((abs(value - GlassDensity.standard) / GlassDensity.step).rounded())
         return value < GlassDensity.standard ? String(localized: "Прозрачнее на \(steps)") : String(localized: "Плотнее на \(steps)")
     }
 }
 
 /// Образец: страница в цветах читалки, над ней — капсула шапки и нижняя панель, как при чтении
-private struct GlassSample: View {
+struct GlassSample: View {
     var body: some View {
         let style = ReaderStyle.current()
         let isDark = style.colorScheme.map { $0 == .dark }

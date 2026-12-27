@@ -2781,6 +2781,82 @@ do {
     expect(ReadingStats.scale(highest: 0) == (60, 120), "сетка: пусто")
     expect(ReadingStats.scale(highest: 35 * 60) == (15 * 60, 35 * 60), "сетка: 15 и 30 минут")
     expect(ReadingStats.scale(highest: 130 * 60) == (3600, 130 * 60), "сетка: 1 и 2 часа")
+
+    // Столбик, на который нажали: что читали в этот день, а у года — в этот месяц
+    let monday = ReadingStats.sum(log, from: calendar.startOfDay(for: day(12, 27)), span: .week, calendar: calendar)
+    expectEqual(monday.books.map(\.id), [alice.uuidString, holmes.uuidString], "день: сначала то, что читали дольше")
+    expectEqual(monday.time, .init(eyes: 720, voice: 300), "день: всего")
+    let december = ReadingStats.sum(log, from: calendar.date(from: DateComponents(year: 2026, month: 12, day: 1))!, span: .year, calendar: calendar)
+    expectEqual(december.time, year.total, "месяц: всё, что было в году, — в декабре")
+
+    // Минуты сходятся: глазами и голосом вместе — всего
+    expect(ReadingStats.minutes(.init()) == (0, 0, 0), "минуты: не читали")
+    expect(ReadingStats.minutes(.init(eyes: 20)) == (1, 0, 1), "минуты: меньше минуты — одна")
+    expect(ReadingStats.minutes(.init(eyes: 90, voice: 90)) == (1, 2, 3), "минуты: полторы и полторы — три, а не четыре")
+    for eyes in stride(from: 1.0, to: 400, by: 37) {
+        for voice in stride(from: 1.0, to: 400, by: 41) {
+            let parts = ReadingStats.minutes(.init(eyes: eyes, voice: voice))
+            expect(parts.eyes + parts.voice == parts.total && parts.eyes >= 0, "минуты: \(eyes) и \(voice)")
+        }
+    }
+    expectEqual(ReadingStats.text(0), "0 мин", "минуты словами: ноль")
+}
+
+// MARK: - Архив резервной копии: копия и страницы комиксов в одном ZIP
+
+do {
+    let folder = FileManager.default.temporaryDirectory.appending(path: "logic-tests-backup-\(UUID().uuidString)", directoryHint: .isDirectory)
+    try! FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let comic = UUID(), scan = UUID()
+    // Больше одной порции чтения (1 МБ) и не кратно ей
+    let pages = Data((0..<2_500_003).map { UInt8(truncatingIfNeeded: $0 &* 31 ^ $0 >> 7) })
+    let json = Data("{\"version\":1,\"имя\":\"Читатель\"}".utf8)
+    let pagesFile = folder.appending(path: "pages.cbz"), emptyFile = folder.appending(path: "empty.pdf")
+    try! pages.write(to: pagesFile)
+    try! Data().write(to: emptyFile)
+    let archive = folder.appending(path: "copy.zip")
+    let names = [BackupArchive.jsonName, BackupArchive.pagesName(book: comic, isScan: false), BackupArchive.pagesName(book: scan, isScan: true)]
+    try! BackupArchive.write([(names[0], .data(json)), (names[1], .file(pagesFile)), (names[2], .file(emptyFile))], to: archive)
+
+    expect(BackupArchive.isArchive(archive) && !BackupArchive.isArchive(pagesFile), "архив копии: отличается от других файлов")
+    let entries = try! BackupArchive.entries(of: archive)
+    expectEqual(entries.map(\.name), names, "архив копии: имена")
+    expectEqual(entries.map(\.size), [UInt64(json.count), UInt64(pages.count), 0], "архив копии: размеры")
+    expectEqual(try? BackupArchive.data(entries[0], of: archive), json, "архив копии: сама копия")
+    let target = folder.appending(path: "out/\(names[1])")
+    try! BackupArchive.extract(entries[1], of: archive, to: target)
+    expectEqual(try? Data(contentsOf: target), pages, "архив копии: страницы комикса")
+    try! BackupArchive.extract(entries[2], of: archive, to: target)
+    expectEqual(try? Data(contentsOf: target), Data(), "архив копии: прежний файл заменяется")
+    expect(BackupArchive.pages(names[1])! == (comic, false) && BackupArchive.pages(names[2])! == (scan, true), "архив копии: чьи страницы")
+    expect(BackupArchive.pages("comics/../../etc.pdf") == nil && BackupArchive.pages("comics/\(comic).txt") == nil && BackupArchive.pages(names[0]) == nil, "архив копии: чужих имён не берёт")
+
+    // Тот же архив читают другие программы
+    let unzip = Process()
+    unzip.executableURL = URL(filePath: "/usr/bin/unzip")
+    unzip.arguments = ["-tqq", archive.path]
+    try! unzip.run()
+    unzip.waitUntilExit()
+    expectEqual(unzip.terminationStatus, 0, "архив копии: открывается обычной программой")
+
+    // Обычный читатель ZIP в приложении видит то же
+    let common = ZipArchive(data: try! Data(contentsOf: archive))
+    expectEqual(common?.entries.map(\.name), names, "архив копии: понятен и ZipArchive")
+    expectEqual(common.flatMap { zip in zip.entries.first.flatMap { zip.contents(of: $0) } }, json, "архив копии: содержимое через ZipArchive")
+
+    // Испорченный файл: ошибка, а прежние страницы на месте
+    var broken = try! Data(contentsOf: archive)
+    broken[Int(entries[1].offset) + 1_000_000] ^= 0xFF
+    try! broken.write(to: archive)
+    try! pages.write(to: target)
+    expect((try? BackupArchive.extract(entries[1], of: archive, to: target)) == nil, "архив копии: повреждение видно по контрольной сумме")
+    expectEqual(try? Data(contentsOf: target), pages, "архив копии: повреждённые страницы прежние не затирают")
+    expectEqual(try! FileManager.default.contentsOfDirectory(atPath: target.deletingLastPathComponent().path), [target.lastPathComponent], "архив копии: черновик убран")
+    try! broken.prefix(broken.count / 2).write(to: archive)
+    expect((try? BackupArchive.entries(of: archive)) == nil, "архив копии: обрезанный файл")
+    try! Data("PK".utf8).write(to: archive)
+    expect((try? BackupArchive.entries(of: archive)) == nil && !BackupArchive.isArchive(archive), "архив копии: огрызок")
 }
 
 // MARK: - Одна скорость чтения вместо двух

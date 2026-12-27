@@ -138,11 +138,18 @@ nonisolated struct ReadingStats: Equatable, Sendable {
         var id: Date { start }
     }
 
-    struct BookTime: Equatable, Identifiable, Sendable {
+    struct Book: Equatable, Identifiable, Sendable {
         /// Как в журнале — UUID строкой
         let id: String
         let title: String
         let time: ReadingLog.Time
+    }
+
+    /// Сколько читали и что
+    struct Sum: Equatable, Sendable {
+        let time: ReadingLog.Time
+        /// Сначала те, что читали дольше
+        let books: [Book]
     }
 
     let span: Span
@@ -151,7 +158,7 @@ nonisolated struct ReadingStats: Equatable, Sendable {
     let end: Date
     let columns: [Column]
     /// Сначала те, что читали дольше
-    let books: [BookTime]
+    let books: [Book]
     let total: ReadingLog.Time
     /// Раньше что-то читали — есть куда листать назад
     let hasEarlier: Bool
@@ -164,29 +171,59 @@ nonisolated struct ReadingStats: Equatable, Sendable {
         self.span = span
         start = interval.start
         end = interval.end
-        let step: Calendar.Component = span == .year ? .month : .day
-        var columns: [Column] = [], books: [String: ReadingLog.Time] = [:], total = ReadingLog.Time()
+        var columns: [Column] = []
         var column = interval.start
         while column < interval.end {
-            let next = calendar.date(byAdding: step, value: 1, to: column) ?? interval.end
-            var time = ReadingLog.Time(), day = column
-            while day < next {
-                for (book, spent) in log.books(on: day, calendar: calendar) {
-                    books[book, default: ReadingLog.Time()] += spent
-                    time += spent
-                }
-                day = calendar.date(byAdding: .day, value: 1, to: day) ?? next
-            }
-            total += time
-            columns.append(Column(start: column, time: time, isNow: (column..<next).contains(now), isAhead: column > now))
+            let next = Self.next(column, span, calendar) ?? interval.end
+            columns.append(Column(start: column, time: Self.sum(log, column..<next, calendar).time,
+                                  isNow: (column..<next).contains(now), isAhead: column > now))
             column = next
         }
         self.columns = columns
-        self.total = total
-        self.books = books.map { BookTime(id: $0.key, title: log.titles[$0.key] ?? "", time: $0.value) }
-            .sorted { ($0.time.total, $1.title, $1.id) > ($1.time.total, $0.title, $0.id) }
+        let whole = Self.sum(log, interval.start..<interval.end, calendar)
+        total = whole.time
+        books = whole.books
         hasEarlier = log.firstDay.map { $0 < ReadingLog.key(interval.start, calendar) } ?? false
         hasLater = interval.end <= now
+    }
+
+    /// Начало следующего столбика: завтра, а у года — следующий месяц
+    private static func next(_ column: Date, _ span: Span, _ calendar: Calendar) -> Date? {
+        calendar.date(byAdding: span == .year ? .month : .day, value: 1, to: column)
+    }
+
+    private static func sum(_ log: ReadingLog, _ range: Range<Date>, _ calendar: Calendar) -> Sum {
+        var books: [String: ReadingLog.Time] = [:], total = ReadingLog.Time()
+        var day = range.lowerBound
+        while day < range.upperBound {
+            for (book, spent) in log.books(on: day, calendar: calendar) {
+                books[book, default: ReadingLog.Time()] += spent
+                total += spent
+            }
+            day = calendar.date(byAdding: .day, value: 1, to: day) ?? range.upperBound
+        }
+        return Sum(time: total, books: books.map { Book(id: $0.key, title: log.titles[$0.key] ?? "", time: $0.value) }
+            .sorted { ($0.time.total, $1.title, $1.id) > ($1.time.total, $0.title, $0.id) })
+    }
+
+    /// Один столбик: день, а у года — месяц
+    static func sum(_ log: ReadingLog, from column: Date, span: Span, calendar: Calendar = .reading) -> Sum {
+        sum(log, column..<(next(column, span, calendar) ?? column), calendar)
+    }
+
+    /// Целые минуты, которые сходятся: глазами и голосом вместе — всего. Меньше минуты — одна
+    static func minutes(_ time: ReadingLog.Time) -> (eyes: Int, voice: Int, total: Int) {
+        guard time.total > 0 else { return (0, 0, 0) }
+        let total = max(Int((time.total / 60).rounded()), 1)
+        if time.eyes <= 0 { return (0, total, total) }
+        if time.voice <= 0 { return (total, 0, total) }
+        let voice = min(Int((time.voice / 60).rounded()), total)
+        return (total - voice, voice, total)
+    }
+
+    /// «1 ч 42 мин»; ничего не читали — «0 мин»
+    static func text(_ minutes: Int) -> String {
+        minutes == 0 ? String(localized: "\(minutes) мин") : BookTime.text(minutes: Double(minutes))
     }
 
     /// День в соседнем периоде: −1 — раньше, 1 — позже

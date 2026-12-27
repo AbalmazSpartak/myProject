@@ -19,6 +19,14 @@ enum LaunchScreen: String, CaseIterable, Identifiable {
         }
     }
 
+    /// То же одним словом — справа в строке «При запуске»
+    var shortTitle: String {
+        switch self {
+        case .home: String(localized: "Библиотека")
+        case .book: String(localized: "Последняя книга")
+        }
+    }
+
     static var current: LaunchScreen {
         UserDefaults.standard.string(forKey: storageKey).flatMap(LaunchScreen.init) ?? .home
     }

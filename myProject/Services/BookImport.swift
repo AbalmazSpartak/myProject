@@ -19,6 +19,13 @@ nonisolated enum BookImport {
         }
     }
 
+    /// Файл, открытый из другого приложения, iOS кладёт копией в «Documents/Inbox» и сама не убирает: книга разобрана — копия только занимает место
+    static func discardInboxCopy(_ url: URL) {
+        let inbox = URL.documentsDirectory.appending(path: "Inbox", directoryHint: .isDirectory).resolvingSymlinksInPath().path
+        guard url.resolvingSymlinksInPath().path.hasPrefix(inbox + "/") else { return }
+        try? FileManager.default.removeItem(at: url)
+    }
+
     /// Книга в ZIP: EPUB, FB2 и TXT разбирает BookParser, PDF — PDFBook через временный файл (PDFKit читает с диска);
     /// в архиве только картинки — это комикс
     private static func parseArchive(_ url: URL, progress: PDFBook.Progress?) throws -> ParsedBook {

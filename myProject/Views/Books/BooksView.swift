@@ -182,9 +182,8 @@ struct BooksView: View {
             Button("Удалить", role: .destructive) {
                 if let bookToDelete {
                     DailyReminder.forgetBook(bookToDelete.title)
-                    if LiveAudioPlayer.shared.isCurrent(bookToDelete.id) { LiveAudioPlayer.shared.stop() }
-                    if LiveAudioDownloader.shared.isDownloading(bookToDelete.id) { LiveAudioDownloader.shared.cancel() }
-                    LiveAudioStore.delete(book: bookToDelete.id)
+                    LiveAudioDownloader.shared.discard(bookToDelete.id)
+                    AudiobookRecorder.shared.discard(bookToDelete.id)
                     BookFontStore.delete(book: bookToDelete.id)
                     ComicStore.delete(book: bookToDelete.id)
                     BookFigureStore.delete(book: bookToDelete.id)
@@ -193,7 +192,9 @@ struct BooksView: View {
                 modelContext.saveReporting()
             }
         } message: {
-            Text("Словарь из этой книги и добавленные слова останутся.")
+            Text(AppScope.isReaderApp
+                 ? String(localized: "Закладки, заметки и скачанная озвучка этой книги тоже удалятся.")
+                 : String(localized: "Словарь из этой книги и добавленные слова останутся."))
         }
     }
 

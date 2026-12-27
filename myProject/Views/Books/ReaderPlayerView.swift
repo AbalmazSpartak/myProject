@@ -21,13 +21,12 @@ struct ReaderPlayerView: View {
     @AppStorage("player_shows_cover") private var showsCover = false
     @State private var pointer = PlayerPointer()
     @State private var window: Window?
-    /// Что сделать, когда окно закроется: сменить чтеца (может спросить) или открыть загрузку голоса
+    /// Что сделать, когда окно закроется: сменить чтеца (может спросить)
     @State private var pendingAction: (() -> Void)?
     /// Откуда ушли — «Вернуться на 9:40»; прыгнули ещё раз — помним самое первое место
     @State private var left: PlayerPlace?
     @State private var jumps = 0
     @State private var look: PlayerTextLook?
-    @State private var isDownloadingVoice = false
 
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.verticalSizeClass) private var verticalSize
@@ -62,17 +61,10 @@ struct ReaderPlayerView: View {
         }) { window in
             if let source { sheet(window, source).appThemedColorScheme() }
         }
-        .sheet(isPresented: $isDownloadingVoice) {
-            NavigationStack {
-                BookVoiceDownload(language: source?.language)
-                    .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Готово") { isDownloadingVoice = false } } }
-            }
-            .appThemedColorScheme()
-        }
         // Под плеером страницы не видно — VoiceOver туда тоже не заходит. Но пока открыто окно или вопрос, главные — они:
         // на iOS 18 плеер иначе закрывал от VoiceOver и окна «Скорость» и «Таймер сна»
         .accessibilityElement(children: .contain)
-        .accessibilityAddTraits(window == nil && !isDownloadingVoice && !isAsking ? .isModal : [])
+        .accessibilityAddTraits(window == nil && !isAsking ? .isModal : [])
         // Вернуться можно, пока помнится, откуда ушли; сменился голос — уже нельзя
         .task(id: jumps) {
             guard left != nil else { return }
@@ -342,10 +334,6 @@ struct ReaderPlayerView: View {
                              onLive: { audiobook in
                                  // Плеер записи и вопрос «Сменить чтеца?» — когда окно закроется
                                  pendingAction = { actions.chooseLive(audiobook) }
-                                 self.window = nil
-                             },
-                             onDownload: {
-                                 pendingAction = { isDownloadingVoice = true }
                                  self.window = nil
                              },
                              onPreview: actions.pause)

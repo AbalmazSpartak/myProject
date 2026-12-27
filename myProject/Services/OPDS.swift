@@ -316,7 +316,7 @@ nonisolated struct OPDSCatalog: Codable, Identifiable, Hashable, Sendable {
 }
 
 nonisolated enum OPDSCatalogStore {
-    private static let key = "opds_catalogs"
+    static let key = "opds_catalogs"
     private static let keychainService = "opds-catalogs"
 
     /// Заранее — только законные бесплатные каталоги. У Project Gutenberg описание поиска не открывается — шаблон свой

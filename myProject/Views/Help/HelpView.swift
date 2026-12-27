@@ -92,7 +92,7 @@ enum HelpTopic: String, CaseIterable, Identifiable {
         case .polyglot: PolyglotHelpView()
         case .schulte: SchulteHelpView()
         case .speak: SpeakHelpView()
-        case .neuralVoice: NeuralVoiceHelpView()
+        case .neuralVoice: if AppScope.isReaderApp { VoiceHelpView() } else { NeuralVoiceHelpView() }
         }
     }
 }
@@ -100,6 +100,8 @@ enum HelpTopic: String, CaseIterable, Identifiable {
 /// Кнопка «?» в шапке раздела — открывает справку этого раздела
 struct HelpButton: View {
     let topic: HelpTopic
+    /// Цвет значка; nil — свой у каждой темы
+    var color: Color?
     /// Например, поставить игру на паузу, пока открыта справка
     var onOpen: (() -> Void)? = nil
     /// «?» в кружке — как в шапке Библиотеки (вариант B)
@@ -118,7 +120,7 @@ struct HelpButton: View {
             } else {
                 Image(systemName: "questionmark.circle")
                     .scaledFont(size: 20, weight: .semibold)
-                    .foregroundColor(topic.color)
+                    .foregroundColor(color ?? topic.color)
             }
         }
         .buttonStyle(.plain)

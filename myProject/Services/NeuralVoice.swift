@@ -147,23 +147,23 @@ final class NeuralVoice {
 
         var title: String {
             switch self {
-            case .dmitri: "Дмитрий"
-            case .denis: "Денис"
-            case .kristin: "Кристин"
-            case .cori: "Кори"
-            case .joe: "Джо"
-            case .norman: "Норман"
-            case .darkman: "Даркман"
-            case .gosia: "Гося"
+            case .dmitri: String(localized: "Дмитрий")
+            case .denis: String(localized: "Денис")
+            case .kristin: String(localized: "Кристин")
+            case .cori: String(localized: "Кори")
+            case .joe: String(localized: "Джо")
+            case .norman: String(localized: "Норман")
+            case .darkman: String(localized: "Даркман")
+            case .gosia: String(localized: "Гося")
             case .mc_speech: "MC Speech"
-            case .thorsten: "Торстен"
-            case .davefx: "Дейв"
-            case .ukrainian_tts: "Украинский"
-            case .faber: "Фабер"
-            case .cadu: "Каду"
-            case .ronnie: "Ронни"
-            case .pim: "Пим"
-            case .jirka: "Йирка"
+            case .thorsten: String(localized: "Торстен")
+            case .davefx: String(localized: "Дейв")
+            case .ukrainian_tts: String(localized: "Украинский")
+            case .faber: String(localized: "Фабер")
+            case .cadu: String(localized: "Каду")
+            case .ronnie: String(localized: "Ронни")
+            case .pim: String(localized: "Пим")
+            case .jirka: String(localized: "Йирка")
             }
         }
 
@@ -266,9 +266,11 @@ final class NeuralVoice {
     }
 
     static let voiceKey = "neural_voice_id"
-    /// Бегущая подсветка слов у голосов без разметки времени (Piper, Kokoro на процессоре): время слов считается приблизительно
+    /// «Подсветка слов»: по одному вслед за голосом; выключена — подсвечено всё предложение
     static let wordHighlightKey = "neural_word_highlight"
-    static var estimatesWordTimes: Bool { UserDefaults.standard.object(forKey: wordHighlightKey) as? Bool ?? true }
+    static var highlightsWords: Bool { UserDefaults.standard.object(forKey: wordHighlightKey) as? Bool ?? true }
+    /// У голосов без разметки времени (Piper, Kokoro на процессоре) время слов считается приблизительно
+    static var estimatesWordTimes: Bool { highlightsWords }
     /// Читать книги вслух нейросетевым голосом (если он скачан); по умолчанию — да
     static let booksKey = "neural_voice_books"
     /// Замерено при чтении: Kokoro готовит речь медленнее, чем она звучит (iPhone 12, iPad Air 4 и старше)
@@ -286,6 +288,8 @@ final class NeuralVoice {
     private(set) var phase: Phase = .notDownloaded
     /// Голоса Piper по языкам книг («ru», «en») — скачиваются отдельно
     private(set) var piperPhases: [String: Phase] = [:]
+    /// Какой голос Piper качали последним: у языка один ход загрузки, а голосов в списке несколько
+    private(set) var wantedPiper: PiperVoice?
     /// Kokoro не успевает читать книги на этом устройстве — книги читает Piper или системный голос
     private(set) var kokoroTooSlow = UserDefaults.standard.bool(forKey: NeuralVoice.kokoroSlowKey)
     private(set) var englishBooksVoice = UserDefaults.standard.string(forKey: NeuralVoice.englishBooksVoiceKey) ?? ""
@@ -323,9 +327,7 @@ final class NeuralVoice {
         for (language, _) in PiperVoice.languages {
             piperPhases[language] = Self.installedPiper(language: language) != nil ? .ready : .notDownloaded
         }
-        for (language, _) in PiperVoice.languages {
-            bookChoices[language] = UserDefaults.standard.string(forKey: Self.bookChoiceKey(language))
-        }
+        reloadChoices()
         // Системе не хватает памяти — модель голоса выгружаем, если сейчас ничего не звучит (загрузится снова при следующей фразе)
         NotificationCenter.default.addObserver(forName: UIApplication.didReceiveMemoryWarningNotification, object: nil, queue: .main) { [weak self] _ in
             Task { @MainActor in
@@ -411,7 +413,11 @@ final class NeuralVoice {
 
     // MARK: - Загрузка
 
-    func download() {
+    private static var downloadFailed: String { String(localized: "Не удалось скачать голос. Проверьте интернет и место на iPhone.") }
+    private static var unpackFailed: String { String(localized: "Голос скачался не полностью. Попробуйте ещё раз.") }
+
+    /// thenUse — скачали, и книги дальше читает он
+    func download(thenUse: Bool = false) {
         guard downloadTask == nil else { return }
         phase = .downloading(0)
         downloadTask = Task {
@@ -427,20 +433,23 @@ final class NeuralVoice {
                         Task { @MainActor in NeuralVoice.shared.phase = .unpacking(fraction) }
                     }
                 }.value
-                phase = Self.isInstalled ? .ready : .failed("Архив распаковался не полностью")
+                phase = Self.isInstalled ? .ready : .failed(Self.unpackFailed)
+                if thenUse { useKokoro() }
             } catch is CancellationError {
                 phase = .notDownloaded
             } catch {
-                phase = .failed("Не удалось скачать голос. Проверьте интернет и место на iPhone.")
+                phase = .failed(Self.downloadFailed)
             }
             downloadTask = nil
         }
     }
 
-    /// Голос Piper для книг; другой голос того же языка после установки удаляется — место не копится
-    func downloadPiper(_ voice: PiperVoice) {
+    /// Голос Piper для книг; другой голос того же языка после установки удаляется — место не копится.
+    /// thenUse — скачали, и книги на этом языке дальше читает он
+    func downloadPiper(_ voice: PiperVoice, thenUse: Bool = false) {
         guard downloadTask == nil else { return }
         let language = voice.language
+        wantedPiper = voice
         piperPhases[language] = .downloading(0)
         downloadTask = Task {
             do {
@@ -459,11 +468,15 @@ final class NeuralVoice {
                 for other in PiperVoice.voices(for: language) where other != voice {
                     try? FileManager.default.removeItem(at: Self.root.appendingPathComponent(other.folder))
                 }
-                piperPhases[language] = Self.installedPiper(language: language) == voice ? .ready : .failed("Архив распаковался не полностью")
+                piperPhases[language] = Self.installedPiper(language: language) == voice ? .ready : .failed(Self.unpackFailed)
+                // Прежний голос этого языка удалён: если читал он, дальше читает новый
+                if piperPhases[language] == .ready, thenUse || bookChoice(language).hasPrefix("piper:") {
+                    setBookChoice(language, "piper:\(voice.rawValue)")
+                }
             } catch is CancellationError {
                 piperPhases[language] = Self.installedPiper(language: language) != nil ? .ready : .notDownloaded
             } catch {
-                piperPhases[language] = .failed("Не удалось скачать голос. Проверьте интернет и место на iPhone.")
+                piperPhases[language] = .failed(Self.downloadFailed)
             }
             downloadTask = nil
         }
@@ -525,6 +538,14 @@ final class NeuralVoice {
     func bookChoice(_ language: String) -> String {
         let language = Self.languageCode(language)
         return bookChoices[language] ?? legacyChoice(language)
+    }
+
+    /// Прочитать выбор заново: при запуске и после того, как настройки вернулись из резервной копии
+    func reloadChoices() {
+        englishBooksVoice = UserDefaults.standard.string(forKey: Self.englishBooksVoiceKey) ?? ""
+        for (language, _) in PiperVoice.languages {
+            bookChoices[language] = UserDefaults.standard.string(forKey: Self.bookChoiceKey(language))
+        }
     }
 
     func setBookChoice(_ language: String, _ choice: String) {
@@ -608,6 +629,12 @@ final class NeuralVoice {
         if language == "en", KokoroML.shared.isReady || phase == .ready && !kokoroTooSlow { return "kokoro:\(selectedVoice)" }
         guard piperPhase(language) == .ready else { return nil }
         return Self.installedPiper(language: language).map { "piper:\($0.rawValue)" }
+    }
+
+    /// Скачали Kokoro — английские книги дальше читает он; какой из его голосов — выбирали раньше
+    func useKokoro() {
+        guard phase == .ready || KokoroML.shared.isReady, !bookChoice("en").hasPrefix("kokoro:") else { return }
+        setBookChoice("en", "kokoro:\(selectedVoice)")
     }
 
     /// Книги на этом языке дальше читает скачанный голос, а не голос iPhone
