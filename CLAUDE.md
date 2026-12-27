@@ -10,20 +10,43 @@
 - **LexiStream** (bundle id `com.personalteam.lexistream`, new design, full app: reader, book voice, learning) lives in branch `lexistream-dev`.
 - **Stream** (bundle id `com.personalteam.stream`, reader with book voice — voice added 2026-12-16, same as LexiStream; no learning, account or AI hints) lives in branch `stream`, made from `lexistream-dev` on 2026-12-13. It is a separate app with its own data, installed on the iPhone next to LexiStream.
   - Same code. The branches differ only in `Shared/AppBrand.swift` (name, URL scheme, app group id), the app group in both `*.entitlements`, the URL scheme in `myProject/Info.plist` and `myProject/Info-Reader.plist`, `myProject/PrivacyInfo.xcprivacy` (Stream collects no data), the app icon (Stream — boat, sources in `design/stream-icon/`), the app version (Stream 0.4), and project settings (bundle ids, display name, the `READER_APP` compilation condition, both configs use `Info.plist` with background audio, like LexiStream — `Info-Reader.plist` is a spare copy without it, used by neither app; LexiStream excludes `Localizable.xcstrings` via `EXCLUDED_SOURCE_FILE_NAMES`, so only Stream has the English UI). `AppScope` hides the features when `READER_APP` is set.
-  - **Now we work on Stream (user's decision 2026-12-23, until they say otherwise):** every change, shared reader and book code too, goes straight to `stream`. Don't commit to `lexistream-dev` and don't merge it into `stream` unless the user asks. Never merge `stream` into `lexistream-dev`: that would turn LexiStream into Stream.
-  - The usual rule, paused for now: shared work (reader, books) goes to `lexistream-dev`, then `git merge lexistream-dev` into `stream`; Stream-only changes go straight to `stream`.
+  - **Now we work on Stream (user's decision 2026-12-23, until they say otherwise):** every change, shared reader and book code too, goes to `stream` (not through `lexistream-dev`), in the order given in «Stream: завершение задачи и установка на iPhone» below. Don't commit to `lexistream-dev` and don't merge it into `stream` unless the user asks. Never merge `stream` into `lexistream-dev`: that would turn LexiStream into Stream.
+  - The usual rule, paused for now: shared work (reader, books) goes to `lexistream-dev`, then `git merge lexistream-dev` into `stream`; Stream-only changes go to `stream` only.
   - `./scripts/run_tests.sh` checks that the URL scheme and app group in the plists and entitlements match `AppBrand`.
-  - Work on `stream` in its own folder `../test-git-stream` (a git worktree of this repo); this folder stays on `lexistream-dev`, because other sessions share it. Build there with `-derivedDataPath build/DerivedData` (gitignored), so its build doesn't mix with LexiStream's in `~/Library/Developer/Xcode/DerivedData`.
+  - Branch `stream` is checked out in its own folder `../test-git-stream` (a git worktree of this repo), and Stream is installed on the iPhone only from there; the main folder `test-git` stays on `lexistream-dev`, because other sessions share it. Build there with `-derivedDataPath build/DerivedData` (gitignored), so its build doesn't mix with LexiStream's in `~/Library/Developer/Xcode/DerivedData`.
 - **WordLearner** (original app) lives in `main`, which is **frozen**: don't commit or cherry-pick anything to `main` unless the user asks.
 - Same project and scheme (`myProject`) everywhere; the branch decides which app gets built. Other branches only for temporary experiments.
+
+## Stream: завершение задачи и установка на iPhone
+Когда задача, меняющая приложение, закончена, выполни по порядку:
+1. Закоммить только свои правки. Чужие незакоммиченные файлы не трогай.
+2. Влей в свою ветку свежий `stream`, затем собери приложение и запусти `./scripts/run_tests.sh`.
+3. Если всё прошло, влей свою ветку в `stream` и отправь `stream` на GitHub обычным push, без force.
+4. Поставь Stream на iPhone командой `/install` из папки `test-git-stream`, ветка `stream`.
+5. Напиши пользователю, какой коммит установлен и что проверить на телефоне.
+
+Подробные шаги — в скиле `/finish` (`.claude/skills/finish/`).
+
+Запреты:
+- Не ставь Stream на iPhone из другой ветки: это заменит версию с работой других чатов. Исключение: пользователь сам попросил поставить пробную версию из конкретной ветки.
+- Если сборка или тесты не прошли либо есть конфликт, который нельзя уверенно разобрать, не вливай и не ставь. Объясни, что случилось.
+- Если в `test-git-stream` есть чужие незакоммиченные правки, не ставь: они попадут в сборку. Сначала спроси пользователя.
+- Если iPhone заблокирован или недоступен, попроси разблокировать его. Не пиши, что приложение обновлено, пока установка не прошла.
+
+Правило не касается LexiStream и задач, которые не меняют приложение (макеты, тексты, документация).
+
+Автоматическая проверка: hook `.claude/hooks/stream-install-guard.sh` (`.claude/settings.json`, логика — `scripts/check_stream_install.py`, тест — `scripts/test_stream_install.py`) останавливает `xcrun devicectl device install app`, если Stream собран не из ветки `stream` или в той копии есть незакоммиченные правки.
+- Путь к `.app` пиши в команде явно и полностью: с переменной, `~`, `*` или относительным путём команда блокируется для любого приложения, потому что приложение нельзя определить.
+- Пробная версия: `STREAM_TRIAL_BRANCH=<ветка> xcrun devicectl device install app …`, где `<ветка>` — та, из которой собрано приложение. Только если пользователь сам попросил поставить из этой ветки (для `stream` с чужими правками — если он разрешил после вопроса). Сам этот признак не добавляй.
+- Hook работает только в сессии Claude Code, открытой в папке самой копии. Если сессия открыта в другой папке (например, на уровень выше), он не загружается, поэтому перед установкой запускай проверку сам: `python3 scripts/check_stream_install.py /полный/путь/myProject.app` (это шаг `/install`).
 
 ## Build and Test Commands
 - Build (simulator): xcodebuild -project myProject.xcodeproj -scheme myProject -destination 'generic/platform=iOS Simulator' -configuration Debug build
 - Build (iPhone): xcodebuild -project myProject.xcodeproj -scheme myProject -destination 'generic/platform=iOS' -configuration Debug -allowProvisioningUpdates build
   - Build with `-scheme`, not `-target`: since the FluidAudio package (Kokoro on Neural Engine) was added, `-target` fails with «failed creating index directory '-I/Users/…': Read-only file system» (and leaves junk in `myProject.xcodeproj/-Xcc/`, gitignored).
-  - The app lands in DerivedData (`~/Library/Developer/Xcode/DerivedData/myProject-*/Build/Products/Debug-iphoneos/myProject.app`); install on the iPhone with `xcrun devicectl device install app --device <id> <path>`, on a simulator with `xcrun simctl install <device> <path>`.
+  - The app lands in DerivedData (`~/Library/Developer/Xcode/DerivedData/myProject-*/Build/Products/Debug-iphoneos/myProject.app`); install on the iPhone with `xcrun devicectl device install app --device <id> <full path>` (Stream — only by the rule above), on a simulator with `xcrun simctl install <device> <path>`.
   - The scheme is shared (`myProject.xcodeproj/xcshareddata/xcschemes/myProject.xcscheme`) since 2026-10-03; before that the auto-generated scheme once reported BUILD SUCCEEDED without compiling. If any build shows no `SwiftCompile` steps after source changes, don't trust it.
-- Install on the iPhone: the `/install` skill (`.claude/skills/install/`) builds, checks for `SwiftCompile` steps and the phone lock state, then installs.
+- Install on the iPhone: the `/install` skill (`.claude/skills/install/`) builds, checks for `SwiftCompile` steps and the phone lock state, then installs. Stream — only from `test-git-stream`, see the rule above.
 - Test: `./scripts/run_tests.sh` — word list checks plus logic tests (`scripts/logic-tests/main.swift`, compiled with `swiftc` on the Mac, no phone needed). There is no Xcode test target; UI is checked on the simulator/iPhone.
 - UI check (Stream, simulator): `./scripts/ui-check/run.sh <classic|sketch|glass>` walks 17 screens in light and dark and saves screenshots plus the list of controls; `./scripts/ui-check/compare.sh build/ui-check/classic build/ui-check/glass` fails if a control is missing. Build for the simulator first (`-derivedDataPath build/DerivedData`). Details — `scripts/ui-check/README.md`.
 
@@ -32,7 +55,7 @@
 - Only the look changes: same buttons, menus, gestures and order. Behaviour changes (hiding the clock, auto-hiding panels, removing the duplicate «Подписки») only with the user's yes. Feature list to keep — `design/stream-glass/FEATURES.md`.
 - Glass surfaces: `.glassSurface(.thin / .regular / .thick, in: shape, tint:)` (`Views/Core/GlassSurface.swift`); in the reader pass the page colour as `tint`. On iOS 26+ it is Apple's Liquid Glass (`glassEffect`, tinted with the page colour; user's decision 2026-12-23: «как у Apple»), on iOS 18–25 a material plus tone layer.
 - Transparency slider (Profile → «Оформление», only in «Стекло»): `GlassDensity` (`glass_density`, 0 clear … 1 dense, 0.5 = the standard look). `GlassSurface` reads it itself, so new glass needs nothing extra. The clear end keeps some tint on purpose, for legibility. The iOS 26+ reader menu is a system sheet and ignores the slider; Reduce Transparency and Increase Contrast override it.
-- After each stage: build, `./scripts/run_tests.sh`, the UI check (glass vs classic, and classic vs the baseline from before the stage), then the iPhone.
+- After each stage: build, `./scripts/run_tests.sh`, the UI check (glass vs classic, and classic vs the baseline from before the stage), then `stream` and the iPhone by the rule above.
 
 ## Servers
 - `server/account` (login and account), `server/ai` (AI hints and book word translation, with quotas and a monthly budget), `server/word-race` — Cloudflare Workers deployed with `wrangler`.
