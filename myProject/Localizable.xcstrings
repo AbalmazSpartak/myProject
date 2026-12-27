@@ -20049,6 +20049,22 @@
         }
       }
     },
+    "Страница книги" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Book page"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Страница книги"
+          }
+        }
+      }
+    },
     "Страница не открылась" : {
       "localizations" : {
         "en" : {

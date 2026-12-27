@@ -72,7 +72,7 @@ pass() {
   local T=$OUT/$1
   echo "$1:"
   step "screen $T/01-library" \
-       "tap Читать" "wait 2" "screen $T/02-book-page" \
+       "tap Страница книги" "wait 2" "screen $T/02-book-page" \
        "tap Продолжить" "wait 2.5" "screen $T/03-reader-controls" \
        "tapxy 390 450" "wait 1.5" "screen $T/04-reader-clean" \
        "tapxy 12 450" "wait 1.2" "press 150 300 1.2" "wait 1.5" "screen $T/05-selection" \

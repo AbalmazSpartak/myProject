@@ -12,7 +12,11 @@ struct LibraryHomeView<Search: View>: View {
     /// Порядок «Все книги»: группы и признаки сортировки (books уже отсортированы по нему)
     @Binding var order: LibraryOrder
     let search: Search
+    /// Страница книги — нажатие на обложку
+    let onOpen: (Book) -> Void
+    /// «Читать»: сразу читалка на месте остановки
     let onRead: (Book) -> Void
+    /// «Плеер»: сразу плеер
     let onListen: (Book) -> Void
     /// «＋ Добавить книгу»: выбранный в меню источник (файл, каталог, текст…)
     let onAdd: (BookSource) -> Void
@@ -42,8 +46,9 @@ struct LibraryHomeView<Search: View>: View {
             ?? books.max { $0.addedAt < $1.addedAt }
     }
 
+    /// Все начатые, и та, что в «Продолжить чтение», тоже: последняя открытая — первой
     private var reading: [Book] {
-        books.filter { $0.id != hero?.id && $0.lastOpenedAt != nil && $0.progress > 0 && $0.progress < 0.98 }
+        books.filter { $0.lastOpenedAt != nil && $0.progress > 0 && $0.progress < 0.98 }
             .sorted { ($0.lastOpenedAt ?? .distantPast) > ($1.lastOpenedAt ?? .distantPast) }
     }
 
@@ -90,7 +95,7 @@ struct LibraryHomeView<Search: View>: View {
     private func heroCard(_ book: Book) -> some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack(alignment: .top, spacing: 16) {
-                cover(book, shadow: NewStyle.yellow, offset: 5)
+                coverButton(book, offset: 5)
                     .frame(width: 108)
                     .padding(.trailing, 5)
                     .padding(.bottom, 5)
@@ -282,7 +287,7 @@ struct LibraryHomeView<Search: View>: View {
     }
 
     private func shelfBook(_ book: Book, width: CGFloat?) -> some View {
-        Button { onRead(book) } label: {
+        Button { onOpen(book) } label: {
             VStack(alignment: .leading, spacing: 6) {
                 cover(book, shadow: NewStyle.yellow, offset: 4)
                     .overlay(alignment: .bottomTrailing) {
@@ -372,7 +377,7 @@ struct LibraryHomeView<Search: View>: View {
 
     private func resultRow(_ book: Book) -> some View {
         HStack(alignment: .top, spacing: 14) {
-            cover(book, shadow: NewStyle.yellow, offset: 4)
+            coverButton(book, offset: 4)
                 .frame(width: 64)
                 .padding(.trailing, 4)
                 .padding(.bottom, 4)
@@ -447,6 +452,17 @@ struct LibraryHomeView<Search: View>: View {
         Text(title)
             .scaledFont(size: 22, weight: .semibold, design: isSketch ? .rounded : .serif)
             .foregroundColor(.brandDark)
+    }
+
+    /// Обложка рядом с кнопками «Читать» и «Плеер»: открывает страницу книги
+    private func coverButton(_ book: Book, offset: CGFloat) -> some View {
+        Button { onOpen(book) } label: {
+            cover(book, shadow: NewStyle.yellow, offset: offset)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Страница книги")
+        .accessibilityValue(book.title)
     }
 
     /// Обложка 2:3: в «Скетче» с контуром и цветной тенью, иначе с мягкой тенью
