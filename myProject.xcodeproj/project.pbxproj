@@ -385,14 +385,14 @@
 				INFOPLIST_FILE = myProject/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Stream;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
-				INFOPLIST_KEY_NSCameraUsageDescription = "Камера нужна, чтобы распознать английский текст и добавить из него слова в словарь.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Сайт, который вы открыли во встроенном браузере, просит доступ к камере. Сам Stream камеру не использует.";
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-lbz2",
 				);
 				SWIFT_OBJC_BRIDGING_HEADER = "myProject/myProject-Bridging-Header.h";
-				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Микрофон нужен, чтобы проверить произношение в тренировке «Произнеси».";
-				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Распознавание речи проверяет, как вы произносите английские слова в тренировке «Произнеси», и подсвечивает текст книги под живой голос. Работает на iPhone, без интернета.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Сайт, который вы открыли во встроенном браузере, просит доступ к микрофону. Сам Stream микрофон не использует.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Stream находит слова в скачанной записи живого голоса, чтобы подсвечивать их в тексте книги. Распознавание идёт на самом iPhone, без интернета: запись не отправляется ни Apple, ни кому-либо ещё.";
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents[sdk=iphoneos*]" = YES;
@@ -438,14 +438,14 @@
 				INFOPLIST_FILE = myProject/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Stream;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
-				INFOPLIST_KEY_NSCameraUsageDescription = "Камера нужна, чтобы распознать английский текст и добавить из него слова в словарь.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Сайт, который вы открыли во встроенном браузере, просит доступ к камере. Сам Stream камеру не использует.";
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-lbz2",
 				);
 				SWIFT_OBJC_BRIDGING_HEADER = "myProject/myProject-Bridging-Header.h";
-				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Микрофон нужен, чтобы проверить произношение в тренировке «Произнеси».";
-				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Распознавание речи проверяет, как вы произносите английские слова в тренировке «Произнеси», и подсвечивает текст книги под живой голос. Работает на iPhone, без интернета.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Сайт, который вы открыли во встроенном браузере, просит доступ к микрофону. Сам Stream микрофон не использует.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Stream находит слова в скачанной записи живого голоса, чтобы подсвечивать их в тексте книги. Распознавание идёт на самом iPhone, без интернета: запись не отправляется ни Apple, ни кому-либо ещё.";
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents[sdk=iphoneos*]" = YES;

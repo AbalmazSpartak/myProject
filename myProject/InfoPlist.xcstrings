@@ -1,0 +1,74 @@
+{
+  "sourceLanguage" : "ru",
+  "strings" : {
+    "NSCameraUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The website you opened in the built-in browser is asking for the camera. Stream itself doesn’t use the camera."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сайт, который вы открыли во встроенном браузере, просит доступ к камере. Сам Stream камеру не использует."
+          }
+        }
+      }
+    },
+    "NSLocalNetworkUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Local network access is needed to open your home library (such as Calibre) at its address on your network."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Доступ к локальной сети нужен, чтобы открыть домашнюю библиотеку (например, Calibre) по её адресу в вашей сети."
+          }
+        }
+      }
+    },
+    "NSMicrophoneUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The website you opened in the built-in browser is asking for the microphone. Stream itself doesn’t use the microphone."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сайт, который вы открыли во встроенном браузере, просит доступ к микрофону. Сам Stream микрофон не использует."
+          }
+        }
+      }
+    },
+    "NSSpeechRecognitionUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stream finds the words in a downloaded human narration to highlight them in the book text. This happens on your iPhone, without the internet: the recording isn’t sent to Apple or anyone else."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stream находит слова в скачанной записи живого голоса, чтобы подсвечивать их в тексте книги. Распознавание идёт на самом iPhone, без интернета: запись не отправляется ни Apple, ни кому-либо ещё."
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}
