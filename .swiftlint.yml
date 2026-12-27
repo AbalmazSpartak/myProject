@@ -1,0 +1,33 @@
+# SwiftLint: только то, что похоже на ошибку или мешает работе. Стиль (длина строк, запятые) не проверяем.
+# Запуск из корня: swiftlint lint --quiet
+included:
+  - myProject
+  - Shared
+  - WordWidget
+only_rules:
+  - force_cast
+  - force_try
+  - optional_data_string_conversion
+  - unused_closure_parameter
+  - unused_optional_binding
+  - unused_enumerated
+  - empty_count
+  - weak_delegate
+  - duplicate_imports
+  - duplicate_conditions
+  - unhandled_throwing_task
+  - discarded_notification_center_observer
+  - notification_center_detachment
+  - contains_over_first_not_nil
+  - first_where
+  - last_where
+  - sorted_first_last
+  - legacy_random
+  - cyclomatic_complexity
+  - type_body_length
+cyclomatic_complexity:
+  warning: 25
+  error: 60
+type_body_length:
+  warning: 800
+  error: 3000
