@@ -243,11 +243,12 @@ extension BookReaderView {
         chapterIndex = 0
         startParagraph = 0
         contentVersion += 1
+        refreshOutline()
         bookNames = nil
         Haptics.tap()
     }
 
-    private func saveBookmarks() {
+    func saveBookmarks() {
         book.bookmarks = bookmarks
         bookmarks = book.bookmarks
         modelContext.saveReporting()
@@ -257,6 +258,7 @@ extension BookReaderView {
     /// `location` — место в абзаце: длинный абзац на нескольких страницах открывается на нужной
     func open(_ paragraph: Int, location: Int = 0) {
         guard let index = chapterStarts.lastIndex(where: { $0 <= paragraph }), chapters.indices.contains(index) else { return }
+        pendingStart = nil
         speech.stop()
         let local = paragraph - chapterStarts[index]
         mark.show(paragraph: local, range: NSRange(location: location, length: 0))

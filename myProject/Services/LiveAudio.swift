@@ -148,7 +148,7 @@ final class LiveAudioDownloader {
                     job?.done += 1
                 } catch {
                     if !Task.isCancelled {
-                        failure = (book, "Скачивание прервалось. Проверьте интернет и нажмите «Скачать» ещё раз — скачанное останется.")
+                        failure = (book, String(localized: "Скачивание прервалось. Проверьте интернет и нажмите «Скачать» ещё раз — скачанное останется."))
                     }
                     break
                 }

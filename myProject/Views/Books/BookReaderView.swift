@@ -60,8 +60,6 @@ struct BookReaderView: View {
     var listensOnOpen = false
     /// «Слушать с этой главы»: книга открывается с начала этой главы (номер с нуля)
     var listenFromChapter: Int?
-    /// С какого места главы listenFromChapter (доля текста, пришла из записи LibriVox); nil — с начала главы
-    var listenFromFraction: Double?
     /// Открыть плеер живого голоса (из «Аудио» или со страницы книги), а не озвучку текста
     var opensLive = false
     /// Открыть текст на этом месте: главу, пометку, героя или найденное поиском на странице книги
@@ -103,19 +101,22 @@ struct BookReaderView: View {
     /// С какого абзаца книги начинается каждая глава
     @State var chapterStarts: [Int] = []
     @State var chapterIndex = 0
-    /// Живой голос LibriVox из меню «Голос»: открыт ли его плеер и с какой главы записи
-    /// Какой плеер поверх читалки: озвучка текста или запись LibriVox — меняется на месте при выборе голоса
+    /// Кто читает в плеере: нейроголос или диктор в записи LibriVox — меняется на месте при выборе голоса
     @State var playerVoice = PlayerVoice.neural
-    enum PlayerVoice { case neural, live }
-    /// Вошли «Слушать»: «вниз» в плеере — сразу к странице книги; после «Текст» — просто скрыть плеер
+    /// Вошли «Слушать»: «вниз» в плеере — сразу к странице книги; после «В книгу» — просто скрыть плеер
     @State private var closesToBook = false
-    @State var liveSection: Int?
-    /// Доля главы, прочитанная нейроголосом, — запись встаёт примерно туда же
-    @State var liveFraction: Double?
-    /// Точная секунда записи по разметке подсветки (начало предложения, где остановился нейроголос); nil — по доле
-    @State var liveTime: Double?
-    /// С какого символа начать нейроголос в абзаце (пришли от диктора по разметке — с начала предложения)
+    /// Длина глав и абзацев — для времени в плеере; считается в фоне после открытия
+    @State var outline: BookOutline?
+    /// Как называть главы записи, которую слушают
+    @State var recording: (id: Int, chapters: RecordingChapters)?
+    /// Глава книги, которую читает открытая глава записи
+    @State var liveChapter = 0
+    /// «Повтор фразы» у записи; у нейроголоса он в ReaderSpeech
+    @State var repeatsLive = false
+    /// С какой фразы начать нейроголос (абзац от начала книги, символ в нём): выбрали в плеере или остановился диктор
     @State var pendingStart: (paragraph: Int, offset: Int)?
+    /// Снимают закладку с заметкой — спрашиваем
+    @State var pendingBookmark: BookBookmark?
     /// Другой чтец, а у нынешнего есть скачанные главы — спрашиваем
     @State var pendingLiveRecording: LibriVox.Audiobook?
     /// Абзац, с которого открыть главу
@@ -137,11 +138,6 @@ struct BookReaderView: View {
     /// Язык книги — определяется при открытии
     @State var language = BookLanguage.english
     @State var isShowingContents = false
-    /// Окно «Главы» открыли из плеера — в нём переключатель «Главы | Озвучка» (PlayerVoicesView)
-    @State var contentsFromPlayer = false
-    @State var contentsTab = ReaderContentsTab.chapters
-    /// Что сделать, когда окно «Главы» закроется (живой голос: плеер записи и вопрос «Сменить чтеца?» — после окна)
-    @State var pendingContentsAction: (() -> Void)?
     /// Заметка к выделенному месту: фраза уже выбрана, ждём описание
     struct NoteDraft { let text: String; let paragraph: Int; let range: NSRange }
     /// Рукописная заметка: новая (id новый) или сохранённая; абзац — от начала книги
@@ -275,60 +271,24 @@ struct BookReaderView: View {
                 .ignoresSafeArea()
         }
         .fullScreenCover(item: $openedFigure) { ReaderFigureViewer(url: $0.url) }
-        .sheet(isPresented: $isShowingContents, onDismiss: {
-            contentsFromPlayer = false
-            contentsTab = .chapters
-            let action = pendingContentsAction
-            pendingContentsAction = nil
-            action?()
-        }) { contents }
+        .sheet(isPresented: $isShowingContents) { contents }
         .sheet(isPresented: $isShowingMenu, onDismiss: {
             let action = pendingMenuAction
             pendingMenuAction = nil
             action?()
         }) { readerMenu }
         .overlay {
-            // Один слой для обоих плееров: выезжает и уезжает целиком, а смена голоса меняет плеер внутри без анимации —
-            // текст книги под ним не мелькает. Пока книга не загрузилась — просто фон
+            // Плеер выезжает и уезжает целиком, а смена голоса меняет его на месте: текст книги под ним не мелькает
             if isShowingPlayer {
-                ZStack {
-                    Color.brandBackground.ignoresSafeArea()
-                    if playerVoice == .live {
-                        LiveAudioPlayerView(book: book, startSection: liveSection, startFraction: liveFraction, startTime: liveTime, autoplay: false,
-                                            onNeural: resumeNeural, onClose: closePlayer, onText: showText)
-                            .transition(.identity)
-                            // Место — только при первом показе после смены голоса: плеер, открытый снова, не перескакивает
-                            .onAppear {
-                                Task { @MainActor in
-                                    liveSection = nil
-                                    liveFraction = nil
-                                    liveTime = nil
-                                }
-                            }
-                    } else if let chapter {
-                        ReaderPlayerView(book: book, chapterTitle: numbering.name(for: chapterIndex, title: chapter.title),
-                                         chapterLabel: numbering.label(for: chapterIndex, title: chapter.title),
-                                         chapterNumber: chapterIndex + 1, chapterCount: chapters.count,
-                                         paragraphs: chapter.paragraphs, speech: speech, speed: $speechSpeed,
-                                         sleep: sleep, sleepEndsAt: sleepEndsAt, onSleep: setSleep, onToggle: toggleReading,
-                                         onSeek: { speech.start(from: $0) }, onChapter: playerChapter(_:),
-                                         onChapters: {
-                                             contentsFromPlayer = true
-                                             isShowingContents = true
-                                         }, onClose: closePlayer, onText: showText,
-                                         language: language, onNeuralVoice: switchNeuralVoice, onLiveVoice: switchToLive)
-                            .transition(.identity)
-                    }
-                }
-                .transition(.move(edge: .bottom))
+                ReaderPlayerView(book: book, source: playerSource, sleep: sleep, sleepEndsAt: sleepEndsAt,
+                                 isAsking: pendingLiveRecording != nil || pendingBookmark != nil, actions: playerActions)
+                    .transition(.move(edge: .bottom))
             }
         }
         .animation(.easeInOut(duration: 0.25), value: isShowingPlayer)
         .lxDialog(String(localized: "Сменить чтеца?"), isPresented: Binding(get: { pendingLiveRecording != nil }, set: { if !$0 { pendingLiveRecording = nil } }),
                             titleVisibility: .visible, presenting: pendingLiveRecording) { audiobook in
-            Button("Сменить и удалить скачанное", role: .destructive) {
-                if (try? LiveAudioPlayer.shared.replaceRecording(book: book.id, with: audiobook)) != nil { openLive(audiobook) }
-            }
+            Button("Сменить и удалить скачанное", role: .destructive) { useRecording(audiobook) }
             Button("Отмена", role: .cancel) {}
         } message: { _ in
             Text("Скачанные главы нынешнего чтеца удалятся. Новый чтец играет онлайн, скачать его можно на странице книги.")
@@ -536,10 +496,18 @@ struct BookReaderView: View {
                 book.position = chapterStarts[chapterIndex]
                 book.furthest = max(book.furthest, book.position)
             }
+            livePlayer.onSectionEnd = {
+                guard sleep == .chapterEnd else { return false }
+                setSleep(.off)
+                return true
+            }
         }
         // Диктор читает — подсветка слова в тексте, текст листается за ним (и переходит на следующую главу вместе с записью)
-        .onChange(of: livePlayer.time) { _, time in followRecording(at: time) }
-        .onChange(of: livePlayer.section) { _, _ in loadLiveMarks() }
+        .modifier(ReaderPlayerHost(livePlayer: livePlayer, onTime: followRecording(at:), bookmark: $pendingBookmark, onRemoveBookmark: removeBookmark))
+        .onChange(of: livePlayer.section) { _, _ in
+            repeatsLive = false
+            loadLiveMarks()
+        }
         .onChange(of: transcriber.finished) { _, _ in loadLiveMarks() }
         // Глава докачалась, пока её слушают, — готовим подсветку
         .onChange(of: liveDownloader.job?.done) { _, _ in loadLiveMarks() }
@@ -567,7 +535,11 @@ struct BookReaderView: View {
             // Фоновые звуки играют только в книге
             if AmbientPlayer.shared.isPlaying { AmbientPlayer.shared.pause() }
             // Вышли из книги — диктор тоже замолкает, как и нейроголос: звука, которым нечем управлять, не остаётся
-            if livePlayer.isCurrent(book.id) { livePlayer.pause() }
+            if livePlayer.isCurrent(book.id) {
+                livePlayer.setLoop(nil)
+                livePlayer.pause()
+                livePlayer.onSectionEnd = nil
+            }
         }
         .onChange(of: scenePhase) { _, phase in
             guard glance != nil, phase != .inactive else { return }
@@ -580,7 +552,11 @@ struct BookReaderView: View {
             warmUpSpeech()
         }
         // Открыли плеер — первые фразы готовятся заранее
-        .onChange(of: isShowingPlayer) { _, shown in if shown { warmUpSpeech() } }
+        .onChange(of: isShowingPlayer) { _, shown in
+            guard shown else { return }
+            if playerVoice == .live { openRecording() }
+            warmUpSpeech()
+        }
         // Голос сменился сам (Kokoro не успевает) — коротко говорим об этом
         .overlay(alignment: .bottom) {
             if let notice = speech.notice {
@@ -823,10 +799,7 @@ struct BookReaderView: View {
         bookmarks = book.bookmarks
         notes = book.notes
         bookInk = book.ink
-        if let target = listenFromChapter, chapterStarts.indices.contains(target) {
-            let local = listenFromFraction.map { AudioPlaceMatch.paragraph(fraction: $0, paragraphs: chapters[target].paragraphs) } ?? 0
-            book.position = chapterStarts[target] + local
-        }
+        if let target = listenFromChapter, chapterStarts.indices.contains(target) { book.position = chapterStarts[target] }
         // «Слушать» нейроголосом — всегда с места, где голос остановился, даже если потом листали дальше глазами
         if listensOnOpen, AppScope.hasVoice, listenFromChapter == nil, !opensLive, !LiveAudioStore.prefersLive(book: book.id),
            let place = Self.speechPlace(book: book.id), place < chapterStarts.last.map({ $0 + (chapters.last?.paragraphs.count ?? 0) }) ?? 0 {
@@ -843,6 +816,19 @@ struct BookReaderView: View {
         if let opensAt { mark.show(paragraph: startParagraph, range: opensAt.range) }
         book.lastOpenedAt = Date()
         DailyReminder.rememberBook(book.title)
+        refreshOutline()
+        // Запись уже в проигрывателе — подсветка и её глава, раз текст загрузился
+        loadLiveMarks()
+    }
+
+    /// Длина глав для плеера: считается в фоне, текст её не ждёт
+    func refreshOutline() {
+        outline = nil
+        let list = chapters, version = contentVersion
+        Task {
+            let result = await Task.detached(priority: .userInitiated) { BookOutline(list) }.value
+            if version == contentVersion { outline = result }
+        }
     }
 
     /// Вошли послушать: плеер — сразу, до загрузки книги (текст не мелькает). Живой голос — если открыли его
@@ -851,14 +837,19 @@ struct BookReaderView: View {
         // Выпуск-читалка (AppScope): озвучки нет — «Слушать» из виджета или Siri просто открывает книгу
         guard listensOnOpen, AppScope.hasVoice, !didSetUpListening else { return }
         didSetUpListening = true
-        if opensLive {
+        // Книгу слушали диктором — его запись на месте, где остановились; играет по ▶️
+        if opensLive || (listenFromChapter == nil && LiveAudioStore.prefersLive(book: book.id)) {
             playerVoice = .live
-        } else if listenFromChapter == nil, LiveAudioStore.prefersLive(book: book.id) {
-            // Книгу слушали диктором — его плеер на месте, где остановились; играет по ▶️
-            playerVoice = .live
+            openRecording()
         }
         closesToBook = true
         isShowingPlayer = true
+    }
+
+    /// Запись диктора — в проигрыватель, на паузе. Записи нет (удалили) — читает нейроголос
+    private func openRecording() {
+        livePlayer.open(book: book.id, title: book.title, cover: book.coverData)
+        if !livePlayer.isCurrent(book.id) { playerVoice = .neural }
     }
 
     /// Верхний видимый абзац — место чтения (прямо в книгу: у читалки нет состояния, которое менялось бы при прокрутке).
@@ -873,6 +864,12 @@ struct BookReaderView: View {
         if speech.isPlaying || speech.isPreparing, speech.isLoaded(book: book.id, chapter: chapterIndex) { return }
         book.position = chapterStarts[chapterIndex] + paragraph
         book.furthest = max(book.furthest, book.position)
+        forgetPendingStart(unlessAt: book.position)
+    }
+
+    /// Ушли с абзаца, где выбрали фразу, — голос больше не начинает с неё
+    private func forgetPendingStart(unlessAt paragraph: Int? = nil) {
+        if let pendingStart, pendingStart.paragraph != paragraph { self.pendingStart = nil }
     }
 
     /// Абзац, который читает (или где остановился) нейроголос этой главы, — место книги и отдельно место голоса:
@@ -880,9 +877,17 @@ struct BookReaderView: View {
     private func rememberSpeechPlace() {
         guard let paragraph = speech.paragraph, speech.isLoaded(book: book.id, chapter: chapterIndex),
               chapterStarts.indices.contains(chapterIndex) else { return }
+        // Диктор на паузе: текст только показывает его место, место чтения не меняется
+        if isLiveVoice, !livePlayer.isPlaying { return }
         glance = nil
         book.position = chapterStarts[chapterIndex] + paragraph
         book.furthest = max(book.furthest, book.position)
+        rememberVoicePlace()
+        forgetPendingStart(unlessAt: book.position)
+    }
+
+    /// Нынешнее место книги — и место голоса: «Слушать» начнёт с него
+    func rememberVoicePlace() {
         UserDefaults.standard.set(book.position, forKey: Self.speechPlaceKey(book.id))
     }
 
@@ -901,7 +906,7 @@ struct BookReaderView: View {
     }
 
     /// «Вниз» в плеере: вошли послушать — сразу к странице книги; иначе — к тексту
-    private func closePlayer() {
+    func closePlayer() {
         if closesToBook {
             leave()
         } else {
@@ -909,8 +914,12 @@ struct BookReaderView: View {
         }
     }
 
-    /// «Текст» в плеере: текст книги; дальше «вниз» в плеере — снова к тексту
-    private func showText() {
+    /// «В книгу» в плеере: текст книги; дальше «вниз» в плеере — снова к тексту. Текст не скачан — к странице книги, там его скачивают
+    func showText() {
+        guard !chapters.isEmpty else {
+            closePlayer()
+            return
+        }
         closesToBook = false
         isShowingPlayer = false
     }
@@ -968,7 +977,9 @@ struct BookReaderView: View {
                         author: book.author, cover: book.coverData, bookID: book.id, chapter: index)
             if continuesReading {
                 continuesReading = false
-                speech.start(from: 0)
+                // Новая глава — с начала; «Вернуться» в другую главу — с той же фразы
+                let place = voiceStart
+                speech.start(from: place.paragraph, offset: place.offset)
             } else {
                 // Вошли послушать — голос только прогревается: модель в память, первые фразы — заранее; звук — по ▶️
                 warmUpSpeech()
@@ -1010,16 +1021,16 @@ struct BookReaderView: View {
     func warmUpSpeech() {
         guard isShowingPlayer, playerVoice == .neural, !speech.isPlaying, speech.paragraph == nil,
               speech.isLoaded(book: book.id, chapter: chapterIndex),
-              chapterStarts.indices.contains(chapterIndex), let chapter, !chapter.paragraphs.isEmpty else { return }
-        let top = min(max(book.position - chapterStarts[chapterIndex], 0), chapter.paragraphs.count - 1)
-        let offset = pendingStart?.paragraph == chapterStarts[chapterIndex] + top ? pendingStart?.offset ?? 0 : 0
-        speech.prepareStart(from: top, offset: offset)
+              let chapter, !chapter.paragraphs.isEmpty else { return }
+        let place = voiceStart
+        speech.prepareStart(from: place.paragraph, offset: place.offset)
     }
 
     /// atEnd — листают назад с первой страницы: предыдущая глава открывается на последней странице
     func go(to index: Int, atEnd: Bool = false) {
         guard chapters.indices.contains(index) else { return }
         glance = nil
+        pendingStart = nil
         speech.stop()
         mark.clear()
         startParagraph = atEnd ? max(chapters[index].paragraphs.count - 1, 0) : 0
@@ -1031,6 +1042,7 @@ struct BookReaderView: View {
     /// Переход к найденному: другая глава открывается на этом абзаце, в открытой — прокрутка или листание к месту
     func jump(to result: BookSearchResult) {
         guard chapters.indices.contains(result.chapter), chapterStarts.indices.contains(result.chapter) else { return }
+        pendingStart = nil
         speech.stop()
         mark.show(paragraph: result.paragraph, range: result.range)
         book.position = chapterStarts[result.chapter] + result.paragraph

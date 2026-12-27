@@ -1356,6 +1356,17 @@ do {
     expectEqual(LiveAlignment.time(paragraph: 5, location: 7, in: marks), 10.5, "место в тексте → секунда записи")
     expectEqual(LiveAlignment.time(paragraph: 5, location: 50, in: marks), 20.0, "место после последнего слова абзаца → следующий абзац")
     expect(LiveAlignment.time(paragraph: 9, location: 0, in: marks) == nil, "места нет в разметке — nil, остаётся расчёт по доле")
+
+    // Повтор фразы у диктора: от её первого слова до первого слова следующей
+    let first = LiveAlignment.seconds(of: NSRange(location: 0, length: 12), paragraph: 5, in: marks)
+    expect(first.map { abs($0.lowerBound - 9.85) < 1e-6 && abs($0.upperBound - 19.85) < 1e-6 } ?? false, "повтор: фраза — до первого слова следующей")
+    let word = LiveAlignment.seconds(of: NSRange(location: 7, length: 3), paragraph: 5, in: marks)
+    expect(word.map { abs($0.lowerBound - 10.35) < 1e-6 } ?? false, "повтор: фраза с середины абзаца")
+    let last = LiveAlignment.seconds(of: NSRange(location: 0, length: 5), paragraph: 6, in: marks)
+    expect(last.map { abs($0.lowerBound - 19.85) < 1e-6 && abs($0.upperBound - 21.2) < 1e-6 } ?? false, "повтор: дальше ничего не размечено — слово звучит около секунды")
+    expect(LiveAlignment.seconds(of: NSRange(location: 20, length: 9), paragraph: 5, in: marks) == nil, "повтор: фразы в разметке нет")
+    let quick = [LiveAlignment.Mark(paragraph: 1, location: 0, length: 2, time: 0.05), LiveAlignment.Mark(paragraph: 1, location: 3, length: 2, time: 0.2)]
+    expect(LiveAlignment.seconds(of: NSRange(location: 0, length: 2), paragraph: 1, in: quick) == 0...0.4, "повтор: не раньше начала записи и не короче 0,4 с")
 }
 
 // MARK: - Медленное слово: замедление готового звука без смены высоты (хрип на 0,75×)
@@ -2578,6 +2589,106 @@ do {
     let many = ChapterStripLayout.segments(lengths: Array(repeating: 10, count: 61), width: 305)
     expect(ChapterStripLayout.isSolid(61) && abs(many[60].start - 300) < 0.01 && abs(many[60].width - 5) < 0.01, "лента глав: больше 40 — без промежутков")
     expectEqual(ChapterStripLayout.segments(lengths: [0, 0], width: 102).map(\.width), [50, 50], "лента глав: длина неизвестна — поровну")
+}
+
+// MARK: - Плеер: время, фраза, окно текста, главы записи
+
+do {
+    let book = [
+        BookChapter(title: "Contents", paragraphs: [String(repeating: "a", count: 140)]),
+        BookChapter(title: "Chapter I", paragraphs: [String(repeating: "b", count: 1400), String(repeating: "c", count: 1400)]),
+        BookChapter(title: "Chapter II", paragraphs: [String(repeating: "d", count: 14000)]),
+    ]
+    let outline = BookOutline(book)
+    let clock = PlayerClock(outline: outline, chapter: 1, spot: PlayerSpot(paragraph: 1, offset: 700), speed: 1)
+    expectEqual([clock.passed, clock.chapterLeft, clock.bookLeft], [150, 50, 1050], "плеер: время по тексту на 1×")
+    expectEqual(clock.fraction, 0.75, "плеер: доля главы")
+    expectEqual(clock.bookFraction, 0.5, "плеер: доля книги — по абзацам, как на странице книги")
+    let slow = PlayerClock(outline: outline, chapter: 1, spot: PlayerSpot(paragraph: 1, offset: 700), speed: 0.5)
+    expectEqual([slow.passed, slow.chapterLeft, slow.bookLeft], [300, 100, 2100], "плеер: на 0,5× всё вдвое дольше")
+    let beyond = PlayerClock(outline: outline, chapter: 1, spot: PlayerSpot(paragraph: 9, offset: 99_999), speed: 1)
+    expectEqual([beyond.fraction, beyond.chapterLeft], [1, 0], "плеер: место за концом главы не падает")
+    expectEqual(PlayerClock(outline: outline, chapter: 7, spot: PlayerSpot(paragraph: 0), speed: 1).passed, 0, "плеер: главы нет — нули")
+
+    expectEqual(outline.spot(in: 1, fraction: 0.75), PlayerSpot(paragraph: 1, offset: 700), "ползунок: абзац и символ")
+    expectEqual(outline.spot(in: 1, fraction: 0), PlayerSpot(paragraph: 0, offset: 0), "ползунок: начало главы")
+    expectEqual(outline.spot(in: 1, fraction: 1), PlayerSpot(paragraph: 1, offset: 1400), "ползунок: конец главы")
+    expectEqual(outline.spot(in: 1, fraction: 7), PlayerSpot(paragraph: 1, offset: 1400), "ползунок: за краем")
+    expectEqual(BookOutline([BookChapter(title: "Пусто", paragraphs: [])]).spot(in: 0, fraction: 0.5), PlayerSpot(paragraph: 0), "ползунок: пустая глава")
+
+    let live = PlayerClock(sections: [100, 200, 300], index: 1, time: 50, duration: 220, speed: 2)
+    expectEqual([live.passed, live.chapterLeft, live.bookLeft], [25, 85, 235], "запись: время с учётом скорости и настоящей длины главы")
+    expect(abs(live.fraction - 50.0 / 220) < 1e-9 && abs(live.bookFraction - 150.0 / 620) < 1e-9, "запись: доли главы и книги")
+    expectEqual(PlayerClock(sections: [100], index: 0, time: .nan, duration: 0, speed: 1).chapterLeft, 100, "запись: ещё не загрузилась — длина из списка")
+    expectEqual(PlayerClock(sections: [], index: 0, time: 5, duration: 5, speed: 1).bookLeft, 0, "запись: глав нет — нули")
+
+    expectEqual([0, 9.4, 580, 3723, -5, .nan].map(PlayerClock.text), ["0:00", "0:09", "9:40", "1:02:03", "0:00", "0:00"], "плеер: как пишется время")
+}
+do {
+    // Голос кавычек не произносит: starts — первые буквы фраз
+    let scene = "“Hide her,” they whispered. But Tootles stood aloof. “Greetings, boys,” he cried."
+    let ns = scene as NSString
+    let starts = ["Hide", "But", "Greetings"].map { ns.range(of: $0).location }
+    func phrase(_ word: String) -> String? {
+        SentenceStep.range(starts: starts, at: ns.range(of: word).location, in: scene).map(ns.substring(with:))
+    }
+    expectEqual(phrase("Tootles"), "But Tootles stood aloof.", "фраза: без кавычки следующей и пробела после точки")
+    expectEqual(phrase("cried"), "“Greetings, boys,” he cried.", "фраза: своя кавычка — её часть, последняя — до конца абзаца")
+    expectEqual(phrase("“Hide"), "“Hide her,” they whispered.", "фраза: первая — с начала абзаца")
+    expectEqual(SentenceStep.range(starts: [2], at: 0, in: "— Да."), NSRange(location: 0, length: 5), "фраза: тире реплики — её часть")
+    expect(SentenceStep.range(starts: [], at: 0, in: "* * *") == nil, "фраза: в абзаце нет слов")
+    expectEqual(SentenceStep.tapped(paragraph: 4, location: starts[2] - 1, starts: starts, in: scene)?.offset, starts[2], "нажали на кавычку — её фраза")
+    expectEqual(SentenceStep.tapped(paragraph: 4, location: starts[2] - 2, starts: starts, in: scene)?.offset, starts[1], "нажали на пробел — фраза перед ним")
+    expectEqual(SentenceStep.tapped(paragraph: 4, location: 5, starts: starts, in: scene)?.offset, 0, "нажали на первую — голос с начала абзаца")
+
+    let short = Array(repeating: 100, count: 20)
+    expectEqual(PlayerTextWindow.range(lengths: short, around: 5, limit: 5000), 0..<20, "живой текст: обычная глава целиком")
+    let long = Array(repeating: 100, count: 1000)
+    expectEqual(PlayerTextWindow.range(lengths: long, around: 500, limit: 5000), 475..<525, "живой текст: длинная глава — вокруг места")
+    expectEqual(PlayerTextWindow.range(lengths: long, around: 0, limit: 5000), 0..<50, "живой текст: начало длинной главы")
+    expectEqual(PlayerTextWindow.range(lengths: long, around: 999, limit: 5000), 950..<1000, "живой текст: конец длинной главы")
+    expectEqual(PlayerTextWindow.range(lengths: [], around: 3, limit: 5000), 0..<0, "живой текст: пустая глава")
+    expectEqual(PlayerTextWindow.range(lengths: [10, 90_000, 10], around: 1, limit: 5000), 1..<2, "живой текст: один огромный абзац")
+    expect(!PlayerTextWindow.needsMove(475..<525, lengths: long, paragraph: 500, limit: 5000), "живой текст: в середине окна не двигаем")
+    expect(PlayerTextWindow.needsMove(475..<525, lengths: long, paragraph: 520, limit: 5000), "живой текст: у края — двигаем")
+    expect(PlayerTextWindow.needsMove(475..<525, lengths: long, paragraph: 700, limit: 5000), "живой текст: место за окном — двигаем")
+    expect(!PlayerTextWindow.needsMove(950..<1000, lengths: long, paragraph: 999, limit: 5000), "живой текст: у конца главы двигать некуда")
+}
+do {
+    // Настоящие названия из каталога LibriVox
+    let pan = RecordingChapters(titles: ["Chapter 1 Peter Breaks Through", "Chapter 2 The Shadow", "Chapter 3 Come Away, Come Away!"])
+    expectEqual(pan.names, ["Peter Breaks Through", "The Shadow", "Come Away, Come Away!"], "запись «Peter Pan»: названия без номеров")
+    expectEqual(pan.places[1], "Глава 2 из 3 · запись LibriVox", "запись «Peter Pan»: номер главы")
+    let beauty = RecordingChapters(titles: ["01 - My Early Home ", "02 - The Hunt"])
+    expectEqual(beauty.names, ["My Early Home", "The Hunt"], "запись «Black Beauty»: номер через тире")
+    expectEqual(beauty.places[0], "Глава 1 из 2 · запись LibriVox", "запись «Black Beauty»: номер главы")
+    let dracula = RecordingChapters(titles: ["01-Jonathan Harker’s Journal", "02-Jonathan Harker’s Journal", "03-Dr. Seward’s Diary"])
+    expectEqual(dracula.names[2], "Dr. Seward’s Diary", "запись «Dracula»: тире без пробелов")
+    let gatsby = RecordingChapters(titles: ["I", "II", "III", "IV"])
+    expectEqual(gatsby.names[3], "Глава 4", "запись «Great Gatsby»: римский номер")
+    let stave = RecordingChapters(titles: ["Stave 1", "Stave 2"])
+    expectEqual([stave.names[1], stave.headlines[1], stave.places[1]], ["Глава 2", "Глава 2 из 2", "Запись LibriVox"], "запись «Christmas Carol»: Stave")
+    expectEqual(pan.headlines[1], "The Shadow", "запись «Peter Pan»: крупно — название")
+    let letters = RecordingChapters(titles: ["Letters", "01", "02"])
+    expectEqual(letters.names, ["Letters", "Глава 1", "Глава 2"], "запись «Frankenstein»: письма и номера")
+    expectEqual(letters.numbers, [nil, 1, 2], "запись «Frankenstein»: письма — не глава")
+    expectEqual(letters.headlines, ["Letters", "Глава 1 из 2", "Глава 2 из 2"], "запись «Frankenstein»: крупно")
+    expectEqual(letters.places, ["Запись 1 из 3 · LibriVox", "Запись LibriVox", "Запись LibriVox"], "запись «Frankenstein»: номер не повторяется")
+    let pride = RecordingChapters(titles: ["Chapters 1-4", "Chapters 5 to 6", "Chapter 59"])
+    expectEqual(pride.names, ["Главы 1–4", "Главы 5–6", "Глава 59"], "запись «Pride and Prejudice»: по несколько глав")
+    expectEqual([pride.headlines[2], pride.places[2]], ["Глава 59", "Запись 3 из 3 · LibriVox"], "запись «Pride and Prejudice»: сколько всего глав — не обещаем")
+    let holmes = RecordingChapters(titles: ["01 - A Scandal in Bohemia, Part 1", "02 - A Scandal in Bohemia, Part 2"])
+    expectEqual([holmes.names[1], holmes.places[1]], ["A Scandal in Bohemia, Part 2", "Запись 2 из 2 · LibriVox"], "запись «Sherlock Holmes»: рассказ из двух частей")
+    let island = RecordingChapters(titles: ["01 At the Admiral Benbow - 02 Black Dog Appears and Disappears", "03 The Black Spot - 04 The Sea-Chest "])
+    expectEqual(island.names[1], "03 The Black Spot - 04 The Sea-Chest", "запись «Treasure Island»: две главы — название целиком")
+    let wizard = RecordingChapters(titles: ["Introduction", "The Cyclone "])
+    expectEqual([wizard.names[1], wizard.places[1]], ["The Cyclone", "Запись 2 из 2 · LibriVox"], "запись «Wizard of Oz»: без номеров")
+    let worlds = RecordingChapters(titles: ["Book 1 Chapter 01", "Book 2 Chapter 01"])
+    expectEqual(worlds.names[1], "Book 2 Chapter 01", "запись «War of the Worlds»: как есть")
+    let restarted = RecordingChapters(titles: ["Chapter 1", "Chapter 2", "Chapter 1"])
+    expectEqual(restarted.places[2], "Запись 3 из 3 · LibriVox", "запись: номера начались заново — по порядку записей")
+    expectEqual(RecordingChapters(titles: ["", "1984 - The Year"]).names, ["Запись 1", "1984 - The Year"], "запись: пустое название и год")
+    expect(RecordingChapters(titles: []).names.isEmpty, "запись: глав нет")
 }
 
 // MARK: - Итог

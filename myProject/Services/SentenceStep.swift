@@ -28,6 +28,35 @@ enum SentenceStep {
         return target(paragraph, list, index)
     }
 
+    /// Символы предложения, где стоит место, — как его видит глаз: кавычка перед первым словом — его часть, пробел после точки — нет.
+    /// Первое — с начала абзаца, вместе с тире реплики. nil — в абзаце нет слов
+    static func range(starts: [Int], at location: Int, in text: String) -> NSRange? {
+        let text = text as NSString, starts = visible(starts, in: text)
+        guard let index = index(in: starts, at: location) else { return nil }
+        let start = index == 0 ? 0 : starts[index]
+        var end = index + 1 < starts.count ? starts[index + 1] : text.length
+        while end > start, isSpace(text.character(at: end - 1)) { end -= 1 }
+        return NSRange(location: start, length: end - start)
+    }
+
+    /// Предложение под пальцем: нажали и на его кавычку — это оно, а не предыдущее
+    static func tapped(paragraph: Int, location: Int, starts: [Int], in text: String) -> Target? {
+        index(in: visible(starts, in: text as NSString), at: location).map { target(paragraph, starts, $0) }
+    }
+
+    /// Голос кавычек и скобок не произносит, поэтому starts — первые буквы; для глаза предложение начинается со знака перед ними
+    private static func visible(_ starts: [Int], in text: NSString) -> [Int] {
+        starts.map { start in
+            var start = min(start, text.length)
+            while start > 0, "“”„«»\"‘’'([".utf16.contains(text.character(at: start - 1)) { start -= 1 }
+            return start
+        }
+    }
+
+    private static func isSpace(_ unit: unichar) -> Bool {
+        Unicode.Scalar(unit).map(CharacterSet.whitespacesAndNewlines.contains) ?? false
+    }
+
     /// Следующее предложение; nil — дальше в главе нет ни одного
     static func next(paragraph: Int, location: Int, paragraphCount: Int, starts: (Int) -> [Int]) -> Target? {
         let list = starts(paragraph)

@@ -7,40 +7,52 @@ extension BookReaderView {
     /// Разметка текущей главы записи; нет — запускаем её подготовку (только для скачанной главы)
     func loadLiveMarks() {
         guard playerVoice == .live, livePlayer.isCurrent(book.id), let section = livePlayer.currentSection,
-              let audiobook = livePlayer.audiobook else {
+              let audiobook = livePlayer.audiobook, let index = audiobook.sections.firstIndex(where: { $0.number == section.number }) else {
             liveMarks = []
             return
         }
+        if recording?.id != audiobook.id { recording = (audiobook.id, RecordingChapters(titles: audiobook.sections.map(\.title))) }
+        liveChapter = ChapterMatch.chapter(section: section, sectionIndex: index, sectionCount: audiobook.sections.count, titles: chapters.map(\.title))
         if let saved = LiveAudioStore.alignment(book: book.id, section: section.number, audiobookID: audiobook.id,
                                                 paragraphCount: book.paragraphCount) {
             liveMarks = saved.marks
+            // Диктор на паузе — секунда записи не меняется, а текст уже должен показать его место
+            followRecording(at: livePlayer.time)
         } else {
             liveMarks = []
             speech.stopFollowing()
             transcriber.prepare(book: book, section: section)
         }
         // Следующая глава записи — заранее, чтобы подсветка была готова к её началу
-        if let index = audiobook.sections.firstIndex(where: { $0.number == section.number }), index + 1 < audiobook.sections.count {
+        if index + 1 < audiobook.sections.count {
             transcriber.prepare(book: book, section: audiobook.sections[index + 1])
         }
     }
 
     /// Слово, которое сейчас читает диктор, — подсветить; другая глава книги — перейти на неё
     func followRecording(at time: Double) {
-        guard isLiveVoice, !liveMarks.isEmpty, !chapters.isEmpty, !speech.isPlaying else { return }
-        guard let mark = LiveAlignment.mark(at: time, in: liveMarks),
-              let index = chapterStarts.lastIndex(where: { $0 <= mark.paragraph }) else {
+        guard isLiveVoice, !chapters.isEmpty, !speech.isPlaying else { return }
+        // Вступление чтеца («This is a LibriVox recording…»): в тексте его нет — открыта глава, но слова ещё не подсвечены
+        let mark = LiveAlignment.mark(at: time, in: liveMarks)
+        guard let target = mark ?? liveMarks.first, let index = chapterStarts.lastIndex(where: { $0 <= target.paragraph }) else { return }
+        if livePlayer.isPlaying {
+            if glance != nil { glance = nil }
+        } else if glance == nil {
+            // Диктор молчит: текст только показывает его место. Уйдут, не послушав, — место чтения прежнее
+            glance = Glance(from: book)
+        }
+        if index != chapterIndex {
+            startParagraph = target.paragraph - chapterStarts[index]
+            chapterIndex = index
+            book.position = target.paragraph
+        }
+        guard let mark else {
             speech.stopFollowing()
             return
         }
-        glance = nil
-        if index != chapterIndex {
-            startParagraph = mark.paragraph - chapterStarts[index]
-            chapterIndex = index
-            book.position = mark.paragraph
-            return
-        }
         speech.follow(paragraph: mark.paragraph - chapterStarts[index], word: NSRange(location: mark.location, length: mark.length))
+        // Повтор включён, а запись перемотали (кнопкой, с экрана блокировки) — по кругу теперь фраза на новом месте
+        if repeatsLive, let loop = livePlayer.loop, time < loop.lowerBound - 0.5 || time > loop.upperBound + 0.5 { loopLivePhrase(at: time) }
     }
 
     // MARK: - Какой голос сейчас: нейроголос или диктор
@@ -70,16 +82,22 @@ extension BookReaderView {
             speech.pause()
         } else if speech.paragraph != nil {
             speech.resume()
-        } else if chapterStarts.indices.contains(chapterIndex), let chapter {
-            let top = min(max(book.position - chapterStarts[chapterIndex], 0), max(chapter.paragraphs.count - 1, 0))
-            // Пришли от диктора по разметке — с начала того предложения, где он остановился
-            let offset = pendingStart?.paragraph == chapterStarts[chapterIndex] + top ? pendingStart?.offset ?? 0 : 0
-            pendingStart = nil
-            speech.start(from: top, offset: offset)
+        } else if !speech.isLoaded(book: book.id, chapter: chapterIndex) {
+            // Глава ещё собирается — чтение начнётся, как только она готова
+            continuesReading = true
+        } else {
+            let place = voiceStart
+            speech.start(from: place.paragraph, offset: place.offset)
         }
     }
 
-    /// Экран слушания: ⏮ ⏭ — соседняя глава; читает дальше, если до этого читал
+    /// Откуда начнёт нейроголос: с выбранной фразы (или с той, где остановился диктор), иначе — с места чтения
+    var voiceStart: PlayerSpot {
+        guard chapterStarts.indices.contains(chapterIndex), let chapter else { return PlayerSpot(paragraph: 0) }
+        let top = min(max(book.position - chapterStarts[chapterIndex], 0), max(chapter.paragraphs.count - 1, 0))
+        return pendingSpot?.paragraph == top ? pendingSpot ?? PlayerSpot(paragraph: top) : PlayerSpot(paragraph: top)
+    }
+
     // MARK: - Смена голоса
 
     /// Другой нейроголос: читаем дальше с того же слова уже им
@@ -90,87 +108,87 @@ extension BookReaderView {
         warmUpSpeech()
     }
 
-    /// Голос Kokoro из «Главы → Озвучка» (Stream): голос по умолчанию — нейросетевой, книга читается дальше
-    /// с того же слова уже этим голосом (если читалась — продолжает сама)
-    func chooseKokoroVoice(_ id: Int) {
-        let wasPlaying = speech.isPlaying || speech.isPreparing
-        LiveAudioStore.setPrefersLive(false, book: book.id)
-        switchNeuralVoice("kokoro:\(id)")
-        if wasPlaying { speech.resume() }
-    }
-
-    /// Живой голос LibriVox: нейроголос — на паузу, плеер записи — с той же главы
+    /// Живой голос LibriVox: нейроголос — на паузу, запись — с того же места
     func switchToLive(_ audiobook: LibriVox.Audiobook) {
         let saved = LiveAudioStore.audiobook(book: book.id)
-        if saved?.id != audiobook.id {
-            let downloaded = saved.map { LiveAudioStore.downloadedCount(book: book.id, audiobook: $0) } ?? 0
-            if downloaded > 0 {
-                pendingLiveRecording = audiobook
+        if playerVoice == .live, saved?.id == audiobook.id { return }
+        if let saved, saved.id != audiobook.id, LiveAudioStore.downloadedCount(book: book.id, audiobook: saved) > 0 {
+            pendingLiveRecording = audiobook
+            return
+        }
+        useRecording(audiobook)
+    }
+
+    /// Книгу читает эта запись. Записи другого чтеца и всего скачанного у неё больше нет, а место в книге остаётся
+    func useRecording(_ audiobook: LibriVox.Audiobook) {
+        let place = listeningPlace
+        speech.pause()
+        if LiveAudioStore.audiobook(book: book.id)?.id != audiobook.id {
+            guard (try? livePlayer.replaceRecording(book: book.id, with: audiobook)) != nil else {
+                // Не сохранилась (нет места на телефоне): прежней записи тоже уже нет — читает нейроголос
+                if playerVoice == .live { resumeNeural(at: place) }
                 return
             }
-            guard (try? LiveAudioPlayer.shared.replaceRecording(book: book.id, with: audiobook)) != nil else { return }
         }
-        openLive(audiobook)
-    }
-
-    func openLive(_ audiobook: LibriVox.Audiobook) {
-        speech.pause()
-        liveFraction = nil
-        if let chapter {
-            liveSection = ChapterMatch.section(chapterTitle: chapter.title, chapterIndex: chapterIndex,
-                                               chapterCount: chapters.count, sections: audiobook.sections)
-            // Сколько главы уже прочитано: слово, на котором остановился голос, иначе абзац вверху экрана
-            let start = chapterStarts.indices.contains(chapterIndex) ? chapterStarts[chapterIndex] : 0
-            let paragraph = speech.paragraph ?? max(book.position - start, 0)
-            let offset = speech.paragraph == nil ? 0 : speech.word?.location ?? 0
-            liveFraction = AudioPlaceMatch.textFraction(paragraphs: chapter.paragraphs, paragraph: paragraph, offset: offset)
-            // Есть разметка подсветки этой главы записи — точная секунда: начало предложения, где остановился нейроголос
-            liveTime = nil
-            if let section = liveSection, chapter.paragraphs.indices.contains(paragraph),
-               let saved = LiveAudioStore.alignment(book: book.id, section: section, audiobookID: audiobook.id,
-                                                    paragraphCount: book.paragraphCount) {
-                let sentence = LiveAlignment.sentenceStart(chapter.paragraphs[paragraph], before: offset)
-                liveTime = LiveAlignment.time(paragraph: start + paragraph, location: sentence, in: saved.marks).map { max($0 - 1, 0) }
-            }
+        let section = place.flatMap {
+            ChapterMatch.section(chapterTitle: $0.title, chapterIndex: $0.index, chapterCount: $0.count, sections: audiobook.sections)
         }
-        // Плеер записи — на месте плеера озвучки, не поверх текста
+        // Есть разметка подсветки этой главы записи — точная секунда: начало фразы, где остановился прежний голос
+        var time: Double?
+        if let section, let exact = place?.exact,
+           let marks = LiveAudioStore.alignment(book: book.id, section: section, audiobookID: audiobook.id, paragraphCount: book.paragraphCount)?.marks {
+            time = LiveAlignment.time(paragraph: exact.paragraph, location: exact.offset, in: marks).map { max($0 - 1, 0) }
+        }
         LiveAudioStore.setPrefersLive(true, book: book.id)
         playerVoice = .live
+        livePlayer.open(book: book.id, title: book.title, cover: book.coverData, section: section, fraction: place?.fraction, time: time)
         isShowingPlayer = true
+        loadLiveMarks()
     }
 
-    /// Вернулись из живого голоса нейроголосом: та же глава, примерно то же место (по доле прослушанного),
-    /// на абзац раньше. Сам голос не включается — ▶️ в плеере
-    func resumeNeural(_ chapter: Int, fraction: Double, word: LiveAlignment.Mark?) {
+    /// Плеер озвучки — на месте, где остановился диктор. Сам голос не включается — ▶️ в плеере
+    func resumeNeural(at place: ListeningPlace?) {
         speech.stopFollowing()
         playerVoice = .neural
         isShowingPlayer = true
-        // Есть разметка подсветки — точно то слово, где остановился диктор, с начала его предложения
-        if let word, let index = chapterStarts.lastIndex(where: { $0 <= word.paragraph }), chapters.indices.contains(index) {
-            let local = word.paragraph - chapterStarts[index]
-            if chapters[index].paragraphs.indices.contains(local) {
-                let offset = LiveAlignment.sentenceStart(chapters[index].paragraphs[local], before: word.location)
-                open(word.paragraph)
-                pendingStart = (word.paragraph, offset)
-                warmUpSpeech()
-                return
-            }
+        if let exact = place?.exact {
+            open(exact.paragraph)
+            pendingStart = exact
+        } else if let place, chapters.indices.contains(liveChapter), chapterStarts.indices.contains(liveChapter) {
+            // Разметки нет — примерно то же место по доле прослушанного, на абзац раньше
+            open(chapterStarts[liveChapter] + AudioPlaceMatch.paragraph(fraction: place.fraction, paragraphs: chapters[liveChapter].paragraphs))
         }
-        guard chapters.indices.contains(chapter), chapterStarts.indices.contains(chapter) else { return }
-        let local = AudioPlaceMatch.paragraph(fraction: fraction, paragraphs: chapters[chapter].paragraphs)
-        open(chapterStarts[chapter] + local)
         warmUpSpeech()
     }
 
-    func playerChapter(_ delta: Int) {
-        let wasPlaying = speech.isPlaying || speech.isPreparing
-        let target = chapterIndex + delta
-        guard chapters.indices.contains(target) else { return }
-        go(to: target)
-        continuesReading = wasPlaying
+    /// Где сейчас голос — с этого места продолжит другой
+    var listeningPlace: ListeningPlace? {
+        guard playerVoice == .live else {
+            guard chapterStarts.indices.contains(chapterIndex) else { return nil }
+            let start = voiceStart
+            let paragraph = speech.paragraph ?? start.paragraph
+            return textPlace(chapterStarts[chapterIndex] + paragraph, offset: speech.paragraph == nil ? start.offset : speech.word?.location ?? 0)
+        }
+        // Есть разметка подсветки — точное слово, на котором остановился диктор
+        if let mark = LiveAlignment.mark(at: livePlayer.time, in: liveMarks), let place = textPlace(mark.paragraph, offset: mark.location) { return place }
+        guard let sections = livePlayer.audiobook?.sections, let index = sections.firstIndex(where: { $0.number == livePlayer.section }) else { return nil }
+        return ListeningPlace(title: sections[index].title, index: index, count: sections.count, fraction: livePlayer.listenedFraction)
     }
 
-    /// Таймер сна: через время — пауза; «в конце главы» проверяет onChapterEnd
+    private func textPlace(_ paragraph: Int, offset: Int) -> ListeningPlace? {
+        guard let index = chapterStarts.lastIndex(where: { $0 <= paragraph }), chapters.indices.contains(index) else { return nil }
+        let chapter = chapters[index], local = paragraph - chapterStarts[index]
+        guard chapter.paragraphs.indices.contains(local) else { return nil }
+        // Новый голос начинает фразу целиком, а не с середины
+        let sentence = LiveAlignment.sentenceStart(chapter.paragraphs[local], before: offset)
+        return ListeningPlace(title: chapter.title, index: index, count: chapters.count,
+                              fraction: AudioPlaceMatch.textFraction(paragraphs: chapter.paragraphs, paragraph: local, offset: offset),
+                              exact: (paragraph, sentence))
+    }
+
+    // MARK: - Таймер сна
+
+    /// Через время — пауза; «в конце главы» нейроголос останавливает onChapterEnd, запись — onSectionEnd
     func setSleep(_ option: SleepTimer) {
         sleepTask?.cancel()
         sleep = option
@@ -181,6 +199,7 @@ extension BookReaderView {
             try? await Task.sleep(for: .seconds(minutes * 60))
             guard !Task.isCancelled else { return }
             speech.pause()
+            livePlayer.pause()
             sleep = .off
             sleepEndsAt = nil
         }

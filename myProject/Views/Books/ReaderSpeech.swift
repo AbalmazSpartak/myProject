@@ -383,6 +383,15 @@ final class ReaderSpeech: NSObject {
         }
     }
 
+    /// Нажали на фразу в плеере — читать с неё: её звук уже готов — сразу, иначе голос готовит его
+    func read(from paragraph: Int, at location: Int) {
+        if let target = SentenceStep.current(paragraph: paragraph, location: location, starts: { sentenceStarts($0) }) {
+            go(to: target)
+        } else {
+            start(from: paragraph, offset: location)
+        }
+    }
+
     /// Включили «Повтор предложения» — текущее звучит снова с начала и дальше по кругу; выключили — чтение идёт дальше
     func setRepeatsSentence(_ on: Bool) {
         guard on != repeatsSentence else { return }

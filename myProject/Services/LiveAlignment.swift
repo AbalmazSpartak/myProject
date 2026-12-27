@@ -168,6 +168,16 @@ nonisolated enum LiveAlignment {
         marks.first { $0.paragraph > paragraph || ($0.paragraph == paragraph && NSMaxRange(NSRange(location: $0.location, length: $0.length)) > location) }?.time
     }
 
+    /// Когда в записи звучит фраза (символы абзаца): от её первого слова до первого слова следующей; nil — фразы в разметке нет
+    static func seconds(of phrase: NSRange, paragraph: Int, in marks: [Mark]) -> ClosedRange<Double>? {
+        func isInside(_ mark: Mark) -> Bool { mark.paragraph == paragraph && mark.location >= phrase.location && mark.location < NSMaxRange(phrase) }
+        guard let first = marks.firstIndex(where: isInside), let last = marks.lastIndex(where: isInside) else { return nil }
+        let start = max(marks[first].time - 0.15, 0)
+        // Чуть раньше следующего слова: иначе в повторе слышно его начало. Дальше ничего не размечено — слово звучит около секунды
+        let end = last + 1 < marks.count ? marks[last + 1].time - 0.15 : marks[last].time + 1.2
+        return start...max(end, start + 0.4)
+    }
+
     /// Начало предложения, в котором стоит символ location: после «.», «!», «?», «…» и закрывающей кавычки.
     /// Смена голоса начинает фразу целиком, а не с середины
     static func sentenceStart(_ text: String, before location: Int) -> Int {

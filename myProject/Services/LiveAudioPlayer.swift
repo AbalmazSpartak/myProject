@@ -9,9 +9,6 @@ import UIKit
 final class LiveAudioPlayer {
     static let shared = LiveAudioPlayer()
 
-    /// Как в чтении вслух: 0,5 и 0,6 — для начинающих
-    static let speeds: [Float] = [0.5, 0.6, 0.75, 1, 1.25, 1.5]
-
     private(set) var bookID: UUID?
     private(set) var bookTitle = ""
     private(set) var audiobook: LibriVox.Audiobook?
@@ -32,8 +29,16 @@ final class LiveAudioPlayer {
         }
     }
 
+    /// Повтор фразы: от какой секунды до какой запись звучит по кругу; nil — обычное чтение
+    private(set) var loop: ClosedRange<Double>?
+    /// Глава доиграла сама; true — дальше не играть: следующая встаёт на паузе («Таймер сна → В конце главы»)
+    @ObservationIgnored var onSectionEnd: (() -> Bool)?
+
     private let player = AVPlayer()
     private var timeObserver: Any?
+    private var loopObserver: Any?
+    /// Пауза перед повтором: фраза уже прозвучала, запись ждёт
+    private var loopPause: Task<Void, Never>?
     private var endObserver: NSObjectProtocol?
     private var statusObservation: NSKeyValueObservation?
     private var remoteTargets: [(MPRemoteCommand, Any)] = []
@@ -46,24 +51,14 @@ final class LiveAudioPlayer {
 
     func isCurrent(_ book: UUID) -> Bool { bookID == book }
 
-    /// Открыть книгу: с места, где остановились, или с главы section — с её начала или с доли fraction
-    /// (столько текста главы прочитал нейроголос). autoplay — сразу играть; после выбора голоса (переключились с нейроголоса,
-    /// другой чтец) — нет, только встать на место. Уже открытую не перезагружаем
-    /// playsOnOpen — без главы: играть с места, где остановились («Слушать» книгу, которую слушают живым голосом)
-    func open(book: UUID, title: String, cover: Data?, section: Int? = nil, fraction: Double? = nil, time exact: Double? = nil,
-              autoplay: Bool = true, playsOnOpen: Bool = false) {
+    /// Открыть книгу на паузе: с места, где остановились, или с главы section — с её начала или с доли fraction
+    /// (столько текста главы прочитал нейроголос). Звук — только по ▶. Уже открытую без главы не перезагружаем
+    func open(book: UUID, title: String, cover: Data?, section: Int? = nil, fraction: Double? = nil, time exact: Double? = nil) {
         if bookID == book {
-            guard let section else {
-                if playsOnOpen { resume() }
-                return
-            }
-            guard let target = audiobook?.sections.first(where: { $0.number == section }) else { return }
-            if section != self.section || fraction != nil || exact != nil {
-                if !autoplay { pause() }
-                load(target, at: exact ?? Self.startTime(fraction, in: target), autoplay: autoplay)
-            } else if autoplay {
-                resume()
-            }
+            guard let section, let target = audiobook?.sections.first(where: { $0.number == section }),
+                  section != self.section || fraction != nil || exact != nil else { return }
+            pause()
+            load(target, at: exact ?? Self.startTime(fraction, in: target), autoplay: false)
             return
         }
         guard let audiobook = LiveAudioStore.audiobook(book: book), let first = audiobook.sections.first else { return }
@@ -76,7 +71,7 @@ final class LiveAudioPlayer {
         let wanted = section.flatMap { number in audiobook.sections.first { $0.number == number } }
         let start = wanted ?? saved.flatMap { position in audiobook.sections.first { $0.number == position.section } } ?? first
         let time = wanted == nil ? (saved?.section == start.number ? saved?.time ?? 0 : 0) : exact ?? Self.startTime(fraction, in: start)
-        load(start, at: time, autoplay: (section != nil && autoplay) || playsOnOpen)
+        load(start, at: time, autoplay: false)
     }
 
     /// Другой чтец: прежняя запись и её скачанные главы удаляются, новая играет онлайн
@@ -87,9 +82,10 @@ final class LiveAudioPlayer {
         try LiveAudioStore.save(audiobook, book: book)
     }
 
-    func play(section number: Int) {
-        guard let target = audiobook?.sections.first(where: { $0.number == number }) else { return }
-        load(target, at: 0, autoplay: true)
+    /// Глава записи по порядку, с нуля: играло — играет дальше, пауза — остаётся паузой
+    func open(sectionAt index: Int, time: Double = 0) {
+        guard let sections = audiobook?.sections, sections.indices.contains(index) else { return }
+        load(sections[index], at: time, autoplay: isPlaying)
     }
 
     func togglePlay() { isPlaying ? pause() : resume() }
@@ -109,6 +105,37 @@ final class LiveAudioPlayer {
         isPlaying = false
         savePosition()
         updateNowPlaying()
+    }
+
+    /// Фраза по кругу; nil — читать дальше. Ставят и заново, когда перешли к другой фразе
+    func setLoop(_ range: ClosedRange<Double>?) {
+        guard range != loop else { return }
+        if let loopObserver { player.removeTimeObserver(loopObserver) }
+        loopObserver = nil
+        let isWaiting = loopPause != nil
+        loopPause?.cancel()
+        loopPause = nil
+        loop = range
+        // Повтор выключили в паузе между повторами — читаем дальше
+        if isWaiting, isPlaying { player.playImmediately(atRate: speed) }
+        guard let range else { return }
+        let end = NSValue(time: CMTime(seconds: range.upperBound, preferredTimescale: 600))
+        loopObserver = player.addBoundaryTimeObserver(forTimes: [end], queue: .main) { [weak self] in
+            MainActor.assumeIsolated { self?.phraseEnded() }
+        }
+    }
+
+    /// Фраза прозвучала — короткая пауза, чтобы успеть повторить вслух, и снова с её начала
+    private func phraseEnded() {
+        guard let loop, isPlaying, loopPause == nil else { return }
+        player.pause()
+        loopPause = Task {
+            try? await Task.sleep(for: .seconds(ReaderSpeech.repeatPause))
+            guard !Task.isCancelled else { return }
+            loopPause = nil
+            seek(to: loop.lowerBound)
+            if isPlaying { player.playImmediately(atRate: speed) }
+        }
     }
 
     func skip(_ seconds: Double) {
@@ -141,6 +168,7 @@ final class LiveAudioPlayer {
     /// Книга удалена или закрыта: тишина, экран блокировки очищается
     func stop() {
         savePosition()
+        setLoop(nil)
         player.pause()
         player.replaceCurrentItem(with: nil)
         if let timeObserver { player.removeTimeObserver(timeObserver) }
@@ -174,10 +202,10 @@ final class LiveAudioPlayer {
     private func load(_ target: LibriVox.Section, at start: Double, autoplay: Bool) {
         guard let bookID else { return }
         savePosition()
+        setLoop(nil)
         let local = LiveAudioStore.file(book: bookID, section: target.number)
         let url = FileManager.default.fileExists(atPath: local.path) ? local : target.url
-        let asset = AVURLAsset(url: url, options: [AVURLAssetHTTPUserAgentKey: "LexiStream/1.0 (iOS)"])
-        let item = AVPlayerItem(asset: asset)
+        let item = Self.item(url)
         errorText = nil
         section = target.number
         time = start
@@ -186,8 +214,14 @@ final class LiveAudioPlayer {
         player.replaceCurrentItem(with: item)
         player.defaultRate = speed
         if start > 0 { player.seek(to: CMTime(seconds: start, preferredTimescale: 600)) }
+        savePosition()
         observe(item)
         if autoplay { resume() } else { updateNowPlaying() }
+    }
+
+    /// Глава записи — с телефона или из интернета
+    static func item(_ url: URL) -> AVPlayerItem {
+        AVPlayerItem(asset: AVURLAsset(url: url, options: [AVURLAssetHTTPUserAgentKey: "LexiStream/1.0 (iOS)"]))
     }
 
     private func observe(_ item: AVPlayerItem) {
@@ -218,7 +252,7 @@ final class LiveAudioPlayer {
         isLoading = false
         if status == .failed {
             isPlaying = false
-            errorText = "Не получилось включить главу" + (error.map { ": \($0)" } ?? ".")
+            errorText = error.map { String(localized: "Не получилось включить главу: \($0)") } ?? String(localized: "Не получилось включить главу.")
         } else {
             errorText = nil
             if seconds.isFinite, seconds > 0 { duration = seconds }
@@ -235,8 +269,10 @@ final class LiveAudioPlayer {
     /// Глава доиграла — следующая; книга кончилась — стоп, в следующий раз с начала последней главы
     private func finishedSection() {
         guard let sections = audiobook?.sections, let index = sections.firstIndex(where: { $0.number == section }) else { return }
+        let stops = onSectionEnd?() ?? false
         if index + 1 < sections.count {
-            load(sections[index + 1], at: 0, autoplay: true)
+            if stops { isPlaying = false }
+            load(sections[index + 1], at: 0, autoplay: !stops)
         } else {
             isPlaying = false
             time = 0

@@ -157,16 +157,16 @@ struct NeuralVoiceSettingsView: View {
         return choice.hasPrefix("kokoro:") ? Int(choice.dropFirst(7)) ?? voice.selectedVoice : voice.selectedVoice
     }
 
-    /// «Прослушать» голос книг на нейроядре — своим проигрывателем, как во вкладке «Озвучка» плеера
+    /// «Прослушать» голос книг на нейроядре — своим проигрывателем, как в окне «Голос» плеера
     private var mlPreviewButton: some View {
-        let id = bookVoiceID
+        let sample = VoicePreview.Sample.kokoro(bookVoiceID)
+        let isActive = preview.active == sample, isPlaying = isActive && preview.isPlaying
         return Button {
-            if preview.active == id { preview.stop() } else { preview.play(id) }
+            if isActive { preview.stop() } else { preview.play(sample) }
         } label: {
             HStack {
-                Label(preview.playing == id ? "Остановить" : "Прослушать",
-                      systemImage: preview.playing == id ? "stop.fill" : "speaker.wave.2.fill")
-                if preview.preparing == id {
+                Label(isPlaying ? "Остановить" : "Прослушать", systemImage: isPlaying ? "stop.fill" : "speaker.wave.2.fill")
+                if isActive, !isPlaying {
                     Spacer()
                     ProgressView()
                     Text("Готовлю голос…")

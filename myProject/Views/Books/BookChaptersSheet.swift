@@ -14,7 +14,12 @@ struct BookChaptersSheet: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            header
+            SheetHeader(title: String(localized: "Главы")) {
+                HStack(spacing: 14) {
+                    Text("Справа — сколько читать")
+                    if !recorded.isEmpty { Label("записана", systemImage: "waveform") }
+                }
+            }
             ScrollViewReader { proxy in
                 ScrollView {
                     LazyVStack(spacing: 0) {
@@ -33,40 +38,6 @@ struct BookChaptersSheet: View {
         }
         .background(Color.brandBackground.ignoresSafeArea())
         .presentationDragIndicator(.visible)
-    }
-
-    private var header: some View {
-        HStack(alignment: .top, spacing: 12) {
-            VStack(alignment: .leading, spacing: 3) {
-                Text("Главы")
-                    .scaledFont(size: AppDesign.isSketch ? 28 : 24, weight: .semibold, design: AppDesign.isSketch ? .rounded : .serif)
-                    .foregroundStyle(Color.brandDark)
-                    .accessibilityAddTraits(.isHeader)
-                HStack(spacing: 14) {
-                    Text("Справа — сколько читать")
-                    if !recorded.isEmpty { Label("записана", systemImage: "waveform") }
-                }
-                .scaledFont(size: 13)
-                .foregroundStyle(Color.brandMuted)
-            }
-            Spacer(minLength: 8)
-            Button { dismiss() } label: {
-                Image(systemName: "xmark")
-                    .scaledFont(size: 13, weight: .bold)
-                    .foregroundStyle(Color.brandMuted)
-                    .frame(width: 32, height: 32)
-                    .background(Circle().fill(Color.brandFill))
-                    .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.sheet)
-            .padding(.top, -6)
-            .padding(.trailing, -6)
-            .accessibilityLabel("Закрыть")
-        }
-        .padding(.horizontal, 20)
-        .padding(.top, 24)
-        .padding(.bottom, 10)
     }
 
     private func row(_ index: Int) -> some View {

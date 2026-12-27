@@ -34,9 +34,10 @@ final class LiveTranscriber {
         working?.book == book && working?.section == section
     }
 
-    /// Подготовить разметку главы, если её ещё нет и глава скачана
+    /// Подготовить разметку главы, если её ещё нет и глава скачана.
+    /// Вместо текста книги пока заглушка — не с чем сопоставлять, а неудача закрыла бы подсветку и для настоящего текста
     func prepare(book: Book, section: LibriVox.Section) {
-        guard let audiobook = LiveAudioStore.audiobook(book: book.id),
+        guard !book.isTextPending, let audiobook = LiveAudioStore.audiobook(book: book.id),
               LiveAudioStore.isDownloaded(book: book.id, section: section.number),
               LiveAudioStore.alignment(book: book.id, section: section.number, audiobookID: audiobook.id,
                                        paragraphCount: book.paragraphCount) == nil,
@@ -60,7 +61,7 @@ final class LiveTranscriber {
             let isAuthorized = await Self.authorized()
             Self.trace("разрешение: \(isAuthorized)")
             guard isAuthorized else {
-                unavailable = "Подсветка текста под живой голос — нужно разрешение «Распознавание речи» в настройках iPhone."
+                unavailable = String(localized: "Чтобы видеть живой текст, разрешите «Распознавание речи» в настройках iPhone.")
                 queue.removeAll()
                 return
             }
@@ -72,7 +73,7 @@ final class LiveTranscriber {
             guard let heard = await Self.recognize(file, progress: { value in
                 Task { @MainActor in LiveTranscriber.shared.progress = value }
             }) else {
-                unavailable = "Подсветка текста под живой голос недоступна: на этом iPhone нет распознавания английской речи без интернета."
+                unavailable = String(localized: "Живого текста не будет: этот iPhone не распознаёт английскую речь без интернета.")
                 queue.removeAll()
                 return
             }
@@ -116,8 +117,9 @@ final class LiveTranscriber {
         switch SFSpeechRecognizer.authorizationStatus() {
         case .authorized: return true
         case .notDetermined:
+            // Ответ iOS приходит не в главном потоке: без @Sendable замыкание считалось бы «главнопоточным», и Swift 6 роняет приложение
             return await withCheckedContinuation { continuation in
-                SFSpeechRecognizer.requestAuthorization { continuation.resume(returning: $0 == .authorized) }
+                SFSpeechRecognizer.requestAuthorization { @Sendable status in continuation.resume(returning: status == .authorized) }
             }
         default: return false
         }

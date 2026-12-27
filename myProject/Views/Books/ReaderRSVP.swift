@@ -638,25 +638,22 @@ struct ReaderRSVPView: View {
                 .scaledFont(size: 16)
                 .monospacedDigit()
                 .opacity(0.6)
-            Slider(value: sliderBinding, in: 0...Double(max(reader.words.count - 1, 1)), onEditingChanged: { editing in
-                if editing {
-                    resumesAfterSlider = reader.isPlaying
-                    reader.pause()
-                } else if resumesAfterSlider {
-                    reader.play(countdown: false)
-                }
-            })
-            .tint(focus)
+            let last = Double(max(reader.words.count - 1, 1))
+            ScrubSlider(value: Double(reader.index) / last, tint: focus, onBegin: {
+                resumesAfterSlider = reader.isPlaying
+                reader.pause()
+            }, onMove: { reader.seek(to: Int(($0 * last).rounded())) }) { fraction in
+                if let fraction { reader.seek(to: Int((fraction * last).rounded())) }
+                if resumesAfterSlider { reader.play(countdown: false) }
+                resumesAfterSlider = false
+            }
             .disabled(reader.words.count < 2)
+            .accessibilityLabel("Место в главе")
         }
     }
 
     private var remaining: String {
         Duration.seconds(reader.remainingSeconds).formatted(.units(allowed: [.hours, .minutes, .seconds], width: .narrow))
-    }
-
-    private var sliderBinding: Binding<Double> {
-        Binding(get: { Double(reader.index) }, set: { reader.seek(to: Int($0.rounded())) })
     }
 
     private var controls: some View {

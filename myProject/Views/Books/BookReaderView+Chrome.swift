@@ -294,34 +294,15 @@ extension BookReaderView {
 
     var contents: some View {
         NavigationStack {
-            VStack(spacing: 0) {
-                // Из плеера — ещё и «Озвучка»: голос по умолчанию, голоса Kokoro, живой голос (Stream)
-                if contentsFromPlayer, AppScope.hasVoice {
-                    Picker("Раздел", selection: $contentsTab) {
-                        Text("Главы").tag(ReaderContentsTab.chapters)
-                        Text("Озвучка").tag(ReaderContentsTab.voices)
-                    }
-                    .pickerStyle(.segmented)
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 8)
-                }
-                if contentsFromPlayer, contentsTab == .voices {
-                    PlayerVoicesView(book: book, language: language,
-                                     onKokoro: chooseKokoroVoice,
-                                     onPreferNeural: { LiveAudioStore.setPrefersLive(false, book: book.id) },
-                                     onLive: { audiobook in
-                                         pendingContentsAction = { switchToLive(audiobook) }
-                                         isShowingContents = false
-                                     },
-                                     onPreview: { if speech.isPlaying { speech.pause() } })
-                } else if AppDesign.isSketch {
+            Group {
+                if AppDesign.isSketch {
                     sketchContents
                 } else {
                     classicContents
                 }
             }
             .background(Color.brandBackground.ignoresSafeArea())
-            .navigationTitle(contentsFromPlayer && contentsTab == .voices ? "Озвучка" : "Оглавление")
+            .navigationTitle("Оглавление")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -397,14 +378,13 @@ extension BookReaderView {
         let fraction = barDrag ?? min(Double(book.position) / Double(total), 1)
         return VStack(spacing: 10) {
             HStack(spacing: 12) {
-                Slider(value: Binding(get: { fraction }, set: { barDrag = $0 }), in: 0...1) { editing in
-                    if !editing, let value = barDrag {
-                        barDrag = nil
-                        glance = nil
-                        open(min(Int(value * Double(total)), total - 1))
-                    }
+                ScrubSlider(value: fraction, tint: style.text.opacity(0.7), onMove: { barDrag = $0 }) { value in
+                    barDrag = nil
+                    guard let value else { return }
+                    glance = nil
+                    open(min(Int(value * Double(total)), total - 1))
                 }
-                .tint(style.text.opacity(0.7))
+                .accessibilityLabel("Место в книге")
                 Text("\(Int((fraction * 100).rounded()))%")
                     .scaledFont(size: 13, weight: .medium)
                     .monospacedDigit()

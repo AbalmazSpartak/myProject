@@ -1,408 +1,420 @@
 import SwiftUI
 
-/// Таймер сна для чтения вслух: через время или в конце главы
-enum SleepTimer: Hashable {
-    case off
-    case minutes(Int)
-    case chapterEnd
-
-    static let options: [SleepTimer] = [.off, .minutes(15), .minutes(30), .minutes(45), .minutes(60), .chapterEnd]
-
-    var title: String {
-        switch self {
-        case .off: return String(localized: "Выключен")
-        case .minutes(let minutes): return String(localized: "Через \(minutes) мин")
-        case .chapterEnd: return String(localized: "В конце главы")
-        }
-    }
-}
-
-/// Экран слушания: обложка, глава, полоса прогресса со временем, пауза, шаг по предложениям, таймер сна, скорость, повтор предложения.
-/// Лежит поверх читалки, чтение идёт тем же голосом; «Текст» убирает экран, и книга читается глазами
+/// Плеер книги: живой текст с подсветкой слова или обложка, глава, время, кнопки и панель «Главы · Скорость · Таймер сна · В книгу».
+/// Один для нейроголоса и для записи диктора. Лежит поверх читалки; ничего не прокручивается, кнопки всегда на одном месте.
+/// Макет — design/stream-book-player
 struct ReaderPlayerView: View {
     let book: Book
-    let chapterTitle: String
-    /// «Глава 2 из 12 · название» — номера считаются без титула и содержания; у них только название
-    let chapterLabel: String
-    /// Номер раздела в списке с единицы — для кнопок «предыдущая/следующая»
-    let chapterNumber: Int
-    let chapterCount: Int
-    let paragraphs: [String]
-    let speech: ReaderSpeech
-    @Binding var speed: Double
+    /// nil — книга ещё открывается: видны только верх и обложка
+    let source: PlayerSource?
     let sleep: SleepTimer
     let sleepEndsAt: Date?
-    let onSleep: (SleepTimer) -> Void
-    let onToggle: () -> Void
-    /// Номер абзаца в главе, с которого читать
-    let onSeek: (Int) -> Void
-    /// -1 — предыдущая глава, 1 — следующая
-    let onChapter: (Int) -> Void
-    let onChapters: () -> Void
-    /// «Вниз»: читалка решает — к странице книги (вошли послушать) или к тексту
-    let onClose: () -> Void
-    /// «Текст»: показать текст книги
-    let onText: () -> Void
-    /// Язык книги — для списка голосов
-    var language: String = BookLanguage.english
-    /// Меню «Голос»: другой нейроголос или живая запись LibriVox
-    var onNeuralVoice: (String) -> Void = { _ in }
-    var onLiveVoice: (LibriVox.Audiobook) -> Void = { _ in }
+    /// Поверх плеера — вопрос читалки: «Сменить чтеца?», «Убрать закладку?»
+    let isAsking: Bool
+    let actions: PlayerActions
 
-    /// Сколько знаков в секунду на скорости 1×: время считается по тексту, поэтому приблизительное
-    private static let charsPerSecond = 14.0
-
-    /// Сколько знаков в главе до начала каждого абзаца
-    @State private var starts: [Int] = []
-    @State private var total = 0
-    /// Пока двигают ползунок — его значение, а не место чтения
-    @State private var dragFraction: Double?
-
-    private var coverWidth: CGFloat { PadLayout.isPad ? 220 : 170 }
-
-    private var spoken: Int {
-        guard let paragraph = speech.paragraph, starts.indices.contains(paragraph) else { return 0 }
-        return starts[paragraph] + (speech.word?.location ?? 0)
+    enum Window: String, Identifiable {
+        case voice, chapters, speed, sleep
+        var id: Self { self }
     }
 
-    private var fraction: Double {
-        dragFraction ?? (total > 0 ? min(Double(spoken) / Double(total), 1) : 0)
-    }
+    @AppStorage("player_shows_cover") private var showsCover = false
+    @State private var pointer = PlayerPointer()
+    @State private var window: Window?
+    /// Что сделать, когда окно закроется: сменить чтеца (может спросить) или открыть загрузку голоса
+    @State private var pendingAction: (() -> Void)?
+    /// Откуда ушли — «Вернуться на 9:40»; прыгнули ещё раз — помним самое первое место
+    @State private var left: PlayerPlace?
+    @State private var jumps = 0
+    @State private var look: PlayerTextLook?
+    @State private var isDownloadingVoice = false
+
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.verticalSizeClass) private var verticalSize
 
     var body: some View {
-        ZStack(alignment: .top) {
-            background
-            ScrollView {
-                VStack(spacing: 22) {
-                    topBar
-                    cover
-                    titleBlock
-                    progress
-                    controls
-                    preparingNote
-                    tools
-                    chaptersButton
+        GeometryReader { screen in
+            let sizes = PlayerSizes(height: screen.size.height, isLarge: typeSize >= .xxLarge, isWide: isWide)
+            Group {
+                if isWide {
+                    wide(sizes)
+                        .padding(.bottom, screen.safeAreaInsets.bottom > 0 ? 0 : sizes.bottom)
+                } else if typeSize.isAccessibilitySize {
+                    tall(sizes)
+                } else {
+                    column(sizes)
+                        .padding(.bottom, screen.safeAreaInsets.bottom > 0 ? -8 : sizes.bottom)
                 }
-                .padding(.horizontal, 24)
-                .padding(.bottom, 24)
-                .frame(maxWidth: PadLayout.columnWidth)
-                .frame(maxWidth: .infinity)
             }
+            .padding(.top, sizes.top)
+            .padding(.horizontal, sizes.side)
+            .frame(maxWidth: PadLayout.columnWidth + (isWide ? 200 : 0))
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         }
-        .background(Color.brandBackground.ignoresSafeArea())
+        .background { PlayerBackground(book: book) }
         // Плеер на своём фоне, не на странице: тон стекла — от темы
         .environment(\.glassPageTone, nil)
-        .task(id: chapterTitle) { prepare() }
+        .onAppear { look = .current(book: book.id) }
+        .sheet(item: $window, onDismiss: {
+            let action = pendingAction
+            pendingAction = nil
+            action?()
+        }) { window in
+            if let source { sheet(window, source).appThemedColorScheme() }
+        }
+        .sheet(isPresented: $isDownloadingVoice) {
+            NavigationStack {
+                BookVoiceDownload(language: source?.language)
+                    .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Готово") { isDownloadingVoice = false } } }
+            }
+            .appThemedColorScheme()
+        }
+        // Под плеером страницы не видно — VoiceOver туда тоже не заходит. Но пока открыто окно или вопрос, главные — они:
+        // на iOS 18 плеер иначе закрывал от VoiceOver и окна «Скорость» и «Таймер сна»
+        .accessibilityElement(children: .contain)
+        .accessibilityAddTraits(window == nil && !isDownloadingVoice && !isAsking ? .isModal : [])
+        // Вернуться можно, пока помнится, откуда ушли; сменился голос — уже нельзя
+        .task(id: jumps) {
+            guard left != nil else { return }
+            try? await Task.sleep(for: .seconds(10))
+            guard !Task.isCancelled else { return }
+            withAnimation { left = nil }
+        }
+        .onChange(of: source?.voice) { _, _ in left = nil }
+    }
+
+    // MARK: - Раскладка
+
+    /// iPhone на боку
+    private var isWide: Bool { verticalSize == .compact }
+
+    /// Обычный экран: текст занимает всё свободное место, под ним всё неподвижно
+    private func column(_ sizes: PlayerSizes) -> some View {
+        VStack(spacing: 0) {
+            topBar
+            if let source {
+                stage(source, sizes).frame(maxHeight: .infinity)
+                // Сначала место кнопкам: иначе стек делит экран поровну и крупные подписи обрезаются до «Фраза…»
+                controls(source, sizes).layoutPriority(1)
+            } else {
+                loading
+            }
+        }
+    }
+
+    /// Очень крупный текст: кнопки во весь экран не помещаются — экран прокручивается
+    private func tall(_ sizes: PlayerSizes) -> some View {
+        ScrollView {
+            VStack(spacing: 0) {
+                topBar
+                if let source {
+                    stage(source, sizes).frame(height: 300)
+                    controls(source, sizes)
+                } else {
+                    loading
+                }
+            }
+            .padding(.bottom, 16)
+        }
+        .scrollIndicators(.hidden)
+        .scrollClipDisabled()
+    }
+
+    /// iPhone на боку: слева текст, справа управление
+    private func wide(_ sizes: PlayerSizes) -> some View {
+        VStack(spacing: 0) {
+            topBar
+            if let source {
+                HStack(alignment: .top, spacing: 24) {
+                    stage(source, sizes).frame(maxHeight: .infinity)
+                    // Прокручивается только крупный текст; остальное помещается целиком, и тень панели не обрезается
+                    ScrollView { controls(source, sizes).padding(.horizontal, 8).padding(.bottom, 8) }
+                        .scrollIndicators(.hidden)
+                        .scrollBounceBehavior(.basedOnSize)
+                        .scrollClipDisabled(!sizes.isLarge)
+                        .frame(maxWidth: 380)
+                }
+                .padding(.top, 6)
+            } else {
+                loading
+            }
+        }
+    }
+
+    private var loading: some View {
+        ProgressView()
+            .controlSize(.large)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     // MARK: - Верх
 
-    /// Размытая обложка сверху, плавно уходит в фон
-    private var background: some View {
+    private var topBar: some View {
+        HStack(spacing: 10) {
+            Button(action: actions.close) {
+                Image(systemName: "chevron.down")
+                    .scaledFont(size: 19, weight: .semibold)
+                    .foregroundStyle(Color.brandDark)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Circle())
+            }
+            .buttonStyle(.plain)
+            .modifier(PlayerPlate(shape: Circle(), radius: 22))
+            .accessibilityLabel("Скрыть плеер")
+            VStack(alignment: .leading, spacing: 1) {
+                Text(book.title)
+                    .scaledFont(size: 16, weight: .semibold)
+                    .foregroundStyle(Color.brandDark)
+                if !book.author.isEmpty {
+                    Text(book.author)
+                        .scaledFont(size: 13)
+                        .foregroundStyle(Color.brandMuted)
+                }
+            }
+            .lineLimit(1)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .combine)
+            if let source {
+                // На боку переключателю место здесь: над текстом он отнял бы строку
+                if isWide, source.hasText, !typeSize.isAccessibilitySize { PlayerModeSwitch(showsCover: $showsCover) }
+                voiceButton(source)
+            }
+        }
+        .padding(.horizontal, -4)
+    }
+
+    private func voiceButton(_ source: PlayerSource) -> some View {
+        let isShort = typeSize >= .xxLarge
+        let color = AppDesign.isSketch ? Color.brandDark : Color.brandTint
+        return Button { window = .voice } label: {
+            HStack(spacing: 6) {
+                Image(systemName: source.isLive ? "person.wave.2" : "waveform").scaledFont(size: 16)
+                Text(source.voiceName(isShort: isShort))
+                    .scaledFont(size: 15, weight: .semibold)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
+                Image(systemName: "chevron.down").scaledFont(size: 11, weight: .bold)
+            }
+            .foregroundStyle(color)
+            .padding(.horizontal, 13)
+            .frame(minHeight: 44)
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .modifier(PlayerPlate(shape: Capsule(), radius: 22))
+        // Имя чтеца длинное — названию книги тоже остаётся место
+        .frame(maxWidth: 212, alignment: .trailing)
+        .fixedSize(horizontal: true, vertical: false)
+        .accessibilityLabel("Голос")
+        .accessibilityValue(source.voiceName(isShort: false))
+    }
+
+    // MARK: - Текст или обложка
+
+    private func stage(_ source: PlayerSource, _ sizes: PlayerSizes) -> some View {
+        VStack(spacing: 0) {
+            if source.hasText, !isWide {
+                PlayerModeSwitch(showsCover: $showsCover)
+            }
+            PlayerStage(source: source, pointer: pointer, look: look ?? .current(book: book.id), showsCover: showsCover || !source.hasText,
+                        sideMargin: sizes.side, left: left, onTap: { spot in
+                            jump(source) { actions.listen(source.phraseStart(spot)) }
+                        }, onReturn: {
+                            guard let place = left else { return }
+                            withAnimation { left = nil }
+                            pointer.step += 1
+                            actions.goBack(place)
+                        })
+        }
+    }
+
+    // MARK: - Управление
+
+    private func controls(_ source: PlayerSource, _ sizes: PlayerSizes) -> some View {
+        VStack(spacing: 0) {
+            chapterRow(source, sizes)
+                .padding(.top, 10)
+                .padding(.horizontal, -6)
+            PlayerTimeline(source: source, pointer: pointer) { fraction in
+                jump(source) { actions.seek(fraction) }
+            }
+            .padding(.top, sizes.isSmall ? 2 : 8)
+            PlayerButtons(source: source, pointer: pointer, isLarge: sizes.isLarge, isSmall: sizes.isSmall, actions: actions)
+                .padding(.top, sizes.isSmall ? 9 : 14)
+                .padding(.horizontal, -6)
+            panel(source, sizes)
+                .padding(.top, sizes.isSmall ? 9 : 14)
+                .padding(.horizontal, -8)
+        }
+    }
+
+    private func chapterRow(_ source: PlayerSource, _ sizes: PlayerSizes) -> some View {
+        HStack(spacing: 6) {
+            chapterButton("chevron.left", String(localized: "Предыдущая глава"), isEnabled: source.index > 0) { source.index - 1 }
+            VStack(spacing: 2) {
+                Text(source.headline)
+                    .scaledFont(size: sizes.isSmall ? 21 : 24, weight: .semibold, design: .serif)
+                    .foregroundStyle(Color.brandDark)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.8)
+                if let subline = source.subline {
+                    Text(subline)
+                        .scaledFont(size: 14)
+                        .foregroundStyle(Color.brandMuted)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                }
+            }
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity)
+            .accessibilityElement(children: .combine)
+            chapterButton("chevron.right", String(localized: "Следующая глава"), isEnabled: source.index + 1 < source.count) { source.index + 1 }
+        }
+    }
+
+    private func chapterButton(_ icon: String, _ label: String, isEnabled: Bool, target: @escaping () -> Int) -> some View {
+        Button {
+            Haptics.tap()
+            if let source { jump(source) { actions.openChapter(target()) } }
+        } label: {
+            Image(systemName: icon)
+                .scaledFont(size: 15, weight: .semibold)
+                .foregroundStyle(isEnabled ? Color.brandDark : Color.brandMuted.opacity(0.5))
+                .frame(width: 34, height: 34)
+                .background(Circle().fill(Color.brandFill))
+                .overlay { if AppDesign.isSketch { Circle().stroke(NewStyle.outline.opacity(isEnabled ? 1 : 0.3), style: NewStyle.stroke) } }
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(!isEnabled)
+        .accessibilityLabel(label)
+    }
+
+    /// Прыжок по книге: запоминаем, откуда ушли. Шаги на фразу сюда не входят — их вернуть одним нажатием и так легко
+    private func jump(_ source: PlayerSource, _ action: () -> Void) {
+        let place = left ?? source.place
+        pointer.step += 1
+        action()
+        jumps += 1
+        withAnimation { left = place }
+    }
+
+    // MARK: - Панель
+
+    private func panel(_ source: PlayerSource, _ sizes: PlayerSizes) -> some View {
+        let columns = Array(repeating: GridItem(.flexible(), spacing: 0), count: sizes.isLarge ? 3 : 4)
+        return LazyVGrid(columns: columns, spacing: sizes.isLarge ? 6 : 0) {
+            Button { window = .chapters } label: { PlayerCell(icon: "list.bullet", title: String(localized: "Главы")) }
+            Button { window = .speed } label: {
+                PlayerCell(value: ReaderSpeech.speedTitle(source.speed), title: String(localized: "Скорость"))
+            }
+            .accessibilityLabel("Скорость")
+            .accessibilityValue(ReaderSpeech.speedTitle(source.speed))
+            PlayerSleepButton(source: source, sleep: sleep, endsAt: sleepEndsAt) { window = .sleep }
+            if sizes.isLarge {
+                // Крупный текст: в ряду с ▶ остаются только шаги, повтор и закладка — здесь
+                PlayerRepeatButton(source: source, isCell: true, onChange: actions.setRepeats)
+                PlayerBookmarkButton(source: source, isCell: true, onTap: actions.toggleBookmark)
+            }
+            Button(action: actions.showText) { PlayerCell(icon: "text.book.closed", title: String(localized: "В книгу")) }
+        }
+        .buttonStyle(.plain)
+        .padding(.top, 9)
+        .padding(.horizontal, 6)
+        .padding(.bottom, 8)
+        .modifier(PlayerPlate(shape: RoundedRectangle(cornerRadius: 28, style: .continuous), radius: 28, level: .regular, shadow: NewStyle.blue))
+    }
+
+    // MARK: - Окна
+
+    @ViewBuilder
+    private func sheet(_ window: Window, _ source: PlayerSource) -> some View {
+        switch window {
+        case .chapters:
+            PlayerChaptersSheet(source: source) { index in jump(source) { actions.openChapter(index) } }
+        case .speed:
+            PlayerSpeedSheet(source: source, onSelect: actions.setSpeed)
+        case .sleep:
+            PlayerSleepSheet(source: source, sleep: sleep, endsAt: sleepEndsAt, onSelect: actions.setSleep)
+        case .voice:
+            PlayerVoiceSheet(book: book, language: source.language, isLive: source.isLive, onNeural: actions.chooseNeural,
+                             onLive: { audiobook in
+                                 // Плеер записи и вопрос «Сменить чтеца?» — когда окно закроется
+                                 pendingAction = { actions.chooseLive(audiobook) }
+                                 self.window = nil
+                             },
+                             onDownload: {
+                                 pendingAction = { isDownloadingVoice = true }
+                                 self.window = nil
+                             },
+                             onPreview: actions.pause)
+        }
+    }
+}
+
+/// Отступы: на маленьком iPhone всё плотнее, чтобы на живой текст осталось несколько строк
+struct PlayerSizes {
+    let isSmall: Bool
+    /// Крупный текст: подписи длиннее — кнопки в два ряда
+    let isLarge: Bool
+    /// iPhone на боку: сверху нет полосы с часами — отступ нужен свой
+    let isWide: Bool
+
+    init(height: CGFloat, isLarge: Bool, isWide: Bool) {
+        isSmall = height < 700
+        self.isLarge = isLarge
+        self.isWide = isWide
+    }
+
+    var top: CGFloat { isWide ? 10 : isSmall ? 2 : 4 }
+    var side: CGFloat { isSmall ? 16 : 20 }
+    /// Снизу, если там нет полоски «домой»
+    var bottom: CGFloat { 10 }
+}
+
+/// Размытая обложка за плеером: сверху видна, к середине уходит в фон. «Скетч» плоский — без неё
+private struct PlayerBackground: View {
+    let book: Book
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
         Group {
             if AppDesign.isSketch {
-                // «Скетч» плоский: без размытой обложки
                 Color.clear
             } else if let data = book.coverData, let image = CoverCache.image(data) {
                 Image(uiImage: image)
                     .resizable()
                     .scaledToFill()
-                    .blur(radius: 30)
-                    .opacity(0.5)
+                    .blur(radius: 40)
+                    .opacity(scheme == .dark ? 0.34 : 0.16)
             } else {
-                Color.brandTint.opacity(0.3)
+                Color.brandTint.opacity(scheme == .dark ? 0.2 : 0.12)
             }
         }
-        // «Стекло»: размытая обложка выше, чтобы панели лежали на ней
-        .frame(height: AppDesign.isGlass ? 560 : 300)
+        .frame(height: 560)
         .clipped()
-        .mask(LinearGradient(colors: [.black, .black, .clear], startPoint: .top, endPoint: .bottom))
+        .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black.opacity(0.75), location: 0.45), .init(color: .clear, location: 1)],
+                             startPoint: .top, endPoint: .bottom))
         .frame(maxHeight: .infinity, alignment: .top)
+        .background(Color.brandBackground)
         .ignoresSafeArea()
     }
+}
 
-    private var topBar: some View {
-        HStack {
-            Button(action: onClose) {
-                Image(systemName: "chevron.down")
-                    .scaledFont(size: 20, weight: .semibold)
-                    .foregroundColor(.brandDark)
-                    .frame(width: 40, height: 40, alignment: .leading)
-                    .contentShape(Rectangle())
-            }
-            .accessibilityLabel("Скрыть плеер")
-            // Название книги — в верхней строке, как у плеера живого голоса
-            Text(book.title)
-                .scaledFont(size: 17, weight: .semibold)
-                .foregroundColor(.brandDark)
-                .lineLimit(1)
-            Spacer(minLength: 0)
+/// Подложка кнопок и панели: «Стекло» — стекло, «Классический» — плашка, «Скетч» — плашка с контуром
+struct PlayerPlate<S: InsettableShape>: ViewModifier {
+    let shape: S
+    let radius: CGFloat
+    var level = GlassLevel.thin
+    /// «Скетч»: цветная тень; nil — без неё
+    var shadow: Color?
+
+    func body(content: Content) -> some View {
+        content.glassOr(level, in: shape) { view in
+            view.background(Color.cardBackground, in: shape)
+                .overlay { if !AppDesign.isSketch { shape.strokeBorder(Color.brandBorder.opacity(0.7), lineWidth: 1) } }
+                .sketchFrame(AppDesign.isSketch, radius: radius, shadow: shadow ?? .clear, offset: shadow == nil ? 0 : 3)
         }
-        .padding(.top, 8)
-    }
-
-    @ViewBuilder
-    private var cover: some View {
-        if AppDesign.isSketch {
-            NewCover(book: book, shadow: NewStyle.peach, offset: 6)
-                .frame(width: coverWidth)
-                .padding(.trailing, 6)
-        } else {
-            classicCover
-        }
-    }
-
-    private var classicCover: some View {
-        Color.clear
-            .aspectRatio(2.0 / 3.0, contentMode: .fit)
-            .frame(width: coverWidth)
-            .overlay { BookCover(data: book.coverData, title: book.title) }
-            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-            .shadow(color: .black.opacity(0.25), radius: 12, x: 0, y: 6)
-    }
-
-    /// Крупно — глава («Marley’s ghost»), ниже — «автор · Глава 1 из 5»: так же, как у плеера живого голоса
-    private var titleBlock: some View {
-        VStack(spacing: 4) {
-            Text(headline)
-                .scaledFont(size: 22, weight: .semibold, design: .serif)
-                .foregroundColor(.brandDark)
-                .multilineTextAlignment(.center)
-                .lineLimit(3)
-            if !subtitle.isEmpty {
-                Text(subtitle)
-                    .scaledFont(size: 14)
-                    .foregroundColor(Color.brandMuted)
-                    .multilineTextAlignment(.center)
-                    .lineLimit(2)
-            }
-            BookVoiceMenu(book: book, language: language, current: .neural(NeuralVoice.shared.bookChoice(language)),
-                          onNeural: onNeuralVoice, onLive: onLiveVoice)
-                .padding(.top, 4)
-        }
-    }
-
-    /// «Глава 1 из 5» из подписи главы; у вступления и содержания — пусто
-    private var position: String {
-        let place = chapterLabel.components(separatedBy: " · ").first ?? ""
-        // «Глава 1 из 5» / «Chapter 1 of 5» — слово, номер, слово, число
-        return place.range(of: #"^\S+ \d+ \S+ \d+$"#, options: .regularExpression) != nil ? place : ""
-    }
-
-    /// Своё название главы без «Глава 3»/«STAVE ONE.»; nil — у главы только номер
-    private var chapterName: String? {
-        let title = chapterTitle.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !title.isEmpty else { return nil }
-        return ChapterNumbering.cleanTitle(title)
-    }
-
-    /// Крупно: название главы; только номер — «Глава 1 из 10»; ничего — название книги
-    private var headline: String {
-        chapterName ?? (position.isEmpty ? (chapterTitle.isEmpty ? book.title : chapterTitle) : position)
-    }
-
-    /// «Charles Dickens · Глава 1 из 5»; номер уже крупно или его нет — только автор
-    private var subtitle: String {
-        let author = book.author.trimmingCharacters(in: .whitespacesAndNewlines)
-        return [author, chapterName == nil ? "" : position].filter { !$0.isEmpty }.joined(separator: " · ")
-    }
-
-    // MARK: - Прогресс и кнопки
-
-    private var progress: some View {
-        VStack(spacing: 2) {
-            Slider(value: Binding(get: { fraction }, set: { dragFraction = $0 }), in: 0...1) { editing in
-                if !editing, let value = dragFraction {
-                    dragFraction = nil
-                    seek(to: value)
-                }
-            }
-            .tint(AppDesign.isSketch ? Color.brandDark : Color.brandTint)
-            HStack {
-                Text(clock(fraction * seconds))
-                Spacer()
-                Text(clock(seconds))
-            }
-            .scaledFont(size: 13)
-            .foregroundColor(Color.brandMuted)
-            .monospacedDigit()
-        }
-    }
-
-    private var seconds: Double {
-        Double(total) / (Self.charsPerSecond * speed)
-    }
-
-    private func clock(_ value: Double) -> String {
-        let whole = Int(value.rounded())
-        return whole >= 3600
-            ? String(format: "%d:%02d:%02d", whole / 3600, whole / 60 % 60, whole % 60)
-            : String(format: "%d:%02d", whole / 60, whole % 60)
-    }
-
-    private func seek(to value: Double) {
-        let target = Int(value * Double(total))
-        let paragraph = starts.lastIndex { $0 <= target } ?? 0
-        onSeek(paragraph)
-    }
-
-    private var controls: some View {
-        HStack(spacing: 18) {
-            control("backward.end.fill", label: String(localized: "Предыдущая глава")) { onChapter(-1) }
-                .disabled(chapterNumber <= 1)
-            control("backward.fill", label: String(localized: "Предложение назад")) { speech.previousSentence() }
-            Button(action: onToggle) {
-                ZStack {
-                    if isVoiceLoading {
-                        // Голос грузится — кнопка серая и не нажимается, пока он не готов
-                        Circle().fill(Color.brandMuted.opacity(0.3))
-                            .overlay { if AppDesign.isSketch { Circle().stroke(Color.brandMuted, style: NewStyle.stroke) } }
-                    } else if AppDesign.isSketch {
-                        Circle().fill(NewStyle.yellow)
-                            .overlay(Circle().stroke(NewStyle.outline, style: NewStyle.stroke))
-                            .background(Circle().fill(NewStyle.yellowShadow).offset(x: 3, y: 3))
-                    } else {
-                        Circle().fill(Color.brandButton)
-                    }
-                    if isVoiceLoading {
-                        ProgressView().tint(Color.brandDark)
-                    } else {
-                        Image(systemName: speech.isPlaying ? "pause.fill" : "play.fill")
-                            .scaledFont(size: 28)
-                            .foregroundColor(AppDesign.isSketch ? NewStyle.onYellow : .brandOnTint)
-                    }
-                }
-                .frame(width: 68, height: 68)
-            }
-            .disabled(isVoiceLoading)
-            .animation(.easeInOut(duration: 0.2), value: isVoiceLoading)
-            .accessibilityLabel(isVoiceLoading ? "Голос загружается" : speech.isPlaying ? "Пауза" : "Читать вслух")
-            control("forward.fill", label: String(localized: "Предложение вперёд")) { speech.nextSentence() }
-            control("forward.end.fill", label: String(localized: "Следующая глава")) { onChapter(1) }
-                .disabled(chapterNumber >= chapterCount)
-        }
-        .buttonStyle(.plain)
-    }
-
-    /// Голос ещё не готов: Kokoro грузится в память (до ~25 с после установки новой версии), заранее готовятся
-    /// первые фразы (плеер открыт) или готовится первая фраза после ▶️
-    private var isVoiceLoading: Bool {
-        if speech.isPreparing || speech.isWarming { return true }
-        guard case .kokoroML = NeuralVoice.shared.bookVoice(language: language)?.engine else { return false }
-        let kokoro = KokoroML.shared
-        return kokoro.isBusy && !kokoro.isLoaded
-    }
-
-    /// Голос готовит первую фразу (после установки или запуска приложения это может занять время) — видно, что не зависло.
-    /// Место занято всегда: подпись не двигает кнопки
-    private var preparingNote: some View {
-        Text("Готовлю голос — в первый раз это дольше…")
-            .scaledFont(size: 13)
-            .foregroundColor(Color.brandMuted)
-            .opacity(isVoiceLoading ? 1 : 0)
-            .animation(.easeInOut(duration: 0.2), value: isVoiceLoading)
-            .padding(.top, -10)
-            .accessibilityHidden(!isVoiceLoading)
-    }
-
-    private func control(_ icon: String, label: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: icon)
-                .scaledFont(size: 20)
-                .foregroundColor(.brandDark)
-                .frame(width: 40, height: 40)
-                .contentShape(Rectangle())
-        }
-        .accessibilityLabel(label)
-    }
-
-    // MARK: - Таймер, скорость, текст
-
-    private var tools: some View {
-        HStack(spacing: 0) {
-            LXMenu {
-                LXMenuPicker(title: String(localized: "Таймер сна"), selection: Binding(get: { sleep }, set: { onSleep($0) }), options: SleepTimer.options) { Text($0.title) }
-            } label: {
-                tool("moon.zzz", sleepTitle)
-            }
-            LXMenu {
-                LXMenuPicker(title: String(localized: "Скорость"), selection: $speed, options: ReaderSpeech.speeds) { Text(speedTitle($0)) }
-            } label: {
-                tool("speedometer", speedTitle(speed))
-            }
-            // Повтор предложения: текущее звучит по кругу, пока не выключат
-            Button { speech.setRepeatsSentence(!speech.repeatsSentence) } label: {
-                tool("repeat.1", String(localized: "Повтор"), isOn: speech.repeatsSentence)
-            }
-            .accessibilityLabel("Повтор предложения")
-            .accessibilityValue(speech.repeatsSentence ? "включён" : "выключен")
-            Button(action: onText) {
-                tool("text.book.closed", String(localized: "Текст"))
-            }
-        }
-        .buttonStyle(.plain)
-        .padding(.vertical, 6)
-        .padding(.horizontal, 4)
-        .glassOr(.regular, in: RoundedRectangle(cornerRadius: 22, style: .continuous)) {
-            $0.background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.cardBackground))
-                .sketchFrame(AppDesign.isSketch, radius: 14, shadow: NewStyle.blue, offset: 3)
-        }
-    }
-
-    /// isOn — режим включён (повтор): мягкая подложка цвета акцента
-    private func tool(_ icon: String, _ title: String, isOn: Bool = false) -> some View {
-        VStack(spacing: 6) {
-            Image(systemName: icon)
-                .scaledFont(size: 20)
-            Text(title)
-                .scaledFont(size: 13)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-        }
-        .foregroundColor(isOn ? .brandOnSoft : .brandDark)
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 6)
-        .background {
-            if isOn { RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.brandAccent) }
-        }
-        .contentShape(Rectangle())
-    }
-
-    private var sleepTitle: String {
-        switch sleep {
-        case .off: return String(localized: "Таймер сна")
-        case .chapterEnd: return String(localized: "До конца главы")
-        case .minutes: return sleepEndsAt.map { Self.remaining(until: $0) } ?? String(localized: "Таймер сна")
-        }
-    }
-
-    private static func remaining(until date: Date) -> String {
-        String(localized: "Ещё \(max(Int((date.timeIntervalSinceNow / 60).rounded(.up)), 1)) мин")
-    }
-
-    private func speedTitle(_ value: Double) -> String { ReaderSpeech.speedTitle(value) }
-
-    private var chaptersButton: some View {
-        Button(action: onChapters) {
-            VStack(spacing: 2) {
-                Image(systemName: "chevron.up")
-                Text("Главы")
-                    .scaledFont(size: 13)
-            }
-            .foregroundColor(.brandDark)
-            .frame(maxWidth: .infinity)
-        }
-        .buttonStyle(.plain)
-    }
-
-    // MARK: - Данные
-
-    private func prepare() {
-        var sum = 0
-        starts = paragraphs.map { paragraph in
-            defer { sum += paragraph.count }
-            return sum
-        }
-        total = sum
     }
 }

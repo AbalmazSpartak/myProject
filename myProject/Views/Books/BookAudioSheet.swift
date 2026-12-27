@@ -14,6 +14,8 @@ struct BookAudioSheet: View {
     @AppStorage(NeuralVoice.multiVoiceKey) private var multiVoice = false
     @AppStorage(NeuralVoice.dialogueVoiceKey) private var dialogueVoiceID = -1
     @State private var isChoosingVoice = false
+    /// Книгу слушают записью диктора — галочка в «Голосах» у него
+    @State private var isLiveChosen = false
     @State private var isDownloadingVoice = false
     @State private var showsAllChapters = false
     @State private var isConfirmingDelete = false
@@ -446,12 +448,12 @@ struct BookAudioSheet: View {
 
     /// «Сменить»: те же голоса, что в плеере
     private var voices: some View {
-        PlayerVoicesView(book: audio.book, language: audio.language ?? BookLanguage.english,
-                         onKokoro: { id in
+        PlayerVoicesView(book: audio.book, language: audio.language ?? BookLanguage.english, isLive: isLiveChosen,
+                         onNeural: { choice in
                              LiveAudioStore.setPrefersLive(false, book: audio.book.id)
-                             NeuralVoice.shared.setBookChoice(audio.language ?? BookLanguage.english, "kokoro:\(id)")
+                             NeuralVoice.shared.setBookChoice(audio.language ?? BookLanguage.english, choice)
+                             isLiveChosen = false
                          },
-                         onPreferNeural: { LiveAudioStore.setPrefersLive(false, book: audio.book.id) },
                          onLive: { audiobook in
                              if let saved = audio.saved, saved.id != audiobook.id, audio.downloaded > 0 {
                                  pendingRecording = audiobook
@@ -459,7 +461,8 @@ struct BookAudioSheet: View {
                                  listen(to: audiobook)
                              }
                          },
-                         onPreview: {})
+                         onDownload: { isDownloadingVoice = true }, onPreview: {})
+            .onAppear { isLiveChosen = LiveAudioStore.prefersLive(book: audio.book.id) }
             .background(Color.brandBackground.ignoresSafeArea())
             .navigationTitle("Голоса")
             .navigationBarTitleDisplayMode(.inline)

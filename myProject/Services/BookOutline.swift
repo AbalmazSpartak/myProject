@@ -61,6 +61,23 @@ nonisolated struct BookOutline: Sendable {
 
     func characters(in chapter: Int) -> Int { chapterLengths[chapter] }
 
+    /// Сколько знаков книги стоит до абзаца (номер от начала книги)
+    func characters(before paragraph: Int) -> Int { charactersBefore[min(max(paragraph, 0), paragraphCount)] }
+
+    /// Место для доли главы (ползунок плеера): абзац и символ в нём
+    func spot(in chapter: Int, fraction: Double) -> PlayerSpot {
+        let range = paragraphs(of: chapter)
+        guard !range.isEmpty else { return PlayerSpot(paragraph: 0) }
+        let target = charactersBefore[range.lowerBound] + Int(min(max(fraction, 0), 1) * Double(characters(in: chapter)))
+        // Последний абзац, который начинается не позже этого места
+        var low = range.lowerBound, high = range.upperBound - 1
+        while low < high {
+            let middle = (low + high + 1) / 2
+            if charactersBefore[middle] <= target { low = middle } else { high = middle - 1 }
+        }
+        return PlayerSpot(paragraph: low - range.lowerBound, offset: target - charactersBefore[low])
+    }
+
     /// Название без номера: «The Flight»; у главы с одним номером — «Глава 4»
     func name(of chapter: Int) -> String {
         numbering.name(for: chapter, title: chapters[chapter].title)
