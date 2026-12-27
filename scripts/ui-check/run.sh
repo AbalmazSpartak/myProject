@@ -52,7 +52,11 @@ xcrun simctl install $UDID "$APP" || exit 1
 # Пульт: собрать (быстро, если уже собран) и запустить в фоне — он сам запускает Stream с нужным оформлением
 xcodebuild -project $HERE/Driver/Driver.xcodeproj -scheme Driver -destination "id=$UDID" -derivedDataPath $WORK/dd build-for-testing > $WORK/driver-build.log 2>&1 \
   || { echo "Пульт не собрался: $WORK/driver-build.log"; exit 1; }
-TEST_RUNNER_UICHECK_DIR=$UICHECK_DIR TEST_RUNNER_UICHECK_DESIGN=$DESIGN TEST_RUNNER_UICHECK_ARGS="${UICHECK_ARGS:-}" \
+# Звук выключен: книга не читается вслух на весь Mac. Библиотека — в /tmp: из ~/Documents симулятор её не загрузит
+MUTE=/tmp/stream-ui-check-mute.dylib
+xcrun --sdk iphonesimulator clang -arch arm64 -mios-simulator-version-min=18.0 -dynamiclib -fobjc-arc \
+  -framework Foundation -framework AVFoundation -o $MUTE $HERE/mute.m || { echo "Не собралась mute.m"; exit 1; }
+TEST_RUNNER_UICHECK_DIR=$UICHECK_DIR TEST_RUNNER_UICHECK_DESIGN=$DESIGN TEST_RUNNER_UICHECK_ARGS="${UICHECK_ARGS:-}" TEST_RUNNER_UICHECK_MUTE=$MUTE \
   xcodebuild -project $HERE/Driver/Driver.xcodeproj -scheme Driver -destination "id=$UDID" -derivedDataPath $WORK/dd test-without-building > $WORK/driver-test.log 2>&1 &
 RUNNER=$!
 for i in $(seq 1 240); do [ -f $UICHECK_DIR/ready.txt ] && break; sleep 0.5; done

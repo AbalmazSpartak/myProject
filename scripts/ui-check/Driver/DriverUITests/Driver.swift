@@ -3,7 +3,7 @@ import XCTest
 /// Пульт для Stream на симуляторе (scripts/ui-check): запускает приложение с выбранным оформлением и выполняет команды
 /// из файла — cmd.txt → выполнить → out.txt. Его запускает run.sh, команды шлёт drive.
 /// Окружение (из xcodebuild как TEST_RUNNER_…): UICHECK_DIR — папка для cmd/out, UICHECK_DESIGN — app_design (classic, sketch, glass),
-/// UICHECK_ARGS — ещё аргументы запуска через пробел (например, крупный текст)
+/// UICHECK_ARGS — ещё аргументы запуска через пробел (например, крупный текст), UICHECK_MUTE — библиотека mute.m: приложение без звука
 final class Driver: XCTestCase {
     let env = ProcessInfo.processInfo.environment
     lazy var dir = URL(fileURLWithPath: env["UICHECK_DIR"] ?? "/tmp/stream-ui-check")
@@ -16,6 +16,7 @@ final class Driver: XCTestCase {
         // Язык — тоже: шаги ищут русские подписи, а симулятор бывает на английском
         app.launchArguments = ["-app_design", env["UICHECK_DESIGN"] ?? "classic", "-AppleLanguages", "(ru)", "-AppleLocale", "ru_RU"]
             + (env["UICHECK_ARGS"] ?? "").split(separator: " ").map(String.init)
+        if let mute = env["UICHECK_MUTE"] { app.launchEnvironment["DYLD_INSERT_LIBRARIES"] = mute }
         app.launch()
         let fm = FileManager.default
         let cmdURL = dir.appendingPathComponent("cmd.txt")
@@ -135,6 +136,8 @@ final class Driver: XCTestCase {
             return write(controls(), to: arg + ".controls.txt")
         case "tree": return write(tree(), to: dir.appendingPathComponent("tree.txt").path)
         case "type": app.typeText(arg); return "ok"
+        // turn side — на бок, turn up — обратно
+        case "turn": XCUIDevice.shared.orientation = arg == "side" ? .landscapeLeft : .portrait; return "ok"
         default: return "unknown command: \(cmd)"
         }
     }

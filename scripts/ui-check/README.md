@@ -24,4 +24,7 @@
 - Язык приложения — русский при любом языке симулятора (аргумент запуска `-AppleLanguages (ru)`): шаги ищут русские подписи.
   Без подписи и значка — не учитываются. Другие аргументы запуска — в `UICHECK_ARGS`, например крупный текст:
   `UICHECK_ARGS="-UIPreferredContentSizeCategoryName UICTContentSizeCategoryXXXL" ./scripts/ui-check/run.sh glass`.
+- **Проход без звука:** `run.sh` собирает `mute.m` и подключает к приложению (`UICHECK_MUTE` → `DYLD_INSERT_LIBRARIES`) — громкость голоса и
+  записей 0, иначе книга читается вслух на весь Mac. Проверяешь плеер вручную — запускай приложение тоже через пульт, а не `simctl launch`.
+- `turn side` и `turn up` в `drive` — повернуть iPhone на бок и обратно.
 - Книгу симулятор открывает только из `/tmp`: из `~/Documents` — «Operation not permitted».

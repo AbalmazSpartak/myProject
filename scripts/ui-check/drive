@@ -1,6 +1,6 @@
 #!/bin/zsh
 # Отдать пульту (Driver) команды — по одной в аргументе — и дождаться ответа. Папка пульта — UICHECK_DIR.
-# Команды: tap <подпись> | tapxy x y | press x y [сек] | drag x1 y1 x2 y2 [сек] | wait сек | shot <путь> | screen <путь> | tree | quit
+# Команды: tap <подпись> | tapxy x y | press x y [сек] | drag x1 y1 x2 y2 [сек] | wait сек | shot <путь> | screen <путь> | tree | turn side/up | quit
 D=${UICHECK_DIR:?UICHECK_DIR не задан}
 rm -f $D/out.txt
 printf '%s\n' "$@" > $D/cmd.tmp && mv $D/cmd.tmp $D/cmd.txt
