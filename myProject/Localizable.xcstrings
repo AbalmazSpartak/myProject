@@ -2225,6 +2225,22 @@
         }
       }
     },
+    "«…» в шапке — всё остальное: оформление, оглавление, поиск, закладки, словарь из книги и перевод книги." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“…” in the header — everything else: appearance, contents, search, bookmarks, dictionary from the book and book translation."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«…» в шапке — всё остальное: оформление, оглавление, поиск, закладки, словарь из книги и перевод книги."
+          }
+        }
+      }
+    },
     "«…» в шапке — всё остальное: оформление, оглавление, поиск, закладки, словарь из книги, перевод книги и скорость чтения вслух." : {
       "localizations" : {
         "en" : {
@@ -2237,6 +2253,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "«…» в шапке — всё остальное: оформление, оглавление, поиск, закладки, словарь из книги, перевод книги и скорость чтения вслух."
+          }
+        }
+      }
+    },
+    "«…» в шапке — всё остальное: плеер, герои и места, закладки и заметки, рукописные заметки и перевод книги." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“…” in the header — everything else: the player, characters and places, bookmarks and notes, handwritten notes and book translation."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«…» в шапке — всё остальное: плеер, герои и места, закладки и заметки, рукописные заметки и перевод книги."
           }
         }
       }
@@ -6141,6 +6173,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Голос и скорость — Настройки → «Озвучка»; книгу на другом языке читает голос этого языка. Быстро поменять скорость — «Скорость» в плеере или «…» → «Скорость чтения вслух»: от 0,5× до 1,5×."
+          }
+        }
+      }
+    },
+    "Голос и скорость — Настройки → «Озвучка»; книгу на другом языке читает голос этого языка. Быстро поменять скорость — «Скорость» в плеере: от 0,5× до 1,5×." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voice and speed — Settings → “Narration”; a book in another language is read by a voice for that language. To change the speed quickly — “Speed” in the player: from 0.5× to 1.5×."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Голос и скорость — Настройки → «Озвучка»; книгу на другом языке читает голос этого языка. Быстро поменять скорость — «Скорость» в плеере: от 0,5× до 1,5×."
           }
         }
       }
@@ -21585,6 +21633,22 @@
         }
       }
     },
+    "Скорость меняется в плеере и одна для всех книг. Только у живого голоса она своя." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The speed is changed in the player and is the same for all books. Only human narration has its own speed."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скорость меняется в плеере и одна для всех книг. Только у живого голоса она своя."
+          }
+        }
+      }
+    },
     "Скорость одна для всех книг, от 0,5× до 1,5×: «Скорость» в плеере, «…» → «Скорость чтения вслух» в читалке или «Озвучка». Книгу на другом языке читает голос этого языка." : {
       "localizations" : {
         "en" : {
@@ -21597,6 +21661,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Скорость одна для всех книг, от 0,5× до 1,5×: «Скорость» в плеере, «…» → «Скорость чтения вслух» в читалке или «Озвучка». Книгу на другом языке читает голос этого языка."
+          }
+        }
+      }
+    },
+    "Скорость одна для всех книг, от 0,5× до 1,5×: её меняет «Скорость» в плеере. Книгу на другом языке читает голос этого языка." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One speed for all books, from 0.5× to 1.5×: change it with “Speed” in the player. A book in another language is read by a voice for that language."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скорость одна для всех книг, от 0,5× до 1,5×: её меняет «Скорость» в плеере. Книгу на другом языке читает голос этого языка."
           }
         }
       }

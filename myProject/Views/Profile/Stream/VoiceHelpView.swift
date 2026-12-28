@@ -23,7 +23,7 @@ struct VoiceHelpView: View {
                 HelpCard(title: String(localized: "Как пользоваться"), icon: "hand.tap.fill", color: Color.brandTint) {
                     HelpBullet(String(localized: "Круглая кнопка рядом с голосом — послушать его. Книгу при этом читает прежний голос."))
                     HelpBullet(String(localized: "«Сменить» — выбрать другой голос. То же окно открывает кнопка справа вверху в плеере. У каждого языка голос свой."))
-                    HelpBullet(String(localized: "Скорость одна для всех книг: её видно и в «Озвучке», и в плеере, и в читалке. Только у живого голоса скорость своя."))
+                    HelpBullet(String(localized: "Скорость меняется в плеере и одна для всех книг. Только у живого голоса она своя."))
                     HelpBullet(String(localized: "Корзина у скачанного голоса освобождает место. Сколько занимает всё вместе — «Профиль» → «Место на iPhone»."))
                 }
 

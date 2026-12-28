@@ -65,7 +65,7 @@
 - Screens — `myProject/Views/Profile/Stream` (rows and groups — `SettingsKit.swift`), decisions and mock-up — `design/stream-profile/`. The other files in `Views/Profile` are LexiStream's screens.
 - One list of settings: a new setting is a row in `SettingsList` (or on one of its inner screens) that shows its current value.
 - A new `UserDefaults` setting also goes into the backup: `settingsKeys` / `lookKeys` / `readingKeys` in `Services/Backup.swift`.
-- Read-aloud speed is one for the whole app: `BookSpeed.key`. LibriVox recordings keep their own.
+- Read-aloud speed is one for the whole app: `BookSpeed.key`, changed only in the player (user's decision 2026-12-28: not in settings or the reader's «…» menu). LibriVox recordings keep their own.
 - Reading time lives in a JSON file (`ReadingLog`), not in SwiftData, so statistics don't need a schema version. It never leaves the phone (except in a backup file the user saves).
 
 ## Servers

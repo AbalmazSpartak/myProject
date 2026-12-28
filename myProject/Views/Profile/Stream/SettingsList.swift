@@ -32,7 +32,6 @@ struct SettingsList: View {
     @Environment(\.openURL) private var openURL
     @AppStorage("app_theme") private var theme = "system"
     @AppStorage(AppDesign.storageKey) private var design = AppDesign.classic.rawValue
-    @AppStorage(BookSpeed.key) private var speed = 1.0
     @AppStorage(KokoroML.lastBookLanguageKey) private var bookLanguage = BookLanguage.english
     @AppStorage(LaunchScreen.storageKey) private var launchScreen = LaunchScreen.home
     @AppStorage(AppLanguage.storageKey) private var appLanguage = ""
@@ -114,9 +113,9 @@ struct SettingsList: View {
         return "\(name), \(shade)"
     }
 
-    /// «Nicole, 1×» — голос книг на языке последней книги
+    /// «Nicole» — голос книг на языке последней книги
     private var voiceText: String {
-        "\(BookVoiceName(language: bookLanguage).title), \(ReaderSpeech.speedTitle(speed))"
+        BookVoiceName(language: bookLanguage).title
     }
 
     private var backupText: String {

@@ -140,23 +140,6 @@ extension BookReaderView {
                 }
             }
             translationMenu
-            if !AppScope.hasVoice {
-            } else if AppDesign.isSketch {
-                Section("Скорость чтения вслух") {
-                    LXMenuPicker(title: "Скорость чтения вслух", selection: $speechSpeed, options: ReaderSpeech.speeds) { speed in
-                        Text(speed == 1 ? "Обычная" : "\(speed.formatted(.number.locale(AppLanguage.displayLocale)))×")
-                    }
-                }
-            } else {
-                Picker(selection: $speechSpeed) {
-                    ForEach(ReaderSpeech.speeds, id: \.self) { speed in
-                        Text(speed == 1 ? "Обычная" : "\(speed.formatted(.number.locale(AppLanguage.displayLocale)))×").tag(speed)
-                    }
-                } label: {
-                    Label("Скорость чтения вслух", systemImage: "speedometer")
-                }
-                .pickerStyle(.menu)
-            }
         } label: {
             Image(systemName: "ellipsis.circle")
                 .scaledFont(size: 22)

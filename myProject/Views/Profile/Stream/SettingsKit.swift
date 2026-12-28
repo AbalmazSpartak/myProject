@@ -359,7 +359,7 @@ extension View {
 
 // MARK: - Переключатель
 
-/// Несколько вариантов в ряд, выбран один: «Неделя | Месяц | Год», скорость чтения
+/// Несколько вариантов в ряд, выбран один: «Неделя | Месяц | Год»
 struct SettingsSegments<Value: Hashable>: View {
     let options: [(value: Value, title: String)]
     @Binding var selection: Value

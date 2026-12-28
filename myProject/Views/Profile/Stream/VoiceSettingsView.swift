@@ -1,7 +1,7 @@
 import SwiftData
 import SwiftUI
 
-/// Профиль → «Озвучка» в Stream: кто читает книги на каждом языке, с какой скоростью, и какие голоса скачаны
+/// Профиль → «Озвучка» в Stream: кто читает книги на каждом языке и какие голоса скачаны. Скорость меняется в плеере
 struct VoiceSettingsView: View {
     @Environment(\.modelContext) private var modelContext
     @State private var neural = NeuralVoice.shared
@@ -13,7 +13,6 @@ struct VoiceSettingsView: View {
     @State private var isChoosing = false
     @State private var isAdding = false
 
-    @AppStorage(BookSpeed.key) private var speed = 1.0
     @AppStorage(NeuralVoice.wordHighlightKey) private var highlightsWords = true
     @AppStorage(KokoroML.preloadKey) private var preloads = true
 
@@ -81,7 +80,7 @@ struct VoiceSettingsView: View {
         }
     }
 
-    // MARK: - Голос и скорость
+    // MARK: - Голос
 
     private var voiceCard: some View {
         let name = BookVoiceName(language: code)
@@ -118,18 +117,6 @@ struct VoiceSettingsView: View {
                     LXDivider().padding(.horizontal, SettingsStyle.inset)
                     VoiceDownloadRow(item: offer)
                 }
-                LXDivider().padding(.horizontal, SettingsStyle.inset)
-                HStack(alignment: .firstTextBaseline) {
-                    Text("Скорость").scaledFont(size: 16).foregroundStyle(Color.brandDark)
-                    Spacer(minLength: 8)
-                    Text("та же, что в плеере").scaledFont(size: 14).foregroundStyle(Color.brandMuted)
-                }
-                .padding(.horizontal, 16)
-                .padding(.top, 13)
-                .padding(.bottom, 9)
-                SettingsSegments(options: BookSpeed.steps.map { ($0, ReaderSpeech.speedTitle($0)) }, selection: $speed, isInset: true)
-                    .padding(.horizontal, 12)
-                    .padding(.bottom, 14)
             }
         }
     }

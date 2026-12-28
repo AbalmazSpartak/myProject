@@ -32,7 +32,7 @@ struct NeuralVoiceHelpView: View {
                 HelpCard(title: "Что важно знать", icon: "info.circle.fill", color: Color.brandTint) {
                     HelpBullet("Не скачан ни один голос — всё читает системный голос iPhone.")
                     HelpBullet("Нейросетевой голос чуть быстрее разряжает батарею, чем системный.")
-                    HelpBullet("Скорость речи для слов настраивается в «Озвучке», для книг — в меню «…» читалки.")
+                    HelpBullet("Скорость речи для слов настраивается в «Озвучке», для книг — в плеере.")
                 }
             }
             .padding(20)
