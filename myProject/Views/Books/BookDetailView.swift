@@ -461,7 +461,7 @@ struct BookDetailView: View {
 
     /// Уровень английской книги: из сохранённого или подсчётом в фоне (секунда-две на толстой книге)
     private func loadDifficulty() async {
-        guard difficulty == nil, audio.language == BookLanguage.english, let outline else { return }
+        guard AppScope.hasBookLevel, difficulty == nil, audio.language == BookLanguage.english, let outline else { return }
         let key = BookDifficulty.cacheKey(book: book.id, textSize: book.chaptersData.count)
         difficulty = await Task.detached(priority: .utility) {
             if let cached = BookDifficulty.cached(key) { return cached }

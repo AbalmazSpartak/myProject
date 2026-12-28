@@ -31,9 +31,10 @@ nonisolated enum AppScope {
     static var hasWordCard: Bool { !isReaderApp }
     /// Кот в домике в Библиотеке и Читалке (позже — вопросы по книге коту, через ИИ). В Stream его нет
     static var hasCat: Bool { !isReaderApp }
-    /// «Мой уровень» английского в Настройках. В Stream его там нет (решение пользователя 2026-12-13);
-    /// уровень по-прежнему можно выбрать на странице книги — окно «Уровень книги», блок «Для вас»
+    /// «Мой уровень» английского в Настройках. В Stream его нет (решение пользователя 2026-12-13)
     static var hasLevelInSettings: Bool { !isReaderApp }
+    /// Уровень книги (A1–C2) на её странице и окно «Уровень книги». В Stream его нет (решение пользователя 2026-12-29)
+    static var hasBookLevel: Bool { !isReaderApp }
     /// «Язык приложения» в Настройках: английский интерфейс есть только у Stream (у LexiStream каталога строк нет)
     static var hasLanguageSwitch: Bool { isReaderApp }
 
