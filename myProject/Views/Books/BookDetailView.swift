@@ -391,16 +391,12 @@ struct BookDetailView: View {
         if book.isComic {
             // Комикс — картинки без текста: ни слов, ни времени чтения
             add(String(localized: "Страниц"), book.paragraphCount.formatted(.number.locale(locale)))
-        } else if !book.isTextPending, let outline {
-            add(String(localized: "Язык"), locale.localizedString(forLanguageCode: audio.language ?? outline.language)?.capitalized)
-            add(String(localized: "Слов в книге"), outline.words.formatted(.number.locale(locale)))
+        } else if !book.isTextPending, !isNew, let outline {
             // У новой книги время уже стоит в карточке «Начинается так»
-            if !isNew {
-                add(String(localized: "Прочитать глазами"), "≈ \(BookTime.text(minutes: BookTime.reading(words: outline.words)))")
-                if AppScope.hasVoice {
-                    add(String(localized: "Прослушать на \(ReaderSpeech.speedTitle(speed))"),
-                        "≈ \(BookTime.text(minutes: BookTime.listening(characters: outline.characters, speed: speed)))")
-                }
+            add(String(localized: "Прочитать глазами"), "≈ \(BookTime.text(minutes: BookTime.reading(words: outline.words)))")
+            if AppScope.hasVoice {
+                add(String(localized: "Прослушать на \(ReaderSpeech.speedTitle(speed))"),
+                    "≈ \(BookTime.text(minutes: BookTime.listening(characters: outline.characters, speed: speed)))")
             }
         }
         add(String(localized: "Издатель"), book.publisher)

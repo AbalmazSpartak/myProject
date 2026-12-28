@@ -3,8 +3,8 @@
 // /privacy  — политика конфиденциальности (Privacy Policy URL)
 // Сервер ничего не хранит и не записывает: отдаёт готовый текст.
 
-const UPDATED_RU = "18 декабря 2026";
-const UPDATED_EN = "December 18, 2026";
+const UPDATED_RU = "28 декабря 2026";
+const UPDATED_EN = "December 28, 2026";
 // Почта для связи на странице поддержки. Пока не выбрана — главная ведёт на политику
 const CONTACT = "";
 
@@ -52,7 +52,7 @@ const PRIVACY = page("Stream — политика конфиденциально
 </ul>
 
 <h2>Что хранится на вашем iPhone</h2>
-<p>Книги, место чтения, закладки, заметки и настройки хранятся только на вашем устройстве. Они могут попасть в резервную копию iPhone (iCloud или компьютер), если она у вас включена. Файл резервной копии приложения создаётся, только когда вы сами его сохраняете, и остаётся там, куда вы его сохранили.</p>
+<p>Книги, место чтения, закладки, заметки, настройки и статистика чтения (сколько времени вы читали и слушали каждую книгу и в какие дни) хранятся только на вашем устройстве и никуда не отправляются. Они могут попасть в резервную копию iPhone (iCloud или компьютер), если она у вас включена. Файл резервной копии приложения создаётся, только когда вы сами его сохраняете, и остаётся там, куда вы его сохранили.</p>
 
 <h2>Когда приложение выходит в интернет</h2>
 <ul>
@@ -88,7 +88,7 @@ const PRIVACY = page("Stream — политика конфиденциально
 </ul>
 
 <h2>What stays on your iPhone</h2>
-<p>Your books, reading position, bookmarks, notes and settings are stored only on your device. They may be included in your iPhone backup (iCloud or computer) if you have it turned on. An app backup file is created only when you save one yourself and stays wherever you saved it.</p>
+<p>Your books, reading position, bookmarks, notes, settings and reading statistics (how long you read and listened to each book, and on which days) are stored only on your device and are not sent anywhere. They may be included in your iPhone backup (iCloud or computer) if you have it turned on. An app backup file is created only when you save one yourself and stays wherever you saved it.</p>
 
 <h2>When the app goes online</h2>
 <ul>
