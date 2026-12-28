@@ -39,7 +39,7 @@ struct BooksView: View {
     /// Главная библиотека: поле поиска открывается кружком с лупой в шапке
     @State private var isSearchShown = false
     @FocusState private var isSearchFocused: Bool
-    /// «Мои книги» прокручены — шапка становится ниже (вариант B5)
+    /// «Мои книги» прокручены — под шапкой линия
     @State private var isMineScrolled = false
     @AppStorage("books_tab") private var tab: LibraryTab = .mine
     @AppStorage(CatHouseView.enabledKey) private var showsCat = true
@@ -330,15 +330,16 @@ struct BooksView: View {
         if isHome && fixedTab == nil { libraryHeader } else { titleHeader }
     }
 
-    /// Шапка ниже, когда «Мои книги» прокручены (и пока не открыт поиск)
-    private var isCompact: Bool { tab == .mine && isMineScrolled && !isSearchShown }
+    /// Линия под шапкой, когда «Мои книги» прокручены. Высота и размер слов при этом не меняются: раньше шапка сжималась,
+    /// список от этого сдвигался, шапка снова росла — у самого верха экран дёргался
+    private var showsHeaderLine: Bool { tab == .mine && isMineScrolled }
 
     /// Главная библиотека (вариант B холста «Шапка Библиотеки»): разделы крупными словами — они же заголовок, справа поиск и «?»
     private var libraryHeader: some View {
         let canSearch = tab == .mine && !books.isEmpty
         return VStack(spacing: 8) {
             HStack(spacing: 4) {
-                HStack(spacing: isCompact ? 14 : 16) {
+                HStack(spacing: 16) {
                     ForEach(tabs) { sectionWord($0) }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -363,7 +364,7 @@ struct BooksView: View {
                 .accessibilityHidden(!canSearch)
                 HelpButton(topic: .books, isCircled: true)
             }
-            .frame(height: isCompact ? 44 : 52)
+            .frame(height: 52)
 
             if isSearchShown && tab == .mine {
                 searchBox
@@ -374,14 +375,12 @@ struct BooksView: View {
         .padding(.leading, 16)
         .padding(.trailing, 12)
         .padding(.top, 4)
-        .padding(.bottom, isCompact ? 6 : 8)
+        .padding(.bottom, 8)
         .background(Color.brandBackground)
         .overlay(alignment: .bottom) {
-            if isCompact {
-                Rectangle().fill(Color.brandMuted.opacity(0.3)).frame(height: 1)
-            }
+            Rectangle().fill(Color.brandMuted.opacity(0.3)).frame(height: 1).opacity(showsHeaderLine ? 1 : 0)
         }
-        .animation(.easeInOut(duration: 0.2), value: isCompact)
+        .animation(.easeInOut(duration: 0.2), value: showsHeaderLine)
         .animation(.easeInOut(duration: 0.2), value: isSearchShown)
         .onChange(of: tab) { _, new in
             if new != .mine && isSearchShown { closeSearch() }
@@ -404,7 +403,7 @@ struct BooksView: View {
             withAnimation { tab = item }
         } label: {
             Text(item.title)
-                .scaledFont(size: isCompact ? 21 : 25, weight: .semibold, design: isSketch ? .rounded : .serif)
+                .scaledFont(size: 25, weight: .semibold, design: isSketch ? .rounded : .serif)
                 .foregroundStyle(isOn ? Color.brandDark : Color.brandMuted)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
@@ -414,7 +413,7 @@ struct BooksView: View {
                         if isSketch {
                             RoughRoundedRect(radius: 3, seed: 31)
                                 .fill(NewStyle.yellow)
-                                .frame(height: isCompact ? 5 : 6)
+                                .frame(height: 6)
                                 .rotationEffect(.degrees(-1.4))
                                 .offset(y: -3)
                         } else {

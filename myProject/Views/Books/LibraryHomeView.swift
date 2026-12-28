@@ -24,7 +24,7 @@ struct LibraryHomeView<Search: View>: View {
     let onSearchAudio: () -> Void
     /// Поле поиска над полками; на главной библиотеке оно в шапке
     var showsSearch = true
-    /// Прокручено ли вниз — шапка главной библиотеки становится ниже
+    /// Прокручено ли вниз — под шапкой главной библиотеки появляется линия
     var isScrolled: Binding<Bool>? = nil
 
     @AppStorage(AppDesign.storageKey) private var design = AppDesign.classic.rawValue
