@@ -376,7 +376,7 @@ struct BookReaderView: View {
         }
         .sheet(isPresented: $isShowingAppearance, onDismiss: { style = .current(book: book.id) }) {
             ReaderAppearanceSheet(onChange: { style = .current(book: book.id) })
-                .presentationDetents(Self.panelDetents)
+                .presentationDetents(Self.lookDetents)
                 .presentationBackgroundInteraction(.enabled(upThrough: Self.panelBrowseDetent))
                 .presentationContentInteraction(.scrolls)
                 .appThemedColorScheme()

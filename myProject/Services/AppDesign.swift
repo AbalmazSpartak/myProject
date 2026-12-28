@@ -5,9 +5,10 @@ import SwiftUI
 /// Расположение элементов одинаковое, меняется только стиль. Экраны переходят на «Скетч» и «Стекло» по одному;
 /// где «Стекла» ещё нет, экран такой же, как в «Классическом»
 nonisolated enum AppDesign: String, CaseIterable, Identifiable {
+    // Порядок — как в настройках (решение пользователя 2026-12-29: «Стекло» перед «Скетчем»)
     case classic
-    case sketch
     case glass
+    case sketch
 
     static let storageKey = "app_design"
 

@@ -552,7 +552,6 @@ struct ReaderAppearanceSheet: View {
 
     @ViewBuilder
     private var lightTab: some View {
-        BrightnessSlider()
         section(String(localized: "Цвет"))
         HStack(spacing: 10) {
             themeChip(String(localized: "Как в приложении"), preview: isCustomTheme ? basicTheme : theme, selected: !isCustomTheme) {
@@ -562,6 +561,7 @@ struct ReaderAppearanceSheet: View {
                 theme = .nightCustom
             }
         }
+        BrightnessSlider()
         if isCustomTheme {
             nightSettings
         } else {
