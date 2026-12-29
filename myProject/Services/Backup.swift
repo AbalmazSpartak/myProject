@@ -224,7 +224,7 @@ enum Backup {
     private static let readingKeys = [
         GlassDensity.storageKey, ReaderSettings.layoutKey, ReaderSettings.pageTurnKey, ReaderSettings.parallelKey, ReaderSettings.phonicsKey,
         ReaderSettings.phonicsRulesKey, ReaderSettings.wordStatusKey, "reader_theme_basic", AppMode.tapTranslationKey,
-        ReaderSelectionPanel.systemTranslatorKey, BookPersonalFit.levelKey, NoteStyle.lastKey, NoteColor.lastKey, "player_shows_cover",
+        ReaderSelectionCard.systemTranslatorKey, BookPersonalFit.levelKey, NoteStyle.lastKey, NoteColor.lastKey, "player_shows_cover",
         "liveaudio_speed", "audio_library_sort", "audio_catalog_sort", OPDSCatalogStore.key,
         NeuralVoice.voiceKey, NeuralVoice.booksKey, NeuralVoice.englishBooksVoiceKey, NeuralVoice.multiVoiceKey, NeuralVoice.dialogueVoiceKey,
         KokoroML.preloadKey, ProfileAvatarArt.storageKey,

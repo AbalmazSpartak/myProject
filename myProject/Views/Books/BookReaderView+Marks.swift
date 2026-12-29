@@ -19,7 +19,8 @@ extension BookReaderView {
         var result: [Int: [NoteMark]] = [:]
         for note in notes {
             guard let location = note.location, let length = note.length, length > 0 else { continue }
-            result[note.paragraph - start, default: []].append(NoteMark(range: NSRange(location: location, length: length), color: note.highlight,
+            result[note.paragraph - start, default: []].append(NoteMark(range: NSRange(location: location, length: length),
+                                                                      color: note.highlight, noteColor: note.noteColor,
                                                                       style: note.noteStyle, lineColor: note.noteColor?.color ?? Color.brandTint))
         }
         return result
@@ -73,7 +74,7 @@ extension BookReaderView {
         }
     }
 
-    /// «Новая рукописная заметка» из меню — к открытой странице: держится за начало абзаца вверху страницы
+    /// «Рукописная заметка» из «Ещё» — к открытой странице: держится за начало абзаца вверху страницы
     func newPageSketch() {
         let paragraph = book.position
         guard let index = chapterStarts.lastIndex(where: { $0 <= paragraph }), chapters.indices.contains(index) else { return }
@@ -112,7 +113,7 @@ extension BookReaderView {
         book.ink = ink
     }
 
-    /// «Нарисовать» из панели выделения: абзац — номер в главе
+    /// «Нарисовать» из карточки выделения: абзац — номер в главе
     func newSketch(text: String, paragraph: Int, location: Int) {
         guard chapterStarts.indices.contains(chapterIndex) else { return }
         sketchDraft = SketchDraft(paragraph: chapterStarts[chapterIndex] + paragraph, location: location, quote: text)
@@ -160,7 +161,7 @@ extension BookReaderView {
         Haptics.tap()
     }
 
-    /// Маркер из меню выделения: на уже закрашенном месте меняет цвет и вид, иначе — новая заметка без текста
+    /// Маркер из карточки выделения: на уже закрашенном месте меняет цвет и вид, иначе — новая заметка без текста
     func applyHighlight(text: String, paragraph: Int, range: NSRange, color: NoteColor, style: NoteStyle) {
         guard chapterStarts.indices.contains(chapterIndex) else { return }
         let place = chapterStarts[chapterIndex] + paragraph
@@ -177,7 +178,7 @@ extension BookReaderView {
         Haptics.tap()
     }
 
-    /// Корзина в меню выделения: убирает маркер (и заметку) с выделенного места
+    /// «Убрать» в карточке выделения: снимает маркер (и заметку) с выделенного места
     func removeHighlight(paragraph: Int, range: NSRange) {
         guard chapterStarts.indices.contains(chapterIndex) else { return }
         let place = chapterStarts[chapterIndex] + paragraph
@@ -191,11 +192,25 @@ extension BookReaderView {
         return NSIntersectionRange(NSRange(location: location, length: length), range).length > 0
     }
 
-    func addBookmark() {
-        let note = bookmarkNote.trimmingCharacters(in: .whitespacesAndNewlines)
-        bookmarks.append(BookBookmark(paragraph: book.position, note: note))
-        saveBookmarks()
+    /// Закладка в шапке: одно нажатие ставит, второе снимает. Закладку с заметкой — только после вопроса
+    func toggleBookmark() {
         Haptics.tap()
+        if let current = currentBookmark {
+            freshBookmark = nil
+            if current.note.isEmpty { removeBookmark(current) } else { pendingBookmark = current }
+            return
+        }
+        let bookmark = BookBookmark(paragraph: book.position)
+        bookmarks.append(bookmark)
+        saveBookmarks()
+        withAnimation(.easeOut(duration: 0.2)) { freshBookmark = bookmark.id }
+    }
+
+    /// Заметка к только что поставленной закладке
+    func saveBookmarkNote() {
+        guard let id = notedBookmark, let index = bookmarks.firstIndex(where: { $0.id == id }) else { return }
+        bookmarks[index].note = bookmarkNote.trimmingCharacters(in: .whitespacesAndNewlines)
+        saveBookmarks()
     }
 
     func removeBookmark(_ bookmark: BookBookmark) {

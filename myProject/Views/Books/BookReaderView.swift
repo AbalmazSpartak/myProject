@@ -72,12 +72,12 @@ struct BookReaderView: View {
     @State var liveMarks: [LiveAlignment.Mark] = []
     /// Экран слушания поверх читалки; таймер сна
     @State var isShowingPlayer = false
-    /// Высота нижнего слоя (мини-плеер и нижняя панель): на столько панель выделения поднимается над ним
+    /// Высота нижнего слоя (мини-плеер и нижняя панель): на столько карточка выделения поднимается над ним
     @State private var bottomOverlayHeight: CGFloat = 0
     /// Высоты мини-плеера и нижней строки по отдельности (последние ненулевые): отступ прокрутки от них не прыгает, когда строка прячется
     @State private var miniPlayerHeight: CGFloat = 0
     @State private var bottomBarHeight: CGFloat = 0
-    /// Выделен текст (панель выделения на экране) — кот прячется
+    /// Выделен текст (карточка выделения на экране) — кот прячется
     @State private var isSelectingText = false
     /// Перешли в следующую главу — кот радуется
     @State private var catCelebrate = 0
@@ -115,6 +115,8 @@ struct BookReaderView: View {
     @State var repeatsLive = false
     /// С какой фразы начать нейроголос (абзац от начала книги, символ в нём): выбрали в плеере или остановился диктор
     @State var pendingStart: (paragraph: Int, offset: Int)?
+    /// Диктора остановили кнопкой «Стоп» — мини-плеера нет, пока не включат снова
+    @State var isLiveStopped = false
     /// Снимают закладку с заметкой — спрашиваем
     @State var pendingBookmark: BookBookmark?
     /// Другой чтец, а у нынешнего есть скачанные главы — спрашиваем
@@ -137,7 +139,11 @@ struct BookReaderView: View {
     @State private var definedWord: DefinedWord?
     /// Язык книги — определяется при открытии
     @State var language = BookLanguage.english
+    /// Окно «Содержание»: поиск, главы, пометки, герои и места; вкладка запоминается, пока книга открыта
     @State var isShowingContents = false
+    @State var contentsTab = ReaderContentsTab.chapters
+    /// Из найденного ушли к месту в книге — «Содержание» откроется снова на том же поиске
+    @State var returnsToSearch = false
     /// Заметка к выделенному месту: фраза уже выбрана, ждём описание
     struct NoteDraft { let text: String; let paragraph: Int; let range: NSRange }
     /// Рукописная заметка: новая (id новый) или сохранённая; абзац — от начала книги
@@ -161,21 +167,14 @@ struct BookReaderView: View {
     @State var sketchDraft: SketchDraft?
     /// «Скрыть рисунки» из меню: страницы без рисунков и значков рукописных заметок
     @AppStorage("ink_hidden") var inkHidden = false
-    /// «Закладки и заметки»: переход к месту или открыть лист — после того, как шторка закрылась
-    @State private var pendingMarksAction: (() -> Void)?
-    /// «Меню чтения» — лист снизу; что открывает другой экран, делается после его закрытия
-    @State var isShowingMenu = false
-    @State var pendingMenuAction: (() -> Void)?
+    /// Пометки в «Содержании»: переход к месту или открыть лист — после того, как окно закрылось
+    @State var pendingMarksAction: (() -> Void)?
     @State var isShowingDictionary = false
-    @State var isShowingAppearance = false
-    @State var isShowingSettings = false
-    @State var isShowingSearch = false
+    /// Окно «Вид»: цвет, яркость, шрифт, страница
+    @State var isShowingLook = false
     /// «Герои и места»: имена по всей книге считаются один раз при первом открытии
-    @State var isShowingNames = false
     @State var bookNames: [BookName]?
-    /// Из шторки имён — «все места»: поиск открывается, когда шторка закрылась
-    @State private var pendingSearch: String?
-    /// Запрос поиска остаётся до закрытия книги — снова открыли поиск, а там прежние результаты
+    /// Что ищут в «Содержании»
     @State var searchQuery = ""
     /// Место, найденное поиском, — подсвечено несколько секунд
     @State var mark = ReaderMark()
@@ -198,8 +197,11 @@ struct BookReaderView: View {
 
     /// Закладки: абзацы от начала книги
     @State var bookmarks: [BookBookmark] = []
-    @State var isShowingBookmarks = false
-    @State var isAddingBookmark = false
+    /// Только что поставленная закладка: несколько секунд под ней — «Добавить заметку»
+    @State var freshBookmark: UUID?
+    /// К какой закладке пишут заметку; окно с полем открыто
+    @State var notedBookmark: UUID?
+    @State var isNotingBookmark = false
     @State var bookmarkNote = ""
     /// «Начать книгу с этого места»: подтверждение; версия растёт, когда начало убрали, — глава собирается заново
     @State private var isConfirmingTrim = false
@@ -207,7 +209,7 @@ struct BookReaderView: View {
     /// Шапка спрятана: при чтении — тонкая строка с названием главы
     @State var isChromeHidden = false
 
-    /// Оформление — снимок настроек: обновляется после шторки «Оформление»
+    /// Вид книги — снимок настроек: обновляется при каждой правке в окне «Вид»
     @State var style = ReaderStyle.current()
     @State var recorder = AudiobookRecorder.shared
     /// Чтение вслух
@@ -228,7 +230,7 @@ struct BookReaderView: View {
 
     /// Нижний отступ прокрутки: строка и плеер (если виден) — всегда, спрятана строка сейчас или нет
     private var scrollBottomInset: CGFloat {
-        let playerShown = !isShowingPlayer && (speech.isPlaying || speech.isPreparing || speech.paragraph != nil)
+        let playerShown = !isShowingPlayer && showsMiniPlayer
         return bottomBarHeight + (playerShown ? miniPlayerHeight : 0)
     }
 
@@ -271,12 +273,15 @@ struct BookReaderView: View {
                 .ignoresSafeArea()
         }
         .fullScreenCover(item: $openedFigure) { ReaderFigureViewer(url: $0.url) }
-        .sheet(isPresented: $isShowingContents) { contents }
-        .sheet(isPresented: $isShowingMenu, onDismiss: {
-            let action = pendingMenuAction
-            pendingMenuAction = nil
+        .sheet(isPresented: $isShowingContents, onDismiss: {
+            // В «Пометках» могли удалить или поправить отметки — читалка берёт их из книги заново
+            bookmarks = book.bookmarks
+            notes = book.notes
+            bookInk = book.ink
+            let action = pendingMarksAction
+            pendingMarksAction = nil
             action?()
-        }) { readerMenu }
+        }) { contents }
         .overlay {
             // Плеер выезжает и уезжает целиком, а смена голоса меняет его на месте: текст книги под ним не мелькает
             if isShowingPlayer {
@@ -315,6 +320,26 @@ struct BookReaderView: View {
                     .onAppear { bottomOverlayHeight = 0 }
             }
         }
+        // Поставили закладку — под ней несколько секунд «Добавить заметку»
+        .overlay(alignment: .topTrailing) {
+            if let freshBookmark, !isChromeHidden, !isShowingPlayer {
+                ReaderBookmarkHint(text: style.text, background: style.background) {
+                    bookmarkNote = ""
+                    notedBookmark = freshBookmark
+                    isNotingBookmark = true
+                    self.freshBookmark = nil
+                }
+                .padding(.top, Self.barHeight + 8)
+                .padding(.trailing, 14)
+                .transition(.opacity)
+            }
+        }
+        .task(id: freshBookmark) {
+            guard freshBookmark != nil else { return }
+            try? await Task.sleep(for: .seconds(5))
+            guard !Task.isCancelled else { return }
+            withAnimation(.easeOut(duration: 0.2)) { freshBookmark = nil }
+        }
         // Кот в домике: справа внизу, над нижней панелью и мини-плеером
         .overlay(alignment: .bottomTrailing) {
             if AppScope.hasCat, showsCat, !chapters.isEmpty {
@@ -332,7 +357,7 @@ struct BookReaderView: View {
         .modifier(ReaderAutoScrollHost(autoScroll: autoScroll, color: style.text, isHidden: isShowingPlayer,
                                        bottom: max(style.layout == .pages ? style.page.bottom : 12, bottomOverlayHeight) + 6,
                                        isVoicePlaying: speech.isPlaying || livePlayer.isPlaying))
-        // Фоновые звуки: панель из меню «Режим чтения»; под голос — тише
+        // Фоновые звуки: панель из меню «Режим»; под голос — тише
         .modifier(ReaderAmbientHost(isShowing: $isShowingAmbient, isVoicePlaying: speech.isPlaying || livePlayer.isPlaying))
         // Быстрое чтение: окно «с какого места», потом экран со словами
         .modifier(ReaderRSVPHost(isChoosing: $isChoosingRSVP, book: book, chapters: chapters, numbering: numbering, chapterIndex: chapterIndex,
@@ -351,60 +376,13 @@ struct BookReaderView: View {
                 .padding(.bottom, isChromeHidden ? 44 : 150)
             }
         }
-        .sheet(isPresented: $isShowingNames, onDismiss: {
-            if let query = pendingSearch {
-                pendingSearch = nil
-                searchQuery = query
-                isShowingSearch = true
-            }
-        }) {
-            BookNamesView(chapters: chapters, position: max(book.furthest, book.position), names: $bookNames,
-                          onSelect: { mention in
-                              jump(to: BookSearchResult(id: 0, chapter: mention.chapter, paragraph: mention.paragraph,
-                                                        range: mention.range, snippet: AttributedString()))
-                          },
-                          onSearch: { query in
-                              pendingSearch = query
-                              isShowingNames = false
-                          })
-                .appThemedColorScheme()
-        }
-        .sheet(isPresented: $isShowingSearch) {
-            BookSearchView(chapters: chapters, query: $searchQuery, isPaged: style.layout == .pages, onSelect: jump,
-                           onPageSearch: { mark.pageQuery = $0 })
-                .appThemedColorScheme()
-        }
-        .sheet(isPresented: $isShowingAppearance, onDismiss: { style = .current(book: book.id) }) {
-            ReaderAppearanceSheet(onChange: { style = .current(book: book.id) })
-                .presentationDetents(Self.panelDetents)
-                .presentationBackgroundInteraction(.enabled(upThrough: Self.panelBrowseDetent))
-                .presentationContentInteraction(.scrolls)
-                .appThemedColorScheme()
-        }
-        .sheet(isPresented: $isShowingSettings, onDismiss: { style = .current(book: book.id) }) {
-            ReaderSettingsSheet(onChange: { style = .current(book: book.id) })
-                .presentationDetents(Self.panelDetents)
-                .presentationBackgroundInteraction(.enabled(upThrough: Self.panelBrowseDetent))
-                .presentationContentInteraction(.scrolls)
-                .presentationDragIndicator(.visible)
+        .sheet(isPresented: $isShowingLook, onDismiss: { style = .current(book: book.id) }) {
+            ReaderLookSheet(onChange: { style = .current(book: book.id) })
+                .presentationBackgroundInteraction(.enabled(upThrough: ReaderLookSheet.browseDetent))
                 .appThemedColorScheme()
         }
         .sheet(isPresented: $isShowingDictionary) {
             BookDictionaryView(book: book)
-                .appThemedColorScheme()
-        }
-        .sheet(isPresented: $isShowingBookmarks, onDismiss: {
-            // В шторке могли удалить или поправить отметки — читалка берёт их из книги заново
-            bookmarks = book.bookmarks
-            notes = book.notes
-            bookInk = book.ink
-            let action = pendingMarksAction
-            pendingMarksAction = nil
-            action?()
-        }) {
-            BookMarksSheet(book: book, chapters: chapters,
-                           onOpen: { paragraph, location in pendingMarksAction = { open(paragraph, location: location) } },
-                           onOpenSketch: { id in pendingMarksAction = { openSketch(id) } })
                 .appThemedColorScheme()
         }
         .sheet(item: $sketchDraft, onDismiss: {
@@ -424,12 +402,10 @@ struct BookReaderView: View {
             NoteEditorSheet(title: String(localized: "Заметка"), quote: noteDraft?.text ?? "", text: $noteText, color: $noteColor, onSave: saveNote)
                 .appThemedColorScheme()
         }
-        .lxAlert(String(localized: "Закладка"), isPresented: $isAddingBookmark) {
-            TextField("Заметка (можно пусто)", text: $bookmarkNote)
+        .lxAlert(String(localized: "Заметка к закладке"), isPresented: $isNotingBookmark) {
+            TextField("Например, «вернуться сюда»", text: $bookmarkNote)
             Button("Отмена", role: .cancel) {}
-            Button("Добавить", action: addBookmark)
-        } message: {
-            Text("На этом месте книги. Заметка — например, «вернуться сюда».")
+            Button("Сохранить", action: saveBookmarkNote)
         }
         .sheet(isPresented: $isShowingPageTranslation) {
             PageTranslationView(items: pageTranslationItems, onShift: shiftTranslation)
@@ -510,6 +486,8 @@ struct BookReaderView: View {
             repeatsLive = false
             loadLiveMarks()
         }
+        // Диктора включили снова (в плеере, с экрана блокировки) — мини-плеер опять на месте
+        .onChange(of: livePlayer.isPlaying) { _, isPlaying in if isPlaying { isLiveStopped = false } }
         .onChange(of: transcriber.finished) { _, _ in loadLiveMarks() }
         // Глава докачалась, пока её слушают, — готовим подсветку
         .onChange(of: liveDownloader.job?.done) { _, _ in loadLiveMarks() }
@@ -646,6 +624,8 @@ struct BookReaderView: View {
                     onSelectionStart: { setChromeHidden(true) },
                     onSelectionChange: {
                         isSelectingText = $0
+                        // Иначе карточка выделения оказалась бы под окном «Вид»
+                        if $0 { isShowingLook = false }
                         ReadingTime.shared.touched()
                     },
                     onNote: { text, paragraph, range in
@@ -658,10 +638,7 @@ struct BookReaderView: View {
                         applyHighlight(text: text, paragraph: paragraph, range: range, color: color, style: style)
                     },
                     onRemoveHighlight: { removeHighlight(paragraph: $0, range: $1) },
-                    onSearch: { query in
-                        searchQuery = query
-                        isShowingSearch = true
-                    },
+                    onSearch: search,
                     noted: chapterNotedRanges,
                     onPrevious: { go(to: chapterIndex - 1, atEnd: true) },
                     onNext: { go(to: chapterIndex + 1) },
@@ -717,6 +694,7 @@ struct BookReaderView: View {
                     passage: bookPassage,
                     onSelectionStart: {
                         isSelectingText = true
+                        isShowingLook = false
                         setChromeHidden(true)
                     },
                     onSelectionEnd: {
@@ -734,10 +712,7 @@ struct BookReaderView: View {
                         applyHighlight(text: text, paragraph: paragraph, range: range, color: color, style: style)
                     },
                     onRemoveHighlight: { removeHighlight(paragraph: $0, range: $1) },
-                    onSearch: { query in
-                        searchQuery = query
-                        isShowingSearch = true
-                    },
+                    onSearch: search,
                     noted: chapterNotedRanges,
                     bottomInset: scrollBottomInset,
                     panelInset: scrollBottomInset - bottomBarHeight,
@@ -753,6 +728,8 @@ struct BookReaderView: View {
                 }
                 .equatable()
                 .id("\(chapterIndex)-\(style.phonicsID)-\(themeSwitchID)-\(showsParallel)-\(translationVersion)-\(contentVersion)-\(linkedVersion)")
+                // В «Прокрутке» нажатия мимо слов никто не ждёт — пока открыт «Вид», они закрывают его
+                .simultaneousGesture(TapGesture().onEnded { isShowingLook = false }, isEnabled: isShowingLook)
             } else {
                 Spacer()
                 ProgressView()
@@ -1064,6 +1041,11 @@ struct BookReaderView: View {
 
     /// wlword://w/<абзац>/<начало>/<длина> — в UTF-16, как NSRange
     private func handleTap(_ url: URL) {
+        // Над окном «Вид» видна книга — нажатие на неё, хоть на слово, закрывает окно
+        if isShowingLook {
+            isShowingLook = false
+            return
+        }
         guard url.scheme == Self.wordScheme, let chapter else { return }
         let parts = url.pathComponents.compactMap(Int.init)
         guard parts.count == 3, chapter.paragraphs.indices.contains(parts[0]) else { return }
@@ -1074,7 +1056,7 @@ struct BookReaderView: View {
         }
         // Stream: карточки слова нет — нажатие на слово ничего не открывает (AppScope)
         guard AppScope.hasWordCard else { return }
-        // «Перевод по нажатию» выключен в «Оформлении» читалки — нажатие на слово ничего не делает
+        // «Перевод по нажатию» выключен («Вид» → «Слова») — нажатие на слово ничего не делает
         guard AppMode.tapTranslationEnabled || url.query == "card=1" else { return }
         // Перевод слова — чтение вслух на паузу, продолжится кнопкой ▶️
         speech.pause()

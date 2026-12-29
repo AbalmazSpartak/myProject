@@ -13,9 +13,9 @@ struct ReaderPagedText: View, Equatable {
     let fontSize: CGFloat
     let textColor: Color
     let lineSpacing: CGFloat
-    /// Красная строка, межбуквенный интервал, выравнивание (Настройки → Макет)
+    /// Красная строка, межбуквенный интервал, выравнивание («Вид» → «Страница»)
     var paragraphStyle = ReaderParagraphStyle.standard
-    /// Поля и нижняя строка (Настройки → Макет)
+    /// Поля и нижняя строка («Вид» → «Страница»)
     var pageSetup = ReaderPageSetup()
     /// Доля прочитанного от всей книги по абзацу главы — для номера страницы «Процент книги»
     var bookFraction: (Int) -> Double = { _ in 0 }
@@ -29,7 +29,7 @@ struct ReaderPagedText: View, Equatable {
     let background: Color
     let speech: ReaderSpeech
     let mark: ReaderMark
-    /// Для «В словарь» в панели выделения
+    /// Для «В словарь» в карточке выделения
     let bookTitle: String
     /// Язык книги: перевод и «В словарь» — только в английской
     let language: String
@@ -45,13 +45,13 @@ struct ReaderPagedText: View, Equatable {
     /// Страницу перелистнули — шапка прячется, тексту больше места
     let onPageTurn: () -> Void
     let onTap: (URL) -> Void
-    /// Слово выделено — читалка прячет шапку и нижнюю панель, иначе панель действий оказывается под ними
+    /// Слово выделено — читалка прячет шапку и нижнюю панель, иначе карточка выделения оказывается под ними
     var onSelectionStart: () -> Void = {}
-    /// Есть ли сейчас выделение (панель выделения на экране) — кот в домике в это время прячется
+    /// Есть ли сейчас выделение (карточка выделения на экране) — кот в домике в это время прячется
     var onSelectionChange: (Bool) -> Void = { _ in }
-    /// «Заметка» из панели выделения: выделенный текст и абзац главы
+    /// «Заметка» из карточки выделения: выделенный текст и абзац главы
     var onNote: (String, Int, NSRange) -> Void = { _, _, _ in }
-    /// Маркер из меню выделения: текст, абзац главы, место, цвет и вид; корзина — убрать; поиск выделенного по книге
+    /// Маркер из карточки выделения: текст, абзац главы, место, цвет и вид; «Убрать»; поиск выделенного по книге
     var onHighlight: (String, Int, NSRange, NoteColor, NoteStyle) -> Void = { _, _, _, _, _ in }
     var onRemoveHighlight: (Int, NSRange) -> Void = { _, _ in }
     var onSearch: (String) -> Void = { _ in }
@@ -59,7 +59,7 @@ struct ReaderPagedText: View, Equatable {
     var noted: [Int: [NoteMark]] = [:]
     let onPrevious: () -> Void
     let onNext: () -> Void
-    /// Нижний слой читалки (мини-плеер озвучки) перекрывает страницу: панель выделения встаёт над ним
+    /// Нижний слой читалки (мини-плеер озвучки) перекрывает страницу: карточка выделения встаёт над ним
     var bottomInset: CGFloat = 0
     /// Рисунки поверх текста главы (абзацы — номера в главе) и рукописные заметки главы
     var ink: [InkStroke] = []
@@ -69,7 +69,7 @@ struct ReaderPagedText: View, Equatable {
     var inkController: InkController?
     /// Нарисованное на странице: номер главы, куски абзацев страницы и все штрихи, что теперь на ней
     var onInkChange: (Int, [ReaderPaginator.Segment], [InkStroke]) -> Void = { _, _, _ in }
-    /// «Нарисовать» из панели выделения: выделенный текст, абзац главы и место в нём
+    /// «Нарисовать» из карточки выделения: выделенный текст, абзац главы и место в нём
     var onSketch: (String, Int, NSRange) -> Void = { _, _, _ in }
     /// Нажали значок рукописной заметки на полях
     var onOpenSketch: (UUID) -> Void = { _ in }
@@ -99,10 +99,8 @@ struct ReaderPagedText: View, Equatable {
     /// Выделение текста долгим нажатием: страница, выделенные символы и слово, с которого начали
     @State var selection: (page: Int, range: NSRange, anchor: NSRange)?
     @State var selectionLayout: ReaderPageLayout?
-    /// «Перевести» в меню выделения открыло прежнюю панель внизу
-    @State var selectionPanelOpen = false
-    /// Выделяют под быстрое действие — меню выделения не показывать: оно мелькало бы, пока действие срабатывает.
-    /// Действие не вышло — снова false, и меню появляется
+    /// Выделяют под действие «сразу, без карточки» — карточку не показывать: она мелькала бы, пока действие срабатывает.
+    /// Действие не вышло — снова false, и карточка появляется
     @State var isQuickSelection = false
     /// Что сейчас тянет палец: продолжение долгого нажатия или одна из «ручек»
     @State var dragMode: DragMode?
@@ -178,24 +176,9 @@ struct ReaderPagedText: View, Equatable {
                             .frame(height: footerHeight)
                             .allowsHitTesting(false)
                     }
-                    // Палец отпустили — меню у выделенного; «Перевести» — панель внизу: перевод, озвучка, копирование, в словарь
-                    if let selection, press == nil, let layout = selectionLayout, !selectionPanelOpen, !isQuickSelection {
-                        selectionMenu(layout: layout, selected: selection.range, height: proxy.size.height)
-                    }
-                    if let selection, press == nil, let layout = selectionLayout, selectionPanelOpen {
-                        let selected = selection.range
-                        ReaderLookupPanel(layout: layout, selected: selected, plainParagraphs: plainParagraphs, bookTitle: bookTitle,
-                                          language: language, passage: passage,
-                                          onOpenCard: {
-                                              openWord(selected)
-                                              clearSelection()
-                                          },
-                                          onNote: onNote,
-                                          onSketch: onSketch,
-                                          onClose: { clearSelection() })
-                            .padding(.horizontal, 12)
-                            .padding(.bottom, 8 + bottomInset)
-                            .transition(.move(edge: .bottom).combined(with: .opacity))
+                    // Палец отпустили — карточка выделенного: перевод, маркер, действия
+                    if let selection, press == nil, let layout = selectionLayout, !isQuickSelection {
+                        selectionCard(layout: layout, selected: selection.range)
                     }
                 }
             }
@@ -205,7 +188,7 @@ struct ReaderPagedText: View, Equatable {
         }
         .tint(textColor)
         .environment(\.openURL, OpenURLAction { url in
-            // Ссылки на слова — читалке; остальные (Google Переводчик из панели выделения) — системе
+            // Ссылки на слова — читалке; остальные (их открывает система) — системе
             guard url.scheme == BookReaderView.wordScheme else { return .systemAction }
             onTap(url)
             return .handled
@@ -231,10 +214,7 @@ struct ReaderPagedText: View, Equatable {
         .task(id: autoScrollKey) { await runAutoScroll() }
         .onChange(of: pages.isEmpty) { _, empty in if !empty { autoScroll?.restartPage() } }
         .onAppear { autoScroll?.restartPage() }
-        .onChange(of: selection == nil) { _, none in
-            onSelectionChange(!none)
-            if none { selectionPanelOpen = false }
-        }
+        .onChange(of: selection == nil) { _, none in onSelectionChange(!none) }
         // Чтение вслух листает само: читаемое слово ушло на следующую страницу — перелистываем
         .onChange(of: speech.paragraph) { _, _ in followSpeech() }
         .onChange(of: speech.word) { _, _ in followSpeech() }
@@ -322,21 +302,20 @@ struct ReaderPagedText: View, Equatable {
         }
     }
 
-    /// Меню под выделенным, а если внизу не помещается — над ним
-    private func selectionMenu(layout: ReaderPageLayout, selected: NSRange, height: CGFloat) -> some View {
-        let first = layout.shownRect(of: selected.location)
-        let last = layout.shownRect(of: NSMaxRange(selected) - 1)
-        let below = topPadding + last.maxY + 18
-        let above = topPadding + first.minY - 18 - ReaderSelectionMenu.height
-        let top = below + ReaderSelectionMenu.height <= height - bottomInset - 8 ? below : max(8, above)
-        return ReaderSelectionMenu(layout: layout, selected: selected, noted: noted, language: language,
-                                   onHighlight: onHighlight, onRemoveHighlight: onRemoveHighlight,
-                                   onNote: onNote, onSketch: onSketch, onSearch: onSearch,
-                                   onTranslate: { withAnimation(.easeOut(duration: 0.2)) { selectionPanelOpen = true } },
-                                   onClose: { clearSelection() })
-            .padding(.horizontal, 12)
-            .padding(.top, top)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            .transition(.opacity)
+    /// Карточка выделенного: внизу страницы, а если закрыла бы его — вверху
+    private func selectionCard(layout: ReaderPageLayout, selected: NSRange) -> some View {
+        ReaderSelectionCardHost(
+            selectionTop: topPadding + layout.shownRect(of: selected.location).minY,
+            selectionBottom: topPadding + layout.shownRect(of: NSMaxRange(selected) - 1).maxY,
+            bottomInset: bottomInset,
+            card: ReaderSelectionCard(layout: layout, selected: selected, plainParagraphs: plainParagraphs, noted: noted,
+                                      bookTitle: bookTitle, language: language, passageLookup: passage,
+                                      onHighlight: onHighlight, onRemoveHighlight: onRemoveHighlight,
+                                      onNote: onNote, onSketch: onSketch, onSearch: onSearch,
+                                      onOpenCard: {
+                                          openWord(selected)
+                                          clearSelection()
+                                      },
+                                      onClose: { clearSelection() }))
     }
 }

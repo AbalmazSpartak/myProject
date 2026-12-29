@@ -105,23 +105,15 @@ nonisolated enum BookSearch {
     }
 }
 
-/// Шторка «Поиск по книге»: совпадения по главам, нажатие — переход к месту в читалке
-struct BookSearchView: View {
+/// Найденное в книге: по главам, нажатие — переход к месту. Один список и на странице книги, и в «Содержании» читалки
+struct BookSearchList: View {
     let chapters: [BookChapter]
-    @Binding var query: String
-    /// Страницы есть (режим «Страницы»); в прокрутке «На странице» работает по всей главе
-    var isPaged = true
+    let query: String
+    let numbering: ChapterNumbering
     let onSelect: (BookSearchResult) -> Void
-    /// Слово для подсветки на странице; пустое — подсветку снять. nil — поиск со страницы книги: открытой страницы нет
-    var onPageSearch: ((String) -> Void)?
 
-    @Environment(\.dismiss) private var dismiss
-    /// Названия глав без «CHAPTER IV» и не заглавными буквами
-    @State private var numbering = ChapterNumbering(titles: [])
-    @State private var onPage = false
     @State private var results: [BookSearchResult] = []
     @State private var searchedQuery = ""
-    @FocusState private var isFocused: Bool
 
     private struct ChapterGroup: Identifiable {
         let chapter: Int
@@ -136,64 +128,87 @@ struct BookSearchView: View {
     }
 
     var body: some View {
+        List {
+            if !results.isEmpty {
+                Text(results.count >= BookSearch.limit
+                     ? "Показаны первые \(BookSearch.limit) совпадений"
+                     : "Найдено: \(results.count)")
+                    .scaledFont(size: 14)
+                    .foregroundColor(Color.brandMuted)
+                    .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
+                    .listRowBackground(Color.clear)
+            }
+            ForEach(groups) { group in
+                Section {
+                    ForEach(group.items) { result in
+                        Button { onSelect(result) } label: {
+                            Text(result.snippet)
+                                .font(.subheadline)
+                                .foregroundColor(.brandDark)
+                                .lineLimit(3)
+                        }
+                    }
+                } header: {
+                    HStack(spacing: 12) {
+                        Text(chapterTitle(group.chapter)).lineLimit(1)
+                        Spacer(minLength: 0)
+                        // Сколько раз нашлось в этой главе
+                        Text(verbatim: "\(group.items.count)").foregroundStyle(Color.brandMuted)
+                    }
+                    .textCase(nil)
+                }
+                .lxRowPlate()
+            }
+        }
+        // «Найдено» — сразу под полем поиска, а не через пустую полосу
+        .environment(\.defaultMinListRowHeight, 28)
+        .contentMargins(.top, 10, for: .scrollContent)
+        .listSectionSpacing(12)
+        .overlay {
+            if results.isEmpty, searchedQuery.count >= 2 {
+                ContentUnavailableView.search(text: searchedQuery)
+            } else if results.isEmpty {
+                ContentUnavailableView("Поиск по книге", systemImage: "magnifyingglass",
+                                       description: Text("Слово или фраза — найдутся все места в книге, без учёта регистра."))
+            }
+        }
+        // Ищем, когда перестали печатать; книга — в фоне, экран не тормозит
+        .task(id: query) {
+            if !searchedQuery.isEmpty || !results.isEmpty {
+                try? await Task.sleep(for: .milliseconds(250))
+            }
+            guard !Task.isCancelled else { return }
+            let text = query, chapters = chapters
+            let found = await Task.detached(priority: .userInitiated) { BookSearch.search(text, in: chapters) }.value
+            guard !Task.isCancelled else { return }
+            results = found
+            searchedQuery = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+    }
+
+    private func chapterTitle(_ index: Int) -> String {
+        numbering.name(for: index, title: chapters.indices.contains(index) ? chapters[index].title : "")
+    }
+}
+
+/// Шторка «Поиск по книге» со страницы книги: совпадения по главам, нажатие открывает книгу на этом месте
+struct BookSearchView: View {
+    let chapters: [BookChapter]
+    @Binding var query: String
+    let onSelect: (BookSearchResult) -> Void
+
+    @Environment(\.dismiss) private var dismiss
+    /// Названия глав без «CHAPTER IV» и не заглавными буквами
+    @State private var numbering = ChapterNumbering(titles: [])
+    @FocusState private var isFocused: Bool
+
+    var body: some View {
         NavigationStack {
-            List {
-                if onPageSearch != nil {
-                    Section {
-                        Picker("Где искать", selection: $onPage) {
-                            Text("По книге").tag(false)
-                            Text(isPaged ? "На странице" : "В главе").tag(true)
-                        }
-                        .pickerStyle(.segmented)
-                        .listRowBackground(Color.clear)
-                        .listRowInsets(EdgeInsets())
-                    }
-                }
-                if onPage {
-                    Text(isPaged ? "Слово подсветится на странице и останется на ней при листании. Уберёте его кнопкой внизу."
-                                 : "Слово подсветится во всей главе. Уберёте его кнопкой внизу.")
-                        .scaledFont(size: 14)
-                        .foregroundColor(Color.brandMuted)
-                        .listRowBackground(Color.clear)
-                } else if !results.isEmpty {
-                    Text(results.count >= BookSearch.limit
-                         ? "Показаны первые \(BookSearch.limit) совпадений"
-                         : "Найдено: \(results.count)")
-                        .scaledFont(size: 14)
-                        .foregroundColor(Color.brandMuted)
-                        .listRowBackground(Color.clear)
-                }
-                ForEach(onPage ? [] : groups) { group in
-                    Section {
-                        ForEach(group.items) { result in
-                            Button {
-                                onSelect(result)
-                                dismiss()
-                            } label: {
-                                Text(result.snippet)
-                                    .font(.subheadline)
-                                    .foregroundColor(.brandDark)
-                                    .lineLimit(3)
-                            }
-                        }
-                    } header: {
-                        Text("\(chapterTitle(group.chapter)) — \(group.items.count)")
-                            .textCase(nil)
-                    }
-                    .lxRowPlate()
-                }
+            BookSearchList(chapters: chapters, query: query, numbering: numbering) { result in
+                onSelect(result)
+                dismiss()
             }
             .brandListBackground()
-            .overlay {
-                if onPage {
-                    EmptyView()
-                } else if results.isEmpty, searchedQuery.count >= 2 {
-                    ContentUnavailableView.search(text: searchedQuery)
-                } else if results.isEmpty {
-                    ContentUnavailableView("Поиск по книге", systemImage: "magnifyingglass",
-                                           description: Text("Слово или фраза — найдутся все места в книге, без учёта регистра."))
-                }
-            }
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Слово или фраза")
             .searchFocused($isFocused)
             .autocorrectionDisabled()
@@ -206,36 +221,10 @@ struct BookSearchView: View {
                 }
             }
             .onAppear { if query.isEmpty { isFocused = true } }
-            .onSubmit(of: .search) { if onPage { dismiss() } }
-            .onChange(of: onPage) { _, now in
-                if !now { onPageSearch?("") }
-            }
-            .task(id: "\(onPage)|\(query)") {
-                guard onPage else { return }
-                try? await Task.sleep(for: .milliseconds(300))
-                guard !Task.isCancelled else { return }
-                onPageSearch?(query.trimmingCharacters(in: .whitespacesAndNewlines))
-            }
             .task {
                 let chapters = chapters
                 numbering = await Task.detached(priority: .userInitiated) { ChapterNumbering(chapters: chapters) }.value
             }
-            // Ищем, когда перестали печатать; книга — в фоне, экран не тормозит
-            .task(id: query) {
-                if !searchedQuery.isEmpty || !results.isEmpty {
-                    try? await Task.sleep(for: .milliseconds(250))
-                }
-                guard !Task.isCancelled else { return }
-                let text = query, chapters = chapters
-                let found = await Task.detached(priority: .userInitiated) { BookSearch.search(text, in: chapters) }.value
-                guard !Task.isCancelled else { return }
-                results = found
-                searchedQuery = text.trimmingCharacters(in: .whitespacesAndNewlines)
-            }
         }
-    }
-
-    private func chapterTitle(_ index: Int) -> String {
-        numbering.name(for: index, title: chapters.indices.contains(index) ? chapters[index].title : "")
     }
 }

@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Проход по 23 экранам Stream на симуляторе — в светлой и тёмной теме, в выбранном оформлении.
+# Проход по 27 экранам Stream на симуляторе — в светлой и тёмной теме, в выбранном оформлении.
 # На каждом экране: скриншот (.png) и список управления (.controls.txt) — по нему compare.sh проверяет, что ничего не пропало.
 #
 #   ./scripts/ui-check/run.sh classic            → build/ui-check/classic/{light,dark}/NN-экран.{png,controls.txt}
@@ -76,7 +76,7 @@ step() {
 OPEN=/tmp/stream-ui-check-$UDID.epub
 cp "$BOOK" $OPEN
 xcrun simctl openurl $UDID "file://$OPEN" || { echo "Книга не открылась"; $HERE/drive quit > /dev/null; exit 1; }
-step "wait 8" "tap Меню" "wait 1.5" "tap Все главы" "wait 1.5" "tap Глава 4" "wait 2" "tapxy 201 87" "wait 1" "tap Книги" "wait 2"
+step "wait 8" "tap Содержание" "wait 1.5" "tap Глава 4" "wait 2" "tap Книги" "wait 2"
 
 pass() {
   local T=$OUT/$1
@@ -86,26 +86,31 @@ pass() {
        "tap Продолжить" "wait 2.5" "screen $T/03-reader-controls" \
        "tapxy 390 450" "wait 1.5" "screen $T/04-reader-clean" \
        "tapxy 12 450" "wait 1.2" "press 150 300 1.2" "wait 1.5" "screen $T/05-selection" \
-       "tap Перевести" "wait 2.5" "screen $T/06-translate" \
-       "tap Снять выделение" "wait 1" "tapxy 201 87" "wait 1" "tap Меню" "wait 1.5" "screen $T/07-reader-menu" \
-       "tap Закрыть" "wait 1.2" "tap Режим чтения" "wait 1.2" "screen $T/08-reading-mode-menu"
-  step "tap Автопрокрутка" "wait 3" "screen $T/09-autoscroll" "tap Выключить автопрокрутку" "wait 1" \
-       "tapxy 201 87" "wait 1" "tap Ещё" "wait 1.2" "screen $T/10-more-menu" \
-       "tap Плеер" "wait 3" "screen $T/11-player" "tap Скрыть плеер" "wait 1.2" \
-       "tapxy 201 87" "wait 1" "tap Режим чтения" "wait 1.2" "tap Режим быстрого чтения" "wait 1.5" "screen $T/12-rsvp-start" \
-       "tap С текущей страницы" "wait 2" "screen $T/13-rsvp" "tap Закрыть" "wait 1.2"
+       "tap Ещё" "wait 1" "screen $T/06-selection-more" "tapxy 200 120" "wait 0.8" "tap Снять выделение" "wait 1"
+  # Содержание: выбор главы закрывает окно. «Вид» открыт поверх живой страницы — его содержимого в списке управления нет,
+  # только на скриншоте; закрывается нажатием на страницу
+  step "tapxy 201 87" "wait 1" "tap Содержание" "wait 1.5" "screen $T/07-contents" \
+       "tap Пометки" "wait 1" "screen $T/08-marks" "tap Герои и места" "wait 2.5" "screen $T/09-names" \
+       "tap Главы" "wait 0.8" "tap Глава 4" "wait 1.5" "tap Вид" "wait 1.5" "screen $T/10-look" "tapxy 200 200" "wait 1.2" \
+       "tap Ещё" "wait 1.2" "screen $T/11-more-menu" "tapxy 60 650" "wait 0.8" \
+       "tap Режим" "wait 1.2" "screen $T/12-mode-menu"
+  step "tap Автопрокрутка" "wait 3" "screen $T/13-autoscroll" "tap Выключить автопрокрутку" "wait 1" \
+       "tapxy 201 87" "wait 1" "tap Слушать" "wait 3" "screen $T/14-listening" \
+       "tap Озвучка · Глава 4" "wait 2.5" "screen $T/15-player" "tap Скрыть плеер" "wait 1.2" "tap Стоп" "wait 1" \
+       "tap Режим" "wait 1.2" "tap Быстрое чтение" "wait 1.5" "screen $T/16-rsvp-start" \
+       "tap С текущей страницы" "wait 2" "screen $T/17-rsvp" "tap Закрыть" "wait 1.2"
   # Читалка открыта со страницы книги: «‹ Книги» возвращает на неё, «Назад» — в библиотеку
   step "tapxy 201 87" "wait 1" "tap Книги" "wait 2" "tap Назад" "wait 1.5" \
-       "tap Подписки" "wait 1.5" "screen $T/14-subscriptions" \
-       "tap Закладки" "wait 1.5" "screen $T/15-bookmarks" \
-       "tap Профиль" "wait 1.5" "screen $T/16-profile" \
-       "tap Оформление" "wait 1.5" "screen $T/17-appearance" "tap Назад" "wait 1.2"
-  step "tap Статистика" "wait 1.2" "screen $T/18-statistics" "tap Общее" "wait 1" \
-       "tap Имя и аватарка" "wait 1.5" "screen $T/19-name" "tap Готово" "wait 1.2" \
-       "tap Озвучка" "wait 1.5" "screen $T/20-narration" \
-       "tap Сменить" "wait 1.5" "screen $T/21-voices" "tap Закрыть" "wait 1.2" "tap Назад" "wait 1.2" \
-       "tap Резервная копия" "wait 1.5" "screen $T/22-backup" "tap Назад" "wait 1.2" \
-       "tap Место на iPhone" "wait 2" "screen $T/23-storage" "tap Назад" "wait 1.2" \
+       "tap Подписки" "wait 1.5" "screen $T/18-subscriptions" \
+       "tap Закладки" "wait 1.5" "screen $T/19-bookmarks" \
+       "tap Профиль" "wait 1.5" "screen $T/20-profile" \
+       "tap Оформление" "wait 1.5" "screen $T/21-appearance" "tap Назад" "wait 1.2"
+  step "tap Статистика" "wait 1.2" "screen $T/22-statistics" "tap Общее" "wait 1" \
+       "tap Имя и аватарка" "wait 1.5" "screen $T/23-name" "tap Готово" "wait 1.2" \
+       "tap Озвучка" "wait 1.5" "screen $T/24-narration" \
+       "tap Сменить" "wait 1.5" "screen $T/25-voices" "tap Закрыть" "wait 1.2" "tap Назад" "wait 1.2" \
+       "tap Резервная копия" "wait 1.5" "screen $T/26-backup" "tap Назад" "wait 1.2" \
+       "tap Место на iPhone" "wait 2" "screen $T/27-storage" "tap Назад" "wait 1.2" \
        "tap Библиотека" "wait 1.5"
 }
 
@@ -125,7 +130,7 @@ xcrun simctl shutdown $UDID
 
 count=0
 for theme in $THEMES; do count=$((count + $(ls $OUT/$theme/*.controls.txt 2>/dev/null | wc -l))); done
-want=$((23 * ${#THEMES}))
+want=$((27 * ${#THEMES}))
 echo "Экранов снято: $count из $want"
 if [ -s $FAILS ]; then echo "Шаги с ошибками ($FAILS):"; cat $FAILS; exit 1; fi
 [ "$count" = "$want" ] || exit 1

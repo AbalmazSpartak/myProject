@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Настройки → «Перевод слов из книг»: переводчик iOS для выделенных слов, ИИ-подсказки, перевод слов при создании словаря из книги
 struct BookTranslationSettingsView: View {
-    @AppStorage(ReaderSelectionPanel.systemTranslatorKey) private var selectionSystemTranslator = false
+    @AppStorage(ReaderSelectionCard.systemTranslatorKey) private var selectionSystemTranslator = false
     @AppStorage(CloudContext.enabledKey) private var aiHints = false
     @AppStorage(CloudContext.qualityKey) private var aiHintsQuality = CloudContext.Quality.normal.rawValue
     @AppStorage(BookWordsAI.choiceKey) private var bookWordsTranslator = ""
@@ -13,7 +13,7 @@ struct BookTranslationSettingsView: View {
                 Section {
                     Toggle("Переводчик iOS для выделенных слов", isOn: $selectionSystemTranslator)
                 } footer: {
-                    Text("По умолчанию слово, выделенное в книге, переводится из словаря приложения. Если включить, в панели выделения появится кнопка «Перевести»: встроенный переводчик iOS. Он переводит слово без контекста и иногда ошибается, например, «do» → «вечеринка».")
+                    Text("По умолчанию слово, выделенное в книге, переводится из словаря приложения. Если включить, слово переведёт ещё и встроенный переводчик iOS. Он переводит слово без контекста и иногда ошибается, например, «do» → «вечеринка».")
                         .textSelection(.enabled)
                 }
 

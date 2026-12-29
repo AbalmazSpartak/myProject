@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Настройки → Шрифт → Управление шрифтами: добавить свои шрифты из «Файлов», посмотреть и удалить
+/// «Вид» → «Шрифт» → «Свои шрифты»: добавить шрифты из «Файлов», посмотреть и удалить. Название и фон экрана даёт окно «Вид»
 struct UserFontsView: View {
     /// Общий со вкладкой «Шрифт» список: добавили здесь — шрифт сразу в её меню
     @Binding var families: [UserFontStore.Family]
@@ -15,7 +15,7 @@ struct UserFontsView: View {
                         .foregroundColor(.brandTint)
                 }
             } footer: {
-                Text("Файлы .ttf, .otf, .ttc, .woff и .woff2 из «Файлов». Шрифты хранятся только на этом устройстве и появляются в списках «Шрифт с засечками» и «Шрифт без засечек».")
+                Text("Файлы .ttf, .otf, .ttc, .woff и .woff2 из «Файлов». Шрифты хранятся только на этом устройстве и появляются первыми в меню «Шрифт».")
             }
             Section(String(localized: "Добавленные")) {
                 if families.isEmpty {
@@ -31,9 +31,6 @@ struct UserFontsView: View {
             }
         }
         .scrollContentBackground(.hidden)
-        .background(Color.brandBackground.ignoresSafeArea())
-        .navigationTitle("Управление шрифтами")
-        .navigationBarTitleDisplayMode(.inline)
         .fileImporter(isPresented: $isImporting, allowedContentTypes: UserFontStore.contentTypes,
                       allowsMultipleSelection: true, onCompletion: add)
         .lxAlert(String(localized: "Шрифт не добавлен"), isPresented: Binding(get: { failure != nil }, set: { if !$0 { failure = nil } })) {

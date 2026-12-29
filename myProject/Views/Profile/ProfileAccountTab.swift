@@ -40,8 +40,7 @@ struct ProfileAccountTab: View {
             SettingsView(profile: profile).appThemedColorScheme()
         }
         .sheet(isPresented: $showBookAppearance) {
-            ReaderAppearanceSheet()
-                .presentationDetents([.medium, .large])
+            ReaderLookSheet()
                 .appThemedColorScheme()
         }
         .lxDialog(String(localized: "Выйти из аккаунта?"), isPresented: $askSignOut, titleVisibility: .visible) {

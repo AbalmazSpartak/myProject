@@ -45,7 +45,7 @@ extension ColloquialRule {
     nonisolated static var color: Color { PhonicsInk.colloquial }
 }
 
-/// Легенда цветов подсветки с галочками — в шторке «Оформление»: что подсвечивать в книге
+/// Легенда цветов подсветки с галочками — в «Вид» → «Слова»: что подсвечивать в книге
 struct PhonicsLegend: View {
     @Binding var selection: Set<PhonicsOption>
 

@@ -63,8 +63,7 @@ struct AppearanceSettingsView: View {
             Text("Палитра «\(AppDesign.isSketch ? "Скетча" : "Классики")» станет «Сейчас», ручные цвета уберутся. Тема и «Чёрный фон ночью» не меняются.")
         }
         .sheet(isPresented: $showBookAppearance) {
-            ReaderAppearanceSheet()
-                .presentationDetents([.medium, .large])
+            ReaderLookSheet()
                 .appThemedColorScheme()
         }
     }
@@ -353,7 +352,7 @@ struct AppearanceSettingsView: View {
         } header: {
             SettingsView.header(String(localized: "Книги"))
         } footer: {
-            Text("Тема книги, шрифт, размер, интервал, переносы, страницы или лента — то же, что кнопка «Оформление» в читалке. Общее для всех книг. Кот живёт в домике справа внизу в Библиотеке и читалке: дважды коснитесь домика — выйдет.")
+            Text("Тема книги, шрифт, размер, интервал, переносы — то же, что кнопка «Вид» в читалке. Общее для всех книг. Кот живёт в домике справа внизу в Библиотеке и читалке: дважды коснитесь домика — выйдет.")
                 .textSelection(.enabled)
         }
     }

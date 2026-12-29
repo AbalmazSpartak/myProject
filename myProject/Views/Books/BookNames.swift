@@ -96,6 +96,15 @@ nonisolated enum BookNames {
         return result.enumerated().map { BookName(id: $0.offset, name: $0.element.name, positions: $0.element.positions, first: $0.element.first) }
     }
 
+    /// Кто уже встретился до этого абзаца книги и сколько раз — чаще всего первым; что дальше, не показываем
+    static func seen(_ names: [BookName], upTo position: Int) -> [(name: BookName, count: Int)] {
+        names.compactMap { name in
+            let count = name.positions.prefix { $0 <= position }.count
+            return count >= 1 ? (name, count) : nil
+        }
+        .sorted { $0.count > $1.count }
+    }
+
     private static func isTitle(_ word: String) -> Bool {
         titles.split(separator: "|").contains { word.hasPrefix($0 + ".") }
     }
@@ -131,7 +140,7 @@ nonisolated enum BookNames {
     }
 }
 
-/// Шторка «Герои и места»: имена, которые встретились до места, где вы остановились, — без спойлеров
+/// Шторка «Герои и места» со страницы книги (в читалке — вкладка «Содержания»): имена, которые встретились до места, где вы остановились, — без спойлеров
 struct BookNamesView: View {
     let chapters: [BookChapter]
     /// Абзац с начала книги: что дальше, не показываем
@@ -144,13 +153,7 @@ struct BookNamesView: View {
     /// Названия глав без «CHAPTER IV» и не заглавными буквами
     @State private var numbering = ChapterNumbering(titles: [])
 
-    private var visible: [(name: BookName, count: Int)] {
-        (names ?? []).compactMap { name in
-            let count = name.positions.prefix { $0 <= position }.count
-            return count >= 1 ? (name, count) : nil
-        }
-        .sorted { $0.count > $1.count }
-    }
+    private var visible: [(name: BookName, count: Int)] { BookNames.seen(names ?? [], upTo: position) }
 
     var body: some View {
         NavigationStack {

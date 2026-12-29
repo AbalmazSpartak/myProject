@@ -299,7 +299,7 @@ struct WordLookupView: View {
             Label("В переводе книги", systemImage: "text.quote")
                 .scaledFont(size: 12, weight: .semibold)
                 .foregroundColor(Color.brandMuted)
-            Text(ReaderSelectionPanel.marked(passage))
+            Text(ReaderSelectionCard.marked(passage))
                 .scaledFont(size: 16, design: .serif)
                 .foregroundColor(.brandDark)
         }
@@ -396,7 +396,7 @@ struct WordLookupView: View {
             }
             // Предложение — в Google Переводчик: переводчик iOS переводит литературный текст почти дословно
             Button {
-                if let url = ReaderSelectionPanel.googleTranslateURL(tapped.sentence) { openURL(url) }
+                if let url = ReaderSelectionActions.google(tapped.sentence, language: BookLanguage.english) { openURL(url) }
             } label: {
                 Label("Перевести предложение в Google", systemImage: "globe")
                     .scaledFont(size: 15, weight: .semibold)

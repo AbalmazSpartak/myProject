@@ -41,8 +41,8 @@ extension ReaderPagedText {
                 }
                 guard let current = press else { return }
                 if current.long {
-                    // Долгое нажатие без протягивания — слово остаётся выделенным, под ним панель с действиями;
-                    // выбрано быстрое действие (кнопка в шапке) — сразу оно, без панели
+                    // Долгое нажатие без протягивания — слово остаётся выделенным, внизу его карточка;
+                    // выбрано действие «сразу» («Ещё» → «При выделении») — оно, без карточки
                     runQuickAction()
                     return
                 }
@@ -142,7 +142,7 @@ extension ReaderPagedText {
         if !NSEqualRanges(current.range, selection?.range ?? NSRange()) { selection = current }
     }
 
-    /// Быстрое действие для только что выделенного; не вышло (или не выбрано) — остаётся обычное меню
+    /// Действие «сразу» для только что выделенного; не вышло (или не выбрано) — остаётся обычная карточка
     private func runQuickAction() {
         guard let action = ReaderQuickAction.current, let selection, let layout = selectionLayout else {
             isQuickSelection = false
@@ -150,7 +150,6 @@ extension ReaderPagedText {
         }
         let done = action.run(text: layout.string(selection.range), part: layout.firstParagraphPart(of: selection.range),
                               language: language, onHighlight: onHighlight, onSearch: onSearch, onSketch: onSketch,
-                              onTranslate: { withAnimation(.easeOut(duration: 0.2)) { selectionPanelOpen = true } },
                               clear: { clearSelection() })
         if !done { isQuickSelection = false }
     }
@@ -166,7 +165,7 @@ extension ReaderPagedText {
     /// Слово страницы → та же ссылка, что у слов в прокрутке: читалка покажет карточку слова
     func openWord(_ range: NSRange) {
         guard let position = selectionLayout?.paragraphPosition(of: range),
-              // ?card=1 — кнопка «Карточка» в панели выделения: карточка открывается и при выключенном «Переводе по нажатию»
+              // ?card=1 — кнопка «Карточка» у выделенного слова: карточка открывается и при выключенном «Переводе по нажатию»
               let url = URL(string: "wlword://w/\(position.paragraph)/\(position.range.location)/\(position.range.length)?card=1") else { return }
         onTap(url)
     }
@@ -205,8 +204,8 @@ extension ReaderPagedText {
 
     /// Страницы — в фоне; запас в полстроки снизу: SwiftUI и TextKit могут разойтись на пиксель-другой
     func paginate(_ size: CGSize) async {
-        // Открыта панель выделения, а ширина та же — это клавиатура (вписывают перевод) сжала экран по высоте:
-        // страницы не пересчитываем, иначе страница сменится и выделение со своей панелью пропадут
+        // Открыта карточка выделения, а ширина та же — это клавиатура (вписывают перевод) сжала экран по высоте:
+        // страницы не пересчитываем, иначе страница сменится и выделение со своей карточкой пропадут
         if selection != nil, !pages.isEmpty, abs(size.width - paginatedWidth) < 1 { return }
         figureMaxHeight = ReaderFigures.maxHeight(pageHeight: size.height - fontSize * 0.6)
         let key = pageKey(size)

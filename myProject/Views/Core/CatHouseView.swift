@@ -8,7 +8,7 @@ struct CatHouseView: View {
     var width: CGFloat = 112
     /// Меняется — кот радуется (дочитана глава); спящий только выглянет
     var celebrate = 0
-    /// Спрятать (панель выделения слова, рисование): домик уезжает вниз и не мешает
+    /// Спрятать (карточка выделения, рисование): домик уезжает вниз и не мешает
     var isTucked = false
 
     @State private var pose = CatPose.sleep

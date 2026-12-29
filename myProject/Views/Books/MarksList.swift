@@ -20,11 +20,11 @@ enum MarksFilter: String, CaseIterable, Identifiable {
         switch self {
         case .all:
             ("bookmark", String(localized: "Пока пусто"),
-             String(localized: "Закладка — «…» → «Добавить закладку». Заметка — выделите фразу долгим нажатием. Рисовать на странице — карандаш в шапке."))
+             String(localized: "Закладка и карандаш для рисования — вверху читалки. Заметка — выделите фразу долгим нажатием."))
         case .bookmarks:
-            ("bookmark", String(localized: "Закладок пока нет"), String(localized: "В читалке нажмите «…» → «Добавить закладку», и место появится здесь."))
+            ("bookmark", String(localized: "Закладок пока нет"), String(localized: "В читалке нажмите на закладку вверху, и место появится здесь."))
         case .notes:
-            ("note.text", String(localized: "Заметок пока нет"), String(localized: "Выделите фразу долгим нажатием и выберите «Заметка» или «Нарисовать»."))
+            ("note.text", String(localized: "Заметок пока нет"), String(localized: "Выделите фразу долгим нажатием и выберите «Заметка»."))
         case .drawings:
             ("pencil.tip", String(localized: "Рисунков пока нет"), String(localized: "Рисовать прямо на странице — карандаш в шапке читалки."))
         }
@@ -134,6 +134,8 @@ struct MarksList: View {
     let books: [Book]
     let places: [UUID: MarksPlaces]
     let filter: MarksFilter
+    /// Строки главы — карточкой, как остальное в «Содержании» читалки
+    var isCarded = false
     /// Открыть книгу на месте: книга, абзац, место в абзаце
     let onOpen: (Book, Int, Int) -> Void
     let onOpenSketch: (Book, BookSketch) -> Void
@@ -201,7 +203,16 @@ struct MarksList: View {
                         .padding(.top, 16)
                         .padding(.bottom, 6)
                 }
-                ForEach(group.items) { item in row(item, book: group.book) }
+                if isCarded {
+                    BookPanel(radius: SettingsStyle.radius) {
+                        VStack(spacing: 0) {
+                            ForEach(group.items) { item in row(item, book: group.book, hasLine: item.id != group.items.first?.id) }
+                        }
+                    }
+                    .padding(.horizontal, 16)
+                } else {
+                    ForEach(group.items) { item in row(item, book: group.book) }
+                }
             }
         }
         .sheet(item: $editingNote) { entry in
@@ -212,7 +223,7 @@ struct MarksList: View {
 
     // MARK: - Строка
 
-    private func row(_ item: MarkItem, book: Book) -> some View {
+    private func row(_ item: MarkItem, book: Book, hasLine: Bool = true) -> some View {
         Button {
             Haptics.tap()
             if case .sketch(let sketch) = item { onOpenSketch(book, sketch) } else { onOpen(book, item.paragraph, item.location) }
@@ -242,11 +253,12 @@ struct MarksList: View {
                     .padding(.trailing, 16)
             }
             .overlay(alignment: .top) {
-                Rectangle().fill(Color.brandDark.opacity(0.12)).frame(height: 1)
+                if hasLine { Rectangle().fill(Color.brandDark.opacity(0.12)).frame(height: 1).padding(.leading, isCarded ? 16 : 0) }
             }
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        // В окне обычная кнопка срабатывает и после прокрутки пальцем по ней
+        .modifier(MarkRowButton(isInSheet: isCarded))
         .lxContextMenu { menu(item, book: book) }
         .accessibilityHint(item.isSketch ? "Открыть рукописную заметку" : "Открыть книгу на этом месте")
     }
@@ -426,6 +438,14 @@ struct MarksList: View {
     }
 }
 
+private struct MarkRowButton: ViewModifier {
+    let isInSheet: Bool
+
+    func body(content: Content) -> some View {
+        if isInSheet { content.buttonStyle(.sheet) } else { content.buttonStyle(.plain) }
+    }
+}
+
 private extension MarkItem {
     var isSketch: Bool {
         if case .sketch = self { true } else { false }
@@ -517,7 +537,7 @@ struct MarkThumbnail: View {
     }
 }
 
-/// «Закладки и заметки» в читалке: всё отмеченное в этой книге, по главам, с фильтром
+/// «Закладки и заметки» на странице книги (в читалке — вкладка «Содержания»): всё отмеченное в этой книге, по главам, с фильтром
 struct BookMarksSheet: View {
     let book: Book
     let chapters: [BookChapter]

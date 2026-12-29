@@ -22,10 +22,10 @@ struct ReaderChapterText<Navigation: View>: View, Equatable {
     let onScrollDirection: (Bool) -> Void
     let onVisible: (Int) -> Void
     let onTap: (URL) -> Void
-    /// Выделение долгим нажатием, как на страницах: тексты абзацев, шрифт для раскладки и всё для панели выделения
+    /// Выделение долгим нажатием, как на страницах: тексты абзацев, шрифт для раскладки и всё для карточки выделения
     let plainParagraphs: [String]
     let uiFont: UIFont
-    /// Красная строка, межбуквенный интервал, выравнивание (Настройки → Макет)
+    /// Красная строка, межбуквенный интервал, выравнивание («Вид» → «Страница»)
     var paragraphStyle = ReaderParagraphStyle.standard
     let bookTitle: String
     let language: String
@@ -34,9 +34,9 @@ struct ReaderChapterText<Navigation: View>: View, Equatable {
     /// Выделение снято — читалка возвращает нижнюю панель
     var onSelectionEnd: () -> Void = {}
     let onNote: (String, Int, NSRange) -> Void
-    /// «Нарисовать» из панели выделения
-    var onSketch: ((String, Int, NSRange) -> Void)?
-    /// Маркер из меню выделения: текст, абзац главы, место, цвет и вид; корзина — убрать; поиск выделенного по книге
+    /// «Нарисовать» из карточки выделения
+    var onSketch: (String, Int, NSRange) -> Void = { _, _, _ in }
+    /// Маркер из карточки выделения: текст, абзац главы, место, цвет и вид; «Убрать»; поиск выделенного по книге
     var onHighlight: (String, Int, NSRange, NoteColor, NoteStyle) -> Void = { _, _, _, _, _ in }
     var onRemoveHighlight: (Int, NSRange) -> Void = { _, _ in }
     var onSearch: (String) -> Void = { _ in }
@@ -44,7 +44,7 @@ struct ReaderChapterText<Navigation: View>: View, Equatable {
     var noted: [Int: [NoteMark]] = [:]
     /// Мини-плеер и нижняя строка лежат поверх списка: конец главы с кнопками не должен оказаться под ними
     var bottomInset: CGFloat = 0
-    /// Высота мини-плеера (0 — его нет): панель выделения встаёт на место нижней строки, над плеером
+    /// Высота мини-плеера (0 — его нет): карточка выделения встаёт на место нижней строки, над плеером
     var panelInset: CGFloat = 0
     /// Картинки книги (схемы со сканов): абзац-картинка во всю ширину текста, нажатие — открыть крупно
     var figures: ReaderFigures = .none
@@ -66,10 +66,8 @@ struct ReaderChapterText<Navigation: View>: View, Equatable {
     /// Выделенное долгим нажатием: абзац, символы и слово, с которого начали. Выделяется внутри одного абзаца
     @State private var selection: (paragraph: Int, range: NSRange, anchor: NSRange)?
     @State private var selectionLayout: ReaderPageLayout?
-    /// «Перевести» в меню выделения открыло прежнюю панель внизу
-    @State private var selectionPanelOpen = false
-    /// Выделяют под быстрое действие — меню выделения не показывать: оно мелькало бы, пока действие срабатывает.
-    /// Действие не вышло — снова false, и меню появляется
+    /// Выделяют под действие «сразу, без карточки» — карточку не показывать: она мелькала бы, пока действие срабатывает.
+    /// Действие не вышло — снова false, и карточка появляется
     @State private var isQuickSelection = false
     /// Что тянет палец: продолжение долгого нажатия или одна из «ручек»; пока тянет — прокрутка выключена
     @State private var dragMode: SelectionDrag?
@@ -133,7 +131,7 @@ struct ReaderChapterText<Navigation: View>: View, Equatable {
                 visible.height = area.height
             }
             .onScrollGeometryChange(for: CGFloat.self, of: { $0.contentOffset.y }) { _, offset in
-                // Пока есть выделение, внизу стоит его панель: нижняя строка не показывается и не прячется от прокрутки
+                // Пока есть выделение, внизу стоит его карточка: нижняя строка не показывается и не прячется от прокрутки
                 guard selection == nil else {
                     scrollAnchor.offset = offset
                     return
@@ -182,27 +180,29 @@ struct ReaderChapterText<Navigation: View>: View, Equatable {
         // Слова — ссылки: цвет обычного текста, нажатие открывает перевод
         .tint(textColor)
         .environment(\.openURL, OpenURLAction { url in
-            // Ссылки на слова — читалке; остальные (Google Переводчик из панели выделения) — системе
+            // Ссылки на слова — читалке; остальные (их открывает система) — системе
             guard url.scheme == BookReaderView.wordScheme else { return .systemAction }
             onTap(url)
             return .handled
         })
-        // Палец отпустили — панель с выделенным: перевод, озвучка, копирование, в словарь
-        .overlay(alignment: .bottom) {
-            if let selection, dragMode == nil, let layout = selectionLayout, selectionPanelOpen {
+        // Палец отпустили — карточка выделенного: перевод, маркер, действия. Стоит на месте, пока текст прокручивают
+        .overlay {
+            if let selection, dragMode == nil, let layout = selectionLayout, !isQuickSelection {
+                let top = (visible.tops[selection.paragraph] ?? 0) - visible.top
                 let selected = selection.range
-                ReaderLookupPanel(layout: layout, selected: selected, plainParagraphs: plainParagraphs, bookTitle: bookTitle,
-                                  language: language, passage: passage,
-                                  onOpenCard: {
-                                      openWord(selected)
-                                      clearSelection()
-                                  },
-                                  onNote: onNote,
-                                  onSketch: onSketch,
-                                  onClose: { clearSelection() })
-                    .padding(.horizontal, 12)
-                    .padding(.bottom, 8 + panelInset)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                ReaderSelectionCardHost(
+                    selectionTop: top + layout.rect(of: selected.location).minY,
+                    selectionBottom: top + layout.rect(of: NSMaxRange(selected) - 1).maxY,
+                    bottomInset: panelInset,
+                    card: ReaderSelectionCard(layout: layout, selected: selected, plainParagraphs: plainParagraphs, noted: noted,
+                                              bookTitle: bookTitle, language: language, passageLookup: passage,
+                                              onHighlight: onHighlight, onRemoveHighlight: onRemoveHighlight,
+                                              onNote: onNote, onSketch: onSketch, onSearch: onSearch,
+                                              onOpenCard: {
+                                                  openWord(selected)
+                                                  clearSelection()
+                                              },
+                                              onClose: { clearSelection() }))
             }
         }
     }
@@ -246,8 +246,8 @@ struct ReaderChapterText<Navigation: View>: View, Equatable {
                     if !wasDragging, !current.moved { autoScroll.togglePause() }
                     return
                 }
-                // Долгое нажатие и протягивание края — выделение остаётся, под ним панель; свайп — это прокрутка.
-                // Выбрано быстрое действие (кнопка в шапке) — после долгого нажатия сразу оно, без панели
+                // Долгое нажатие и протягивание края — выделение остаётся, внизу карточка; свайп — это прокрутка.
+                // Выбрано действие «сразу» («Ещё» → «При выделении») — после долгого нажатия оно, без карточки
                 if current.long { runQuickAction() }
                 guard !wasDragging, !current.long, !current.moved else { return }
                 // Нажатие мимо выделения — снять его
@@ -276,8 +276,7 @@ struct ReaderChapterText<Navigation: View>: View, Equatable {
                         onShiftTranslation: { onShiftTranslation(index, $0) })
             .overlay(alignment: .topLeading) { wavyMarks(paragraph: index) }
             .overlay(alignment: .topLeading) { handles(paragraph: index) }
-            .overlay(alignment: .topLeading) { selectionMenu(paragraph: index) }
-            // Абзац с меню — поверх следующих, иначе их текст лёг бы на меню
+            // Выделенный абзац — поверх следующих, иначе их текст закрыл бы «ручку»
             .zIndex(selection?.paragraph == index ? 1 : 0)
             .contentShape(Rectangle())
             .gesture(pressGesture(paragraph: index))
@@ -380,22 +379,6 @@ struct ReaderChapterText<Navigation: View>: View, Equatable {
         }
     }
 
-    /// Меню под выделенным в абзаце — едет вместе с текстом при прокрутке
-    @ViewBuilder
-    private func selectionMenu(paragraph index: Int) -> some View {
-        if let selection, selection.paragraph == index, dragMode == nil, !selectionPanelOpen, !isQuickSelection, let layout = selectionLayout {
-            let last = layout.rect(of: NSMaxRange(selection.range) - 1)
-            ReaderSelectionMenu(layout: layout, selected: selection.range, noted: noted, language: language,
-                                onHighlight: onHighlight, onRemoveHighlight: onRemoveHighlight,
-                                onNote: onNote, onSketch: onSketch, onSearch: onSearch,
-                                onTranslate: { withAnimation(.easeOut(duration: 0.2)) { selectionPanelOpen = true } },
-                                onClose: { clearSelection() })
-                .frame(width: textWidth + 20)
-                .offset(x: -10, y: last.maxY + 18)
-                .transition(.opacity)
-        }
-    }
-
     private func runQuickAction() {
         guard let action = ReaderQuickAction.current, let selection, let layout = selectionLayout else {
             isQuickSelection = false
@@ -403,7 +386,6 @@ struct ReaderChapterText<Navigation: View>: View, Equatable {
         }
         let done = action.run(text: layout.string(selection.range), part: layout.firstParagraphPart(of: selection.range),
                               language: language, onHighlight: onHighlight, onSearch: onSearch, onSketch: onSketch,
-                              onTranslate: { withAnimation(.easeOut(duration: 0.2)) { selectionPanelOpen = true } },
                               clear: { clearSelection() })
         if !done { isQuickSelection = false }
     }
@@ -413,7 +395,6 @@ struct ReaderChapterText<Navigation: View>: View, Equatable {
         withAnimation(.easeOut(duration: 0.2)) {
             selection = nil
             selectionLayout = nil
-            selectionPanelOpen = false
         }
         onSelectionEnd()
     }

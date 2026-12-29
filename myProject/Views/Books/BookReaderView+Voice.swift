@@ -57,15 +57,33 @@ extension BookReaderView {
 
     // MARK: - Какой голос сейчас: нейроголос или диктор
 
-    /// Слушают диктора (запись LibriVox этой книги) — кнопка в шапке и мини-плеер управляют им, а не нейроголосом
+    /// Слушают диктора (запись LibriVox этой книги) — «Слушать» и мини-плеер управляют им, а не нейроголосом
     var isLiveVoice: Bool { playerVoice == .live && livePlayer.isCurrent(book.id) }
     var listeningIsPlaying: Bool { isLiveVoice ? livePlayer.isPlaying : speech.isPlaying }
     var listeningIsLoading: Bool { isLiveVoice ? livePlayer.isLoading : speech.isPreparing }
-    /// Мини-плеер: диктор выбран — всегда (пауза и продолжение под рукой); нейроголос — пока он читает или на паузе
+    /// Мини-плеер: диктор выбран — пока его не остановили кнопкой «Стоп»; нейроголос — пока он читает или на паузе
     var showsMiniPlayer: Bool {
-        isLiveVoice || speech.isPlaying || speech.isPreparing || speech.paragraph != nil
+        isLiveVoice ? !isLiveStopped : speech.isPlaying || speech.isPreparing || speech.paragraph != nil
     }
     var miniSpeed: Double { isLiveVoice ? Double(livePlayer.speed) : speechSpeed }
+
+    /// «Слушать» внизу: чтение вслух — сразу, без окна плеера
+    func startListening() {
+        Haptics.tap()
+        isLiveStopped = false
+        toggleListening()
+    }
+
+    /// «Стоп»: голос замолкает, мини-плеер уходит. «Слушать» потом начнёт нейроголосом с открытого места, а диктор — со своего
+    func stopListening() {
+        Haptics.tap()
+        continuesReading = false
+        if sleep != .off { setSleep(.off) }
+        speech.stop()
+        guard isLiveVoice else { return }
+        livePlayer.pause()
+        isLiveStopped = true
+    }
 
     func toggleListening() {
         if isLiveVoice {

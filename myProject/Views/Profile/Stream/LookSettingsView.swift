@@ -41,8 +41,7 @@ struct LookSettingsView: View {
             }
         }
         .sheet(isPresented: $showsBookLook) {
-            ReaderAppearanceSheet()
-                .presentationDetents([.medium, .large])
+            ReaderLookSheet()
                 .appThemedColorScheme()
         }
         .onAppear(perform: reopen)

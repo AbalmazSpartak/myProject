@@ -293,6 +293,53 @@ struct SettingsMenu<Value: Hashable, Option: View>: View {
     }
 }
 
+/// Строка с числом: «Размер  − 18 +»
+struct SettingsStepper: View {
+    let title: String
+    let value: String
+    var canDecrease = true
+    var canIncrease = true
+    /// −1 или +1
+    let step: (Int) -> Void
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Text(title)
+                .scaledFont(size: 16)
+                .foregroundStyle(Color.brandDark)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            HStack(spacing: 0) {
+                button("minus", isEnabled: canDecrease, label: String(localized: "Меньше: \(title)")) { step(-1) }
+                Text(value)
+                    .scaledFont(size: 16, weight: .semibold)
+                    .monospacedDigit()
+                    .foregroundStyle(Color.brandDark)
+                    .lineLimit(1)
+                    .frame(minWidth: 40)
+                button("plus", isEnabled: canIncrease, label: String(localized: "Больше: \(title)")) { step(1) }
+            }
+            .background(Color.brandFill, in: Capsule())
+            .fixedSize()
+        }
+        .settingsRowPadding()
+    }
+
+    private func button(_ icon: String, isEnabled: Bool, label: String, action: @escaping () -> Void) -> some View {
+        Button {
+            Haptics.tap()
+            action()
+        } label: {
+            Image(systemName: icon)
+                .scaledFont(size: 15, weight: .semibold)
+                .foregroundStyle(isEnabled ? Color.brandDark : Color.brandMuted.opacity(0.5))
+                .frame(width: 44, height: 40)
+        }
+        .buttonStyle(.sheet)
+        .disabled(!isEnabled)
+        .accessibilityLabel(label)
+    }
+}
+
 /// Кнопка-корзина в строке
 struct SettingsTrash: View {
     let title: String

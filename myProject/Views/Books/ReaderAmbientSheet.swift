@@ -20,7 +20,7 @@ extension AmbientKind {
     }
 }
 
-/// Читалка с фоновыми звуками: панель открывается из меню «Режим чтения»; пока читает голос — фон тише
+/// Читалка с фоновыми звуками: панель открывается из меню «Режим»; пока читает голос — фон тише
 struct ReaderAmbientHost: ViewModifier {
     @Binding var isShowing: Bool
     let isVoicePlaying: Bool

@@ -1537,6 +1537,22 @@
         }
       }
     },
+    "«Вид» → «Слова» → «Подсветка правил»: сочетания букв, которые читаются по особым правилам. Галочками выбираете, что подсвечивать: пары гласных (ee, ea, ou, igh), немую e на конце (make), гласную + r (car, bird), пары согласных (th, sh, ch, ph), окончания (-tion, -ture), немые буквы (бледные: knife, write), слова-исключения (пунктир снизу, красная подсветка — где именно) и разговорные формы старых книг (knowed = knew, a-going, ain’t). «Только сложное» — всё, кроме согласных и окончаний; «Все» — все правила." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Display” → “Words” → “Highlight rules”: letter combinations that are read by special rules. Use the check marks to choose what to highlight: vowel pairs (ee, ea, ou, igh), silent e at the end (make), vowel + r (car, bird), consonant pairs (th, sh, ch, ph), endings (-tion, -ture), silent letters (pale: knife, write), exception words (dotted underline, red highlight shows exactly where) and colloquial forms in old books (knowed = knew, a-going, ain’t). “Hard only” — everything except consonants and endings; “All” — every rule."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Вид» → «Слова» → «Подсветка правил»: сочетания букв, которые читаются по особым правилам. Галочками выбираете, что подсвечивать: пары гласных (ee, ea, ou, igh), немую e на конце (make), гласную + r (car, bird), пары согласных (th, sh, ch, ph), окончания (-tion, -ture), немые буквы (бледные: knife, write), слова-исключения (пунктир снизу, красная подсветка — где именно) и разговорные формы старых книг (knowed = knew, a-going, ain’t). «Только сложное» — всё, кроме согласных и окончаний; «Все» — все правила."
+          }
+        }
+      }
+    },
     "«Включить все словари» возвращает всё как было по умолчанию." : {
       "localizations" : {
         "en" : {
@@ -1985,6 +2001,22 @@
         }
       }
     },
+    "«Режим» — «Страницы» или «Прокрутка» (вся глава одной лентой), а ещё «Автопрокрутка», «Быстрое чтение» и «Фоновые звуки»." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Mode” — “Pages” or “Scroll” (the whole chapter as one strip), plus “Auto-scroll”, “Speed reading” and “Background sounds”."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Режим» — «Страницы» или «Прокрутка» (вся глава одной лентой), а ещё «Автопрокрутка», «Быстрое чтение» и «Фоновые звуки»."
+          }
+        }
+      }
+    },
     "«Резервная копия» — файл с книгами, закладками, заметками, статистикой и настройками. Сохраните его в «Файлы» или iCloud Drive: на новом iPhone из него вернётся всё, кроме скачанных голосов и записей." : {
       "localizations" : {
         "en" : {
@@ -2077,6 +2109,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "«Словари» — какие слова попадают в тренировки и игры (подробнее ниже)."
+          }
+        }
+      }
+    },
+    "«Слушать» внизу — книга читается вслух с начала открытой страницы (в прокрутке — с абзаца вверху экрана). Читаемый абзац подсвечен, произносимое слово — жёлтым, страницы листаются сами. «Стоп» на том же месте заканчивает чтение." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Listen” at the bottom reads the book aloud from the start of the open page (in scroll mode — from the paragraph at the top of the screen). The paragraph being read is highlighted, the spoken word in yellow, and pages turn by themselves. “Stop” in the same place ends the reading."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Слушать» внизу — книга читается вслух с начала открытой страницы (в прокрутке — с абзаца вверху экрана). Читаемый абзац подсвечен, произносимое слово — жёлтым, страницы листаются сами. «Стоп» на том же месте заканчивает чтение."
           }
         }
       }
@@ -2285,6 +2333,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "«…» в шапке — всё остальное: плеер, герои и места, закладки и заметки, рукописные заметки, перевод книги и скорость чтения вслух."
+          }
+        }
+      }
+    },
+    "«…» вверху — рукописная заметка, перевод книги и что делать при выделении текста." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“…” at the top — a handwritten note, the book translation, and what happens when you select text."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«…» вверху — рукописная заметка, перевод книги и что делать при выделении текста."
           }
         }
       }
@@ -3281,6 +3345,22 @@
         }
       }
     },
+    "Быстрое чтение" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speed reading"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Быстрое чтение"
+          }
+        }
+      }
+    },
     "Быстрый доступ" : {
       "localizations" : {
         "en" : {
@@ -3309,6 +3389,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "В Open Library ничего не нашлось. Проверьте название или впишите ISBN."
+          }
+        }
+      }
+    },
+    "В «Пометках» нажатие — переход к месту, свайп влево — удалить." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In “Marks”, tap to go to the place, swipe left to delete."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В «Пометках» нажатие — переход к месту, свайп влево — удалить."
           }
         }
       }
@@ -3469,6 +3565,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "В записях ленты нет текста — добавлять нечего."
+          }
+        }
+      }
+    },
+    "В карточке слова и в карточке выделения — «В переводе книги»: то же место у переводчика, слово подсвечено. «Из перевода книги: «…»» подставляет этот перевод в поле." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In the word card and the selection card — “In the book’s translation”: the same place in the translation, with the word highlighted. “From the book’s translation: “…”” puts that translation into the field."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В карточке слова и в карточке выделения — «В переводе книги»: то же место у переводчика, слово подсвечено. «Из перевода книги: «…»» подставляет этот перевод в поле."
           }
         }
       }
@@ -3729,6 +3841,22 @@
         }
       }
     },
+    "В режиме страниц" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In page mode"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В режиме страниц"
+          }
+        }
+      }
+    },
     "В словаре" : {
       "localizations" : {
         "en" : {
@@ -3821,6 +3949,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "В читалке нажмите «…» → «Добавить закладку», и место появится здесь."
+          }
+        }
+      }
+    },
+    "В читалке нажмите на закладку вверху, и место появится здесь." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In the reader, tap the bookmark at the top and the place will appear here."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В читалке нажмите на закладку вверху, и место появится здесь."
           }
         }
       }
@@ -3965,6 +4109,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Веб-браузер"
+          }
+        }
+      }
+    },
+    "Вернулась шапка — видны и четыре кнопки внизу: «Содержание», «Слушать», «Режим» и «Вид». Ползунок над ними — место в книге." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When the header is back, you also see four buttons at the bottom: “Contents”, “Listen”, “Mode” and “Display”. The slider above them is your place in the book."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вернулась шапка — видны и четыре кнопки внизу: «Содержание», «Слушать», «Режим» и «Вид». Ползунок над ними — место в книге."
           }
         }
       }
@@ -4209,6 +4369,22 @@
         }
       }
     },
+    "Вид" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Display"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вид"
+          }
+        }
+      }
+    },
     "Вид «Обзора»" : {
       "localizations" : {
         "en" : {
@@ -4221,6 +4397,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Вид «Обзора»"
+          }
+        }
+      }
+    },
+    "Вид книги" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Book display"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вид книги"
+          }
+        }
+      }
+    },
+    "Вид маркера" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Marker style"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вид маркера"
           }
         }
       }
@@ -4413,6 +4621,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Внизу панель: у слова — перевод и «Толкование» из словаря iPhone, у фразы — «Google» (перевод на сайте Google). Ещё «Копировать» и «Заметка». Нажатие мимо или ✕ снимает выделение."
+          }
+        }
+      }
+    },
+    "Внизу появится карточка: у слова — сразу перевод, у фразы — кнопка «Перевести в Google». Динамик произнесёт выделенное." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A card appears at the bottom: a word gets its translation right away, a phrase gets the “Translate in Google” button. The speaker pronounces the selected text."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Внизу появится карточка: у слова — сразу перевод, у фразы — кнопка «Перевести в Google». Динамик произнесёт выделенное."
           }
         }
       }
@@ -5377,6 +5601,22 @@
         }
       }
     },
+    "Выделите слово — в карточке внизу будет «В переводе книги»: то же место у переводчика, слово подсвечено." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select a word — the card at the bottom will show “In the book’s translation”: the same place in the translation, with the word highlighted."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выделите слово — в карточке внизу будет «В переводе книги»: то же место у переводчика, слово подсвечено."
+          }
+        }
+      }
+    },
     "Выделите слово — в панели внизу будет «В переводе книги»: то же место у переводчика, слово подсвечено." : {
       "localizations" : {
         "en" : {
@@ -5405,6 +5645,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Выделите фразу долгим нажатием и выберите «Заметка» или «Нарисовать»."
+          }
+        }
+      }
+    },
+    "Выделите фразу долгим нажатием и выберите «Заметка»." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select a phrase with a long press and choose “Note”."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выделите фразу долгим нажатием и выберите «Заметка»."
+          }
+        }
+      }
+    },
+    "Выделить слово или фразу: долгое нажатие на слово и, если нужна фраза, не отпуская, протяните палец до её конца. Края потом можно поправить за «ручки». Внизу появится карточка: перевод, цвета маркера и действия, а для фраз до 12 слов — «В словарь» книги (перевод фразы можно вписать самому). Нажатие мимо или ✕ снимает выделение." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select a word or a phrase: long-press a word and, if you need a phrase, drag your finger to its end without lifting it. You can adjust the edges with the handles afterwards. A card appears at the bottom: the translation, marker colors and actions, and for phrases up to 12 words — “Add to dictionary” of the book (you can type the phrase translation yourself). Tap elsewhere or ✕ to clear the selection."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выделить слово или фразу: долгое нажатие на слово и, если нужна фраза, не отпуская, протяните палец до её конца. Края потом можно поправить за «ручки». Внизу появится карточка: перевод, цвета маркера и действия, а для фраз до 12 слов — «В словарь» книги (перевод фразы можно вписать самому). Нажатие мимо или ✕ снимает выделение."
           }
         }
       }
@@ -5917,6 +6189,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Глава 7, осталось 20 минут. Продолжить с того же места."
+          }
+        }
+      }
+    },
+    "Главное" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Main"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Главное"
           }
         }
       }
@@ -7105,6 +7393,22 @@
         }
       }
     },
+    "Для писем и записок" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For letters and notes"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Для писем и записок"
+          }
+        }
+      }
+    },
     "Для этого языка его нет, читает голос iPhone" : {
       "localizations" : {
         "en" : {
@@ -7341,6 +7645,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Добавить закладку"
+          }
+        }
+      }
+    },
+    "Добавить заметку" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add note"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Добавить заметку"
           }
         }
       }
@@ -7741,6 +8061,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Если для языка нет голоса, книгу читает голос iPhone."
+          }
+        }
+      }
+    },
+    "Если издатель вложил в книгу свой шрифт, она идёт им. Остальные книги — шрифтом, выбранным выше." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If the publisher put its own font into a book, the book uses it. Other books use the font chosen above."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Если издатель вложил в книгу свой шрифт, она идёт им. Остальные книги — шрифтом, выбранным выше."
           }
         }
       }
@@ -8465,6 +8801,22 @@
         }
       }
     },
+    "Закладка вверху: одно нажатие ставит её на открытое место, второе снимает. Сразу после нажатия можно добавить заметку. На странице появится ленточка в углу, в прокрутке — у абзаца." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The bookmark at the top: one tap puts it on the open place, a second tap removes it. Right after the tap you can add a note. A ribbon appears in the corner of the page, or next to the paragraph in scroll mode."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Закладка вверху: одно нажатие ставит её на открытое место, второе снимает. Сразу после нажатия можно добавить заметку. На странице появится ленточка в углу, в прокрутке — у абзаца."
+          }
+        }
+      }
+    },
     "Закладка здесь" : {
       "localizations" : {
         "en" : {
@@ -8477,6 +8829,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Закладка здесь"
+          }
+        }
+      }
+    },
+    "Закладка и карандаш для рисования — вверху читалки. Заметка — выделите фразу долгим нажатием." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The bookmark and the drawing pencil are at the top of the reader. For a note, select a phrase with a long press."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Закладка и карандаш для рисования — вверху читалки. Заметка — выделите фразу долгим нажатием."
           }
         }
       }
@@ -8573,6 +8941,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Закладок пока нет"
+          }
+        }
+      }
+    },
+    "Закрасить маркером" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Highlight with marker"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Закрасить маркером"
           }
         }
       }
@@ -8685,6 +9069,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Заметка (можно пусто)"
+          }
+        }
+      }
+    },
+    "Заметка к закладке" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bookmark note"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Заметка к закладке"
           }
         }
       }
@@ -9773,6 +10173,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Иконки"
+          }
+        }
+      }
+    },
+    "Или сразу, без карточки" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Or right away, without the card"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Или сразу, без карточки"
           }
         }
       }
@@ -11121,6 +11537,22 @@
         }
       }
     },
+    "Кнопка «Вид» внизу: «Главное» — цвет страницы, яркость и размер текста, «Шрифт» — каким шрифтом идёт книга, «Страница» — поля, отступы, листание и что видно вокруг текста. Книга над окном меняется сразу." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The “Display” button at the bottom: “Main” — page color, brightness and text size, “Font” — the font of the book, “Page” — margins, indents, page turning and what is shown around the text. The book above the window changes right away."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Кнопка «Вид» внизу: «Главное» — цвет страницы, яркость и размер текста, «Шрифт» — каким шрифтом идёт книга, «Страница» — поля, отступы, листание и что видно вокруг текста. Книга над окном меняется сразу."
+          }
+        }
+      }
+    },
     "Кнопка «Значение в этом предложении» в карточке слова в читалке. Слово и предложение уходят на наш сервер (ИИ Claude), без имени и почты. Обычная — быстрая; более точная — точнее подбирает значение и тратит 3 подсказки из дневного запаса вместо одной. Где есть Apple Intelligence, значение показывается сразу и бесплатно." : {
       "localizations" : {
         "en" : {
@@ -11133,6 +11565,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Кнопка «Значение в этом предложении» в карточке слова в читалке. Слово и предложение уходят на наш сервер (ИИ Claude), без имени и почты. Обычная — быстрая; более точная — точнее подбирает значение и тратит 3 подсказки из дневного запаса вместо одной. Где есть Apple Intelligence, значение показывается сразу и бесплатно."
+          }
+        }
+      }
+    },
+    "Кнопка «Содержание» внизу: «Главы», «Пометки» — все закладки, заметки и рисунки книги, «Герои и места» — кто уже встретился вам в книге и сколько раз." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The “Contents” button at the bottom: “Chapters”, “Marks” — all bookmarks, notes and drawings in the book, “Characters and places” — who you have already met in the book and how many times."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Кнопка «Содержание» внизу: «Главы», «Пометки» — все закладки, заметки и рисунки книги, «Герои и места» — кто уже встретился вам в книге и сколько раз."
           }
         }
       }
@@ -11745,6 +12193,22 @@
         }
       }
     },
+    "Листание страниц — «Сдвиг», «Загиб страницы» или «Без анимации»: «Вид» → «Страница»." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Page turning — “Slide”, “Page curl” or “No animation”: “Display” → “Page”."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Листание страниц — «Сдвиг», «Загиб страницы» или «Без анимации»: «Вид» → «Страница»."
+          }
+        }
+      }
+    },
     "Личные данные" : {
       "localizations" : {
         "en" : {
@@ -11937,6 +12401,22 @@
         }
       }
     },
+    "Между буквами" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Between letters"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Между буквами"
+          }
+        }
+      }
+    },
     "Между главами — пауза в полторы секунды, чтобы не нагружать сайт: сотня глав собирается минут за пять–десять. «Стоп» оставит уже собранное." : {
       "localizations" : {
         "en" : {
@@ -11949,6 +12429,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Между главами — пауза в полторы секунды, чтобы не нагружать сайт: сотня глав собирается минут за пять–десять. «Стоп» оставит уже собранное."
+          }
+        }
+      }
+    },
+    "Между строками" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Between lines"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Между строками"
           }
         }
       }
@@ -12065,6 +12561,22 @@
         }
       }
     },
+    "Меняются шрифты на экранах приложения. У «Классического» и «Стекла» свой выбор, шрифт внутри книг — отдельно: кнопка «Вид» в читалке." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This changes the fonts on the app’s screens. “Classic” and “Glass” keep their own choice; the font inside books is set separately: the “Display” button in the reader."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Меняются шрифты на экранах приложения. У «Классического» и «Стекла» свой выбор, шрифт внутри книг — отдельно: кнопка «Вид» в читалке."
+          }
+        }
+      }
+    },
     "Меняются шрифты на экранах приложения. У «Скетча» свой выбор, шрифт внутри книг — отдельно, в «Оформлении»." : {
       "localizations" : {
         "en" : {
@@ -12077,6 +12589,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Меняются шрифты на экранах приложения. У «Скетча» свой выбор, шрифт внутри книг — отдельно, в «Оформлении»."
+          }
+        }
+      }
+    },
+    "Меняются шрифты на экранах приложения. У «Скетча» свой выбор, шрифт внутри книг — отдельно: кнопка «Вид» в читалке." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This changes the fonts on the app’s screens. “Sketch” keeps its own choice; the font inside books is set separately: the “Display” button in the reader."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Меняются шрифты на экранах приложения. У «Скетча» свой выбор, шрифт внутри книг — отдельно: кнопка «Вид» в читалке."
           }
         }
       }
@@ -12993,6 +13521,22 @@
         }
       }
     },
+    "Найти в книге" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Find in book"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Найти в книге"
+          }
+        }
+      }
+    },
     "Найти слово или фразу" : {
       "localizations" : {
         "en" : {
@@ -13137,6 +13681,22 @@
         }
       }
     },
+    "Например, «вернуться сюда»" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For example, “come back here”"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Например, «вернуться сюда»"
+          }
+        }
+      }
+    },
     "Нарисовать" : {
       "localizations" : {
         "en" : {
@@ -13149,6 +13709,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Нарисовать"
+          }
+        }
+      }
+    },
+    "Настроить свои цвета" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set up your own colors"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Настроить свои цвета"
           }
         }
       }
@@ -13213,6 +13789,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Настройки, профиль и статистика"
+          }
+        }
+      }
+    },
+    "Насыщенность" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weight"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Насыщенность"
           }
         }
       }
@@ -14113,6 +14705,22 @@
         }
       }
     },
+    "Нет в словаре. Попробуйте «Толкование»." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not in the dictionary. Try “Define”."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нет в словаре. Попробуйте «Толкование»."
+          }
+        }
+      }
+    },
     "Нет связи с LibriVox. Проверьте интернет и попробуйте ещё раз." : {
       "localizations" : {
         "en" : {
@@ -14189,6 +14797,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Нет — добавить"
+          }
+        }
+      }
+    },
+    "Ниже — «Копировать», «Заметка», «Толкование» из словаря iPhone и «Найти» — все такие места в книге. В «Ещё» — рисунок и «Поделиться». Нажатие мимо или ✕ снимает выделение." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Below are “Copy”, “Note”, “Define” from the iPhone dictionary and “Find” — all such places in the book. “More” has drawing and “Share”. Tap elsewhere or ✕ to clear the selection."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ниже — «Копировать», «Заметка», «Толкование» из словаря iPhone и «Найти» — все такие места в книге. В «Ещё» — рисунок и «Поделиться». Нажатие мимо или ✕ снимает выделение."
           }
         }
       }
@@ -14669,6 +15293,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Нужен нейросетевой голос: Настройки → Озвучка → Нейросетевой голос. Записанная озвучка читается им же."
+          }
+        }
+      }
+    },
+    "Нужно всегда одно и то же, например закрасить? «…» вверху → «При выделении»: выберите действие, и оно сработает сразу, без карточки." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Always need the same thing, for example highlighting? “…” at the top → “When selecting”: choose an action and it will run right away, without the card."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нужно всегда одно и то же, например закрасить? «…» вверху → «При выделении»: выберите действие, и оно сработает сразу, без карточки."
           }
         }
       }
@@ -15777,6 +16417,22 @@
         }
       }
     },
+    "Открыть в Google" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open in Google"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открыть в Google"
+          }
+        }
+      }
+    },
     "Открыть в книге" : {
       "localizations" : {
         "en" : {
@@ -15937,6 +16593,22 @@
         }
       }
     },
+    "Открыть — «Плеер» на странице книги, а в читалке — «Слушать», потом нажать на полоску с названием главы. Вверху идёт текст, который читают сейчас, слово подсвечено; «Обложка» — вместо текста обложка." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To open it, tap “Player” on the book page; in the reader, tap “Listen”, then the bar with the chapter name. The text being read runs at the top with the current word highlighted; “Cover” shows the cover instead."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открыть — «Плеер» на странице книги, а в читалке — «Слушать», потом нажать на полоску с названием главы. Вверху идёт текст, который читают сейчас, слово подсвечено; «Обложка» — вместо текста обложка."
+          }
+        }
+      }
+    },
     "Отмена" : {
       "localizations" : {
         "en" : {
@@ -15997,6 +16669,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Отступ абзаца"
+          }
+        }
+      }
+    },
+    "Отступ первой строки" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "First line indent"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отступ первой строки"
           }
         }
       }
@@ -16333,6 +17021,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Перевести"
+          }
+        }
+      }
+    },
+    "Перевести в Google" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Translate in Google"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перевести в Google"
           }
         }
       }
@@ -17057,6 +17761,38 @@
         }
       }
     },
+    "По умолчанию слово, выделенное в книге, переводится из словаря приложения. Если включить, слово переведёт ещё и встроенный переводчик iOS. Он переводит слово без контекста и иногда ошибается, например, «do» → «вечеринка»." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "By default, a word selected in a book is translated from the app’s dictionary. If you turn this on, the built-in iOS translator translates the word too. It works without context and sometimes gets it wrong, for example “do” → “party”."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "По умолчанию слово, выделенное в книге, переводится из словаря приложения. Если включить, слово переведёт ещё и встроенный переводчик iOS. Он переводит слово без контекста и иногда ошибается, например, «do» → «вечеринка»."
+          }
+        }
+      }
+    },
+    "По ширине страницы" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Justify text"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "По ширине страницы"
+          }
+        }
+      }
+    },
     "По этому адресу нет каталога OPDS. Проверьте адрес: обычно он кончается на /opds или .opds." : {
       "localizations" : {
         "en" : {
@@ -17745,6 +18481,22 @@
         }
       }
     },
+    "Показать" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показать"
+          }
+        }
+      }
+    },
     "Показать все: %@" : {
       "localizations" : {
         "en" : {
@@ -17789,6 +18541,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Показать инструменты"
+          }
+        }
+      }
+    },
+    "Показать карточку" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show the card"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показать карточку"
           }
         }
       }
@@ -17853,6 +18621,70 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Показать целиком"
+          }
+        }
+      }
+    },
+    "Поле сверху" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Top margin"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Поле сверху"
+          }
+        }
+      }
+    },
+    "Поле слева" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Left margin"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Поле слева"
+          }
+        }
+      }
+    },
+    "Поле снизу" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bottom margin"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Поле снизу"
+          }
+        }
+      }
+    },
+    "Поле справа" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Right margin"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Поле справа"
           }
         }
       }
@@ -18397,6 +19229,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Предыдущая глава"
+          }
+        }
+      }
+    },
+    "При выделении" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When selecting"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "При выделении"
           }
         }
       }
@@ -19297,6 +20145,22 @@
         }
       }
     },
+    "Пять цветов — маркер: нажмите на цвет, и текст закрашен. Справа — вид маркера: заливка, подчёркивание или волнистая линия. У закрашенного текста там кнопка «Убрать»." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The five colors are a marker: tap a color and the text is highlighted. On the right is the marker style: fill, underline or wavy line. For highlighted text there is a “Remove” button instead."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пять цветов — маркер: нажмите на цвет, и текст закрашен. Справа — вид маркера: заливка, подчёркивание или волнистая линия. У закрашенного текста там кнопка «Убрать»."
+          }
+        }
+      }
+    },
     "Раз в день, без спешки и счётчиков — просто повод уделить словам пару минут." : {
       "localizations" : {
         "en" : {
@@ -19485,6 +20349,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Разделы"
+          }
+        }
+      }
+    },
+    "Размер" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Size"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Размер"
           }
         }
       }
@@ -20225,6 +21105,38 @@
         }
       }
     },
+    "Сбросить страницу" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset page"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сбросить страницу"
+          }
+        }
+      }
+    },
+    "Сбросить цвет и размер" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset color and size"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сбросить цвет и размер"
+          }
+        }
+      }
+    },
     "Сбросить цвета?" : {
       "localizations" : {
         "en" : {
@@ -20525,6 +21437,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Сейчас"
+          }
+        }
+      }
+    },
+    "Сейчас включена прокрутка: номер страницы, время и заряд появятся в режиме страниц." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scroll mode is on now: the page number, time and battery will appear in page mode."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сейчас включена прокрутка: номер страницы, время и заряд появятся в режиме страниц."
           }
         }
       }
@@ -23185,6 +24113,38 @@
         }
       }
     },
+    "Содержание" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contents"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Содержание"
+          }
+        }
+      }
+    },
+    "Содержание и закладки" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contents and bookmarks"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Содержание и закладки"
+          }
+        }
+      }
+    },
     "Создать копию" : {
       "localizations" : {
         "en" : {
@@ -23341,6 +24301,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Сохранить тему"
+          }
+        }
+      }
+    },
+    "Сохранённая тема встанет первой в ряду тем. Долгое нажатие на неё — переименовать или удалить." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A saved theme comes first in the row of themes. Long-press it to rename or delete it."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сохранённая тема встанет первой в ряду тем. Долгое нажатие на неё — переименовать или удалить."
           }
         }
       }
@@ -24049,6 +25025,22 @@
         }
       }
     },
+    "Строка поиска там же, сверху: слово или фраза — все места в книге по главам, без учёта регистра. Нажатие — переход к месту, найденное подсвечено розовым." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The search field is there too, at the top: a word or a phrase — every place in the book by chapter, case-insensitive. Tap to go to the place; matches are highlighted in pink."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Строка поиска там же, сверху: слово или фраза — все места в книге по главам, без учёта регистра. Нажатие — переход к месту, найденное подсвечено розовым."
+          }
+        }
+      }
+    },
     "Таблица CSV" : {
       "localizations" : {
         "en" : {
@@ -24369,6 +25361,22 @@
         }
       }
     },
+    "Тема книги, шрифт, размер, интервал, переносы — то же, что кнопка «Вид» в читалке. Общее для всех книг. Кот живёт в домике справа внизу в Библиотеке и читалке: дважды коснитесь домика — выйдет." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Book theme, font, size, spacing, hyphenation — the same as the “Display” button in the reader. Shared by all books. The cat lives in a house at the bottom right of the Library and the reader: double-tap the house and it comes out."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Тема книги, шрифт, размер, интервал, переносы — то же, что кнопка «Вид» в читалке. Общее для всех книг. Кот живёт в домике справа внизу в Библиотеке и читалке: дважды коснитесь домика — выйдет."
+          }
+        }
+      }
+    },
     "Тема книги, шрифт, размер, интервал, переносы, страницы или лента — то же, что кнопка «Оформление» в читалке. Общее для всех книг." : {
       "localizations" : {
         "en" : {
@@ -24557,6 +25565,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Только для Kokoro на нейроядре; голос скачивается при первом чтении (~0,5 МБ). По оценке авторов Kokoro лучше всех звучат Default, Bella, Nicole и Emma, из этих — Aoede, Kore, Fenrir и Puck."
+          }
+        }
+      }
+    },
+    "Только те, кто уже встретился вам в книге. Дальше того места, где вы читаете, ничего не показываем." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only those you have already met in the book. Nothing beyond the place you are reading is shown."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Только те, кто уже встретился вам в книге. Дальше того места, где вы читаете, ничего не показываем."
           }
         }
       }
@@ -25537,6 +26561,22 @@
         }
       }
     },
+    "Упоминаний: %lld · впервые: глава %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mentions: %lld · first in chapter %lld"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Упоминаний: %lld · впервые: глава %lld"
+          }
+        }
+      }
+    },
     "Управление шрифтами" : {
       "localizations" : {
         "en" : {
@@ -25857,6 +26897,22 @@
         }
       }
     },
+    "Файлы .ttf, .otf, .ttc, .woff и .woff2 из «Файлов». Шрифты хранятся только на этом устройстве и появляются первыми в меню «Шрифт»." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : ".ttf, .otf, .ttc, .woff and .woff2 files from Files. Fonts are stored only on this device and come first in the “Font” menu."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Файлы .ttf, .otf, .ttc, .woff и .woff2 из «Файлов». Шрифты хранятся только на этом устройстве и появляются первыми в меню «Шрифт»."
+          }
+        }
+      }
+    },
     "Фокус" : {
       "localizations" : {
         "en" : {
@@ -26077,6 +27133,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Цвет"
+          }
+        }
+      }
+    },
+    "Цвет «Как в приложении» — светлый или тёмный. «Своя» — готовые сочетания или свои: яркость и оттенок фона и текста настраиваются ползунками." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Same as in the app” is a light or a dark page. “Custom” is ready-made combinations or your own: the brightness and tint of the background and text are set with sliders."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Цвет «Как в приложении» — светлый или тёмный. «Своя» — готовые сочетания или свои: яркость и оттенок фона и текста настраиваются ползунками."
           }
         }
       }
@@ -26705,6 +27777,22 @@
         }
       }
     },
+    "Чёрный фон ещё и бережёт заряд на iPhone с OLED-экраном." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A black background also saves battery on iPhones with an OLED screen."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чёрный фон ещё и бережёт заряд на iPhone с OLED-экраном."
+          }
+        }
+      }
+    },
     "Чёрный фон ночью" : {
       "localizations" : {
         "en" : {
@@ -27217,6 +28305,22 @@
         }
       }
     },
+    "Яркость" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Brightness"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Яркость"
+          }
+        }
+      }
+    },
     "Яркость и цвет" : {
       "localizations" : {
         "en" : {
@@ -27453,6 +28557,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "вы"
+          }
+        }
+      }
+    },
+    "вы здесь" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "you are here"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "вы здесь"
           }
         }
       }
@@ -29549,6 +30669,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "≈ %lld ч %lld мин"
+          }
+        }
+      }
+    },
+    "⏸ в полоске над кнопками — пауза, ▶️ — продолжение с того же слова." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⏸ in the bar above the buttons pauses, ▶️ continues from the same word."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⏸ в полоске над кнопками — пауза, ▶️ — продолжение с того же слова."
+          }
+        }
+      }
+    },
+    "⏸ в полоске над кнопками — пауза, ▶️ — продолжение с того же слова. Нажатие на слово тоже ставит паузу и открывает карточку; «Читать вслух с этого слова» в ней — чтение с этого места." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⏸ in the bar above the buttons pauses, ▶️ continues from the same word. Tapping a word also pauses and opens the card; “Read aloud from this word” in it starts reading from that place."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⏸ в полоске над кнопками — пауза, ▶️ — продолжение с того же слова. Нажатие на слово тоже ставит паузу и открывает карточку; «Читать вслух с этого слова» в ней — чтение с этого места."
           }
         }
       }

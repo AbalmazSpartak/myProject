@@ -106,6 +106,8 @@ extension NoteColor {
 struct NoteMark: Equatable {
     let range: NSRange
     let color: Color
+    /// Какой это цвет маркера — на нём галочка в карточке выделения; nil — заметка из старой версии, без цвета
+    var noteColor: NoteColor?
     var style: NoteStyle = .fill
     /// Линия подчёркивания — сам цвет, без прозрачности подложки
     var lineColor: Color = .clear

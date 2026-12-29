@@ -37,7 +37,7 @@ extension ReaderSettings {
 }
 
 extension ReaderSpacing {
-    /// Те же кнопки в «Оформлении» ставят интервал числом
+    /// Кнопки «Между строками» в «Виде» ставят интервал числом
     var lineHeight: Double {
         switch self {
         case .tight: 1.1

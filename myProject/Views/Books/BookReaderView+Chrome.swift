@@ -11,10 +11,10 @@ extension BookReaderView {
         return numbering.listTitle(for: chapterIndex, title: chapter.title)
     }
 
-    /// Шапка: назад, чтение вслух, рисование, остальное — в «…». Названия главы нет: оно в тонкой строке, когда шапка спрятана
+    /// Шапка: назад, карандаш (на страницах), закладка, редкое — в «Ещё». Всё остальное — четыре кнопки внизу.
+    /// Названия главы нет: оно в тонкой строке, когда шапка спрятана
     @ViewBuilder
     var header: some View {
-        // Без названия главы: оглавление — в «Меню»
         if AppDesign.isGlass {
             glassButtonsBar
                 .padding(.horizontal, 12)
@@ -54,7 +54,7 @@ extension BookReaderView {
         style.colorScheme.map { $0 == .dark }
     }
 
-    /// Левая часть шапки: назад, чтение вслух, ход добавления книги
+    /// Левая часть шапки: назад, ход добавления книги
     @ViewBuilder
     private var leadingButtons: some View {
         Button(action: leave) {
@@ -65,69 +65,26 @@ extension BookReaderView {
                 .contentShape(Rectangle())
         }
         .accessibilityLabel("Книги")
-        // Выпуск-читалка (AppScope): чтения вслух нет
-        if AppScope.hasVoice {
-            Button(action: toggleListening) {
-                if listeningIsLoading {
-                    // Голос готовит фразу или грузится запись — нажатие ставит на паузу, как обычно
-                    ProgressView()
-                        .tint(style.text)
-                        .frame(width: 26, height: 26)
-                } else {
-                    Image(systemName: listeningIsPlaying ? "pause.circle.fill" : "play.circle.fill")
-                        .scaledFont(size: 24)
-                        .foregroundColor(style.text)
-                }
-            }
-            .accessibilityLabel(listeningIsPlaying ? "Пауза" : "Слушать")
-        }
-        // Добавляется книга (файл из «Поделиться» или «Файлов»): ход — здесь, у ▶, а не окном поверх текста
+        // Добавляется книга (файл из «Поделиться» или «Файлов»): ход — здесь, а не окном поверх текста
         if BookImportProgress.shared.isRunning {
             BookImportCapsule(color: style.text)
         }
     }
 
-    /// Правая часть шапки: быстрое действие, рисование, режим чтения, «…»
+    /// Правая часть шапки: рисование, закладка, «Ещё»
     @ViewBuilder
     private var trailingButtons: some View {
-        // Выделил и отпустил палец — сразу выбранное действие, без меню выделения
-        ReaderQuickActionButton(color: style.text)
         // Рисование — только на страницах: в прокрутке нет постоянных мест для рисунков
         if style.layout == .pages {
             Button(action: startDrawing) {
-                Image(systemName: "pencil.tip.crop.circle")
-                    .scaledFont(size: 22)
-                    .foregroundColor(style.text)
+                headerIcon("pencil.tip.crop.circle")
             }
             .accessibilityLabel("Рисовать на странице")
         }
-        readingModeMenu
+        ReaderBookmarkButton(color: style.text, current: { currentBookmark }, action: toggleBookmark)
         LXMenu {
-            if AppScope.hasVoice {
-                Button { isShowingPlayer = true } label: {
-                    Label("Плеер", systemImage: "headphones")
-                }
-            }
-            Button { isShowingNames = true } label: {
-                Label("Герои и места", systemImage: "person.2")
-            }
-            if let current = currentBookmark {
-                Button(role: .destructive) { removeBookmark(current) } label: {
-                    Label("Убрать закладку", systemImage: "bookmark.slash")
-                }
-            } else {
-                Button {
-                    bookmarkNote = ""
-                    isAddingBookmark = true
-                } label: {
-                    Label("Добавить закладку", systemImage: "bookmark")
-                }
-            }
-            Button { isShowingBookmarks = true } label: {
-                Label("Закладки и заметки", systemImage: "list.bullet.rectangle")
-            }
             Button(action: newPageSketch) {
-                Label("Новая рукописная заметка", systemImage: "pencil.and.scribble")
+                Label("Рукописная заметка", systemImage: "pencil.and.scribble")
             }
             if style.layout == .pages, !bookInk.isEmpty {
                 Button { inkHidden.toggle() } label: {
@@ -140,12 +97,19 @@ extension BookReaderView {
                 }
             }
             translationMenu
+            ReaderQuickActionMenu()
         } label: {
-            Image(systemName: "ellipsis.circle")
-                .scaledFont(size: 22)
-                .foregroundColor(style.text)
+            headerIcon("ellipsis.circle")
         }
         .accessibilityLabel("Ещё")
+    }
+
+    private func headerIcon(_ name: String) -> some View {
+        Image(systemName: name)
+            .scaledFont(size: 22)
+            .foregroundColor(style.text)
+            .frame(minWidth: 30, minHeight: 34)
+            .contentShape(Rectangle())
     }
 
     @ViewBuilder
@@ -175,12 +139,7 @@ extension BookReaderView {
 
     /// Высота места под шапку
     static let barHeight: CGFloat = 50
-    /// «Оформление» и «Настройки»: сразу на 70% экрана, тянутся во весь, ниже не сворачиваются (решение пользователя 2026-12-29)
-    static let panelDetents: Set<PresentationDetent> = [panelBrowseDetent, .large]
-    /// До этой высоты книга над окном видна и листается — правки сразу на странице
-    static let panelBrowseDetent = PresentationDetent.fraction(0.7)
-
-    /// Шапка спрятана — тонкая строка с названием главы (выключается в Настройках → Макет); нажатие возвращает шапку
+    /// Шапка спрятана — тонкая строка с названием главы (выключается в «Вид» → «Страница»); нажатие возвращает шапку
     var compactTitle: some View {
         Text(style.page.showsChapterTitle ? chapterHeadline : "")
             .scaledFont(size: AppDesign.isSketch ? 14 : 12, weight: .medium, design: AppDesign.isSketch ? .rounded : .default)
@@ -196,6 +155,11 @@ extension BookReaderView {
 
     func toggleChrome() {
         ReadingTime.shared.touched()
+        // Над окном «Вид» видна книга — нажатие на неё закрывает окно
+        if isShowingLook {
+            isShowingLook = false
+            return
+        }
         setChromeHidden(!isChromeHidden)
     }
 
@@ -235,128 +199,40 @@ extension BookReaderView {
         .scaledFont(size: 16, weight: .semibold)
     }
 
-    // MARK: - Меню чтения
+    // MARK: - Содержание
 
-    var readerMenu: some View {
-        ReaderMenuSheet(
-            bookTitle: book.title,
-            chapterTitles: chapters.indices.map { numbering.listTitle(for: $0, title: chapters[$0].title) },
-            currentChapter: chapterIndex,
-            isNight: isNight,
-            hasBookmark: currentBookmark != nil,
-            onStyleChange: { style = .current(book: book.id) },
-            onSearch: { query in
-                pendingMenuAction = { searchQuery = query; isShowingSearch = true }
-                isShowingMenu = false
-            },
-            onChapter: { index in
-                go(to: index)
-                isShowingMenu = false
-            },
-            onAllChapters: {
-                pendingMenuAction = { isShowingContents = true }
-                isShowingMenu = false
-            },
-            onToggleDayNight: { toggleDayNight() },
-            onBookmark: {
-                if let current = currentBookmark {
-                    removeBookmark(current)
-                } else {
-                    pendingMenuAction = { bookmarkNote = ""; isAddingBookmark = true }
-                }
-                isShowingMenu = false
-            },
-            onBookmarks: {
-                pendingMenuAction = { isShowingBookmarks = true }
-                isShowingMenu = false
-            }
-        )
-        .appThemedColorScheme()
+    /// Кнопка «Содержание»: главы, пометки, герои и поиск. Прошлый поиск остаётся, только если из него ушли смотреть найденное место
+    private func openContents() {
+        if !returnsToSearch { searchQuery = "" }
+        returnsToSearch = false
+        isShowingContents = true
     }
 
-    // MARK: - Оглавление
+    /// «Найти» у выделенного — сразу найденное в книге
+    func search(_ text: String) {
+        searchQuery = text
+        isShowingContents = true
+    }
 
     var contents: some View {
-        NavigationStack {
-            Group {
-                if AppDesign.isSketch {
-                    sketchContents
-                } else {
-                    classicContents
-                }
-            }
-            .background(Color.brandBackground.ignoresSafeArea())
-            .navigationTitle("Оглавление")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Готово") { isShowingContents = false }
-                        .fontWeight(.bold)
-                }
-            }
-        }
-        .appThemedColorScheme()
+        ReaderContentsSheet(book: book, chapters: chapters, numbering: numbering, currentChapter: chapterIndex,
+                            position: max(book.furthest, book.position), isPaged: style.layout == .pages,
+                            tab: $contentsTab, query: $searchQuery, names: $bookNames,
+                            onChapter: { go(to: $0) },
+                            onMark: { paragraph, location in pendingMarksAction = { open(paragraph, location: location) } },
+                            onSketch: { id in pendingMarksAction = { openSketch(id) } },
+                            onPlace: jump,
+                            onResult: { result in
+                                returnsToSearch = true
+                                jump(to: result)
+                            },
+                            onPageSearch: { mark.pageQuery = $0 })
+            .appThemedColorScheme()
     }
 
-    private var classicContents: some View {
-        List(chapters.indices, id: \.self) { index in
-            Button {
-                go(to: index)
-                isShowingContents = false
-            } label: {
-                HStack {
-                    Text(numbering.listTitle(for: index, title: chapters[index].title))
-                        .foregroundColor(.brandDark)
-                        .lineLimit(2)
-                    Spacer()
-                    if index == chapterIndex {
-                        Image(systemName: "bookmark.fill")
-                            .foregroundColor(Color.brandTint)
-                    }
-                }
-            }
-            .lxRowPlate()
-        }
-        .brandListBackground()
-    }
-
-    /// «Скетч»: главы одной группой с контуром, текущая — жёлтой плашкой
-    private var sketchContents: some View {
-        ScrollView {
-            LXGroup {
-                ForEach(chapters.indices, id: \.self) { index in
-                    let isCurrent = index == chapterIndex
-                    Button {
-                        go(to: index)
-                        isShowingContents = false
-                    } label: {
-                        HStack(spacing: 10) {
-                            Text(numbering.listTitle(for: index, title: chapters[index].title))
-                                .scaledFont(size: 16, weight: isCurrent ? .bold : .regular, design: .serif)
-                                .foregroundStyle(Color.brandDark)
-                                .multilineTextAlignment(.leading)
-                                .lineLimit(2)
-                            Spacer(minLength: 8)
-                            if isCurrent {
-                                Image(systemName: "bookmark.fill").scaledFont(size: 13).foregroundStyle(Color.brandDark)
-                            }
-                        }
-                        .padding(.horizontal, 16)
-                        .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
-                        .background(isCurrent ? NewStyle.yellow.opacity(0.55) : Color.clear)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-            .padding(.horizontal, 20)
-            .padding(.vertical, 16)
-        }
-        .background(Color.brandBackground.ignoresSafeArea())
-    }
     // MARK: - Нижняя панель
 
-    /// Прогресс по всей книге и быстрые кнопки: тема, оглавление, поиск, закладки
+    /// Место в книге и четыре кнопки: Содержание, Слушать, Режим, Вид (макет — design/stream-reader-menu)
     var bottomBar: some View {
         let total = max(book.paragraphCount, 1)
         let fraction = barDrag ?? min(Double(book.position) / Double(total), 1)
@@ -389,29 +265,14 @@ extension BookReaderView {
                     .accessibilityLabel("Запись озвучки \(Int((job.fraction * 100).rounded())) процентов")
                 }
             }
-            HStack(spacing: 0) {
-                // Поиск, закладки и оглавление — в «Меню»
-                barButton("list.bullet", String(localized: "Меню")) { isShowingMenu = true }
-                // Без подписи: яркость, тема, шрифт и листание — окно «Оформление» на треть экрана
-                Button { isShowingAppearance = true } label: {
-                    Image(systemName: "sun.max")
-                        .scaledFont(size: 24)
-                        .foregroundColor(style.text.opacity(0.85))
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Оформление")
-                // Настройки чтения по вкладкам; пока одна — «Шрифт»
-                Button { isShowingSettings = true } label: {
-                    Image(systemName: "gearshape")
-                        .scaledFont(size: 24)
-                        .foregroundColor(style.text.opacity(0.85))
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Настройки")
+            HStack(alignment: .top, spacing: 0) {
+                Button(action: openContents) { barLabel("list.bullet", String(localized: "Содержание")) }
+                    .buttonStyle(.plain)
+                // Выпуск без озвучки (AppScope) — без кнопки
+                if AppScope.hasVoice { listenButton }
+                readingModeMenu
+                Button { isShowingLook = true } label: { barLabel("textformat.size", String(localized: "Вид")) }
+                    .buttonStyle(.plain)
             }
         }
         .padding(.horizontal, AppDesign.isGlass ? 18 : 20)
@@ -425,13 +286,17 @@ extension BookReaderView {
                 EmptyView()
             } else if AppDesign.isSketch {
                 // «Скетч»: вместо тени — тонкая линия сверху
-                style.background.ignoresSafeArea(edges: .bottom)
+                style.background.padding(.bottom, -Self.barTail)
                     .overlay(alignment: .top) { Rectangle().fill(style.text).frame(height: 1.5) }
             } else {
-                style.background.shadow(color: .black.opacity(0.12), radius: 6, y: -2).ignoresSafeArea(edges: .bottom)
+                style.background.padding(.bottom, -Self.barTail).shadow(color: .black.opacity(0.12), radius: 6, y: -2)
             }
         }
     }
+
+    /// Фон нижней панели — до края экрана, под полоску «Домой»: ignoresSafeArea здесь не срабатывал,
+    /// и в «Прокрутке» под панелью виднелась строка книги
+    private static let barTail: CGFloat = 60
 
     /// Мини-плеер по холсту: кнопка паузы, полоса прогресса главы с подписью, скорость. Нажатие на полосу — полный плеер
     var miniPlayer: some View {
@@ -480,50 +345,61 @@ extension BookReaderView {
         .modifier(GlassMiniPlayer(isOn: AppDesign.isGlass, tint: style.background, tintIsDark: pageIsDark))
     }
 
-    private func barButton(_ icon: String, _ title: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            VStack(spacing: 4) {
-                Image(systemName: icon)
-                    .scaledFont(size: 20)
-                Text(title)
-                    .scaledFont(size: 12)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-            }
-            .foregroundColor(style.text.opacity(0.85))
-            .frame(maxWidth: .infinity)
-            .contentShape(Rectangle())
+    /// «Слушать» — чтение начинается сразу, над панелью появляется мини-плеер (нажатие на него — плеер); «Стоп» убирает его
+    private var listenButton: some View {
+        let isOn = showsMiniPlayer
+        return Button {
+            if isOn { stopListening() } else { startListening() }
+        } label: {
+            barLabel(isOn ? "stop.circle.fill" : "play.circle.fill", isOn ? String(localized: "Стоп") : String(localized: "Слушать"),
+                     size: 24, color: isOn && !AppDesign.isSketch ? Color.brandTint : nil)
         }
         .buttonStyle(.plain)
     }
 
-    /// Кнопка режима чтения: значок — текущий режим. Страницы и прокрутка — то же, что в «Оформлении»;
-    /// автопрокрутка — с открытой страницы, быстрое чтение — окно «с какого места»; абзац — пока серый, «Скоро»
+    /// Кнопка нижней панели: значок и подпись под ним. Значки одной высоты — подписи в одну линию
+    private func barLabel(_ icon: String, _ title: String, size: CGFloat = 21, color: Color? = nil) -> some View {
+        VStack(spacing: 4) {
+            Image(systemName: icon)
+                .scaledFont(size: size)
+                .frame(minHeight: 27)
+            Text(title)
+                .scaledFont(size: 12, weight: .medium)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+        }
+        .foregroundColor(color ?? style.text.opacity(0.85))
+        .padding(.horizontal, 2)
+        .frame(maxWidth: .infinity, minHeight: 46)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(title)
+    }
+
+    /// Кнопка режима чтения: значок — текущий режим. Автопрокрутка — с открытой страницы, быстрое чтение — окно «с какого места»
     private var readingModeMenu: some View {
         LXMenu {
-            LXMenuPicker(title: String(localized: "Режим чтения"), selection: layoutBinding, options: ReaderLayout.allCases) { layout in
+            LXMenuPicker(title: String(localized: "Режим"), selection: layoutBinding, options: ReaderLayout.allCases) { layout in
                 Label(layout.title, systemImage: layout.icon)
             }
             Section {
                 Button(action: startAutoScroll) {
                     Label("Автопрокрутка", systemImage: "play.square")
                 }
-                comingSoon("Режим абзаца", icon: "text.alignleft")
                 Button { isChoosingRSVP = true } label: {
-                    Label("Режим быстрого чтения", systemImage: "hare")
+                    Label("Быстрое чтение", systemImage: "hare")
                 }
-            }
-            Section {
                 Button { isShowingAmbient = true } label: {
                     Label("Фоновые звуки", systemImage: AmbientPlayer.shared.isPlaying ? "speaker.wave.2" : "cloud.rain")
                 }
             }
         } label: {
-            Image(systemName: style.layout.icon)
-                .scaledFont(size: 21)
-                .foregroundColor(style.text)
+            barLabel(style.layout.icon, String(localized: "Режим"))
         }
-        .accessibilityLabel("Режим чтения")
+        // Меню открывается вверх: без этого iPhone поставил бы пункты в обратном порядке
+        .menuOrder(.fixed)
+        .buttonStyle(.plain)
+        .accessibilityValue(style.layout.title)
     }
 
     /// Автопрокрутка с открытой страницы: голос и рисование останавливаются, шапка прячется
@@ -548,18 +424,6 @@ extension BookReaderView {
         if livePlayer.isPlaying { livePlayer.pause() }
     }
 
-    private func comingSoon(_ title: LocalizedStringKey, icon: String) -> some View {
-        Button {} label: {
-            Label {
-                Text(title)
-                Text("Скоро")
-            } icon: {
-                Image(systemName: icon)
-            }
-        }
-        .disabled(true)
-    }
-
     private var layoutBinding: Binding<ReaderLayout> {
         Binding(
             get: { style.layout },
@@ -574,12 +438,45 @@ extension BookReaderView {
 
     /// День и ночь перестраивают главу только при включённой подсветке правил: цвета подсветки зависят от темы, а сам текст — нет
     var themeSwitchID: String { style.phonics == nil && !style.showsStatus ? "" : String(isNight) }
+}
 
-    /// «Ночь» ↔ «День» (из окна «Меню»): тёмная тема — «Ночь», светлая — «Бумага»; прочие настройки оформления остаются
-    private func toggleDayNight() {
-        let next: ReaderTheme = isNight ? .paper : .night
-        UserDefaults.standard.set(next.rawValue, forKey: ReaderSettings.themeKey)
-        style = .current(book: book.id)
+/// Закладка в шапке: одно нажатие ставит её на открытое место, второе снимает; закрашена — здесь уже есть закладка.
+/// Отдельно от шапки: место на странице меняется при листании, и перерисовывается только кнопка
+private struct ReaderBookmarkButton: View {
+    let color: Color
+    let current: () -> BookBookmark?
+    let action: () -> Void
+
+    var body: some View {
+        let isOn = current() != nil
+        Button(action: action) {
+            Image(systemName: isOn ? "bookmark.fill" : "bookmark")
+                .scaledFont(size: 21)
+                .foregroundColor(color)
+                .frame(minWidth: 30, minHeight: 34)
+                .contentShape(Rectangle())
+        }
+        .accessibilityLabel(isOn ? "Убрать закладку" : "Добавить закладку")
+    }
+}
+
+/// Только что поставили закладку — несколько секунд под ней можно нажать «Добавить заметку»
+struct ReaderBookmarkHint: View {
+    let text: Color
+    let background: Color
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Label("Добавить заметку", systemImage: "square.and.pencil")
+                .scaledFont(size: 14, weight: .semibold)
+                .foregroundStyle(background)
+                .padding(.horizontal, 14)
+                .frame(minHeight: 40)
+                .background(text.opacity(0.9), in: Capsule())
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
     }
 }
 
@@ -596,7 +493,8 @@ private struct GlassMiniPlayer: ViewModifier {
                 .padding(.leading, 7)
                 .padding(.trailing, 18)
                 .padding(.vertical, 7)
-                .glassSurface(.regular, in: Capsule(), tint: tint, tintIsDark: tintIsDark)
+                // Плотное: полоска тонкая, строки книги под ней мешали бы читать подпись
+                .glassSurface(.thick, in: Capsule(), tint: tint, tintIsDark: tintIsDark)
                 .frame(maxWidth: 600)
                 .padding(.horizontal, 10)
                 .padding(.bottom, 6)
