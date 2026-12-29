@@ -129,10 +129,13 @@ struct ReaderSelectionCard: View {
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         // «Стекло» — обычная стеклянная панель с тоном страницы
         .glassOr(.regular, in: RoundedRectangle(cornerRadius: 26, style: .continuous)) {
-            $0.background(Color.cardBackground, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+            // Тень — у подложки: у всей карточки она легла бы и на кнопки внутри
+            $0.background {
+                RoundedRectangle(cornerRadius: 26, style: .continuous).fill(Color.cardBackground)
+                    .shadow(color: .black.opacity(sketch ? 0 : 0.16), radius: 14, y: 4)
+            }
                 .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).stroke(sketch ? Color.clear : Color.brandBorder, lineWidth: 1))
                 .sketchFrame(sketch, radius: 26, shadow: NewStyle.blue, offset: 3)
-                .shadow(color: .black.opacity(sketch ? 0 : 0.16), radius: 14, y: 4)
         }
         .translationTask(config) { session in
             isTranslating = true
