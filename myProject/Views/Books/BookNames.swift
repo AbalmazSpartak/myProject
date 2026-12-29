@@ -91,7 +91,7 @@ nonisolated enum BookNames {
             guard let first = entry.first else { return nil }
             return BookName(id: 0, name: entry.words.joined(separator: " "), positions: entry.positions.sorted(), first: first)
         }
-        .sorted { $0.positions.count > $1.positions.count }
+        .sorted { isBefore($0, $0.positions.count, $1, $1.positions.count) }
         .prefix(limit)
         return result.enumerated().map { BookName(id: $0.offset, name: $0.element.name, positions: $0.element.positions, first: $0.element.first) }
     }
@@ -102,7 +102,14 @@ nonisolated enum BookNames {
             let count = name.positions.prefix { $0 <= position }.count
             return count >= 1 ? (name, count) : nil
         }
-        .sorted { $0.count > $1.count }
+        .sorted { isBefore($0.name, $0.count, $1.name, $1.count) }
+    }
+
+    /// Чаще встречается — выше; поровну — кто встретился раньше. Иначе порядок был бы случайным, каждый раз другим
+    private static func isBefore(_ a: BookName, _ countA: Int, _ b: BookName, _ countB: Int) -> Bool {
+        if countA != countB { return countA > countB }
+        let placeA = a.positions.first ?? .max, placeB = b.positions.first ?? .max
+        return placeA == placeB ? a.name < b.name : placeA < placeB
     }
 
     private static func isTitle(_ word: String) -> Bool {

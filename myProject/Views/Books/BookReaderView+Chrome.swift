@@ -360,13 +360,18 @@ extension BookReaderView {
     /// Кнопка нижней панели: значок и подпись под ним. Значки одной высоты — подписи в одну линию
     private func barLabel(_ icon: String, _ title: String, size: CGFloat = 21, color: Color? = nil) -> some View {
         VStack(spacing: 4) {
-            Image(systemName: icon)
-                .scaledFont(size: size)
+            // Место — по самому высокому значку (он растёт с крупным текстом iPhone), сам значок — посередине
+            Image(systemName: "book.pages")
+                .scaledFont(size: 21)
+                .hidden()
                 .frame(minHeight: 27)
+                .overlay { Image(systemName: icon).scaledFont(size: size).fixedSize() }
             Text(title)
                 .scaledFont(size: 12, weight: .medium)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
+                // Как у вкладок iPhone: иначе при крупном тексте «Вид» вырастает, а «Содержание» ужимается
+                .dynamicTypeSize(...DynamicTypeSize.xLarge)
         }
         .foregroundColor(color ?? style.text.opacity(0.85))
         .padding(.horizontal, 2)

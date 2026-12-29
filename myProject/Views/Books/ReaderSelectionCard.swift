@@ -442,13 +442,17 @@ struct ReaderSelectionCard: View {
 
     private func actionLabel(_ icon: String, _ title: String) -> some View {
         VStack(spacing: 4) {
-            Image(systemName: icon)
+            // Место — по самому высокому значку: подписи в одну линию и при крупном тексте iPhone
+            Image(systemName: "doc.on.doc")
                 .scaledFont(size: 20)
+                .hidden()
                 .frame(minHeight: 25)
+                .overlay { Image(systemName: icon).scaledFont(size: 20).fixedSize() }
             Text(title)
                 .scaledFont(size: 12, weight: .medium)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
+                .dynamicTypeSize(...DynamicTypeSize.large)
         }
         .foregroundStyle(Color.brandDark)
         .padding(.horizontal, 1)

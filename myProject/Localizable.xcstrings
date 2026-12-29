@@ -6054,7 +6054,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Characters and places"
+            "value" : "Characters"
           }
         },
         "ru" : {
@@ -11574,7 +11574,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The “Contents” button at the bottom: “Chapters”, “Marks” — all bookmarks, notes and drawings in the book, “Characters and places” — who you have already met in the book and how many times."
+            "value" : "The “Contents” button at the bottom: “Chapters”, “Marks” — all bookmarks, notes and drawings in the book, “Characters” — who and what you have already met in the book and how many times."
           }
         },
         "ru" : {
