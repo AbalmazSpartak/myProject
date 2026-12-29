@@ -175,10 +175,8 @@ extension BookReaderView {
 
     /// Высота места под шапку
     static let barHeight: CGFloat = 50
-    /// «Настройки»: открываются на треть экрана, тянутся до 70% и во весь экран
-    static let panelDetents: Set<PresentationDetent> = [.fraction(0.36), panelBrowseDetent, .large]
-    /// «Оформление»: сразу на 70% экрана, ниже не сворачивается (решение пользователя 2026-12-29)
-    static let lookDetents: Set<PresentationDetent> = [panelBrowseDetent, .large]
+    /// «Оформление» и «Настройки»: сразу на 70% экрана, тянутся во весь, ниже не сворачиваются (решение пользователя 2026-12-29)
+    static let panelDetents: Set<PresentationDetent> = [panelBrowseDetent, .large]
     /// До этой высоты книга над окном видна и листается — правки сразу на странице
     static let panelBrowseDetent = PresentationDetent.fraction(0.7)
 
