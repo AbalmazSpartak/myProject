@@ -112,7 +112,7 @@ private struct ReaderProfileView: View {
                     switch section {
                     case .account:
                         ProfileAccountTab()
-                    case .stats:
+                    case .stats, .assistant:
                         readingStats
                     }
                 }

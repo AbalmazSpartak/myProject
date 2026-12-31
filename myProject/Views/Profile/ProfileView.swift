@@ -40,7 +40,7 @@ struct ProfileView: View {
                 case .account:
                     ProfileAccountTab()
                         .padding(.horizontal, 20)
-                case .stats:
+                case .stats, .assistant:
                     StatsChartsView(introduced: introducedToday, streak: streak, best: bestStreak, week: streakWeek,
                                     vocabulary: vocabularyStatus, levels: levelProgress,
                                     days: studyDays, totals: studyTotals)

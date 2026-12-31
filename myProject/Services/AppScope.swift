@@ -31,6 +31,8 @@ nonisolated enum AppScope {
     static var hasWordCard: Bool { !isReaderApp }
     /// Кот в домике в Библиотеке и Читалке (позже — вопросы по книге коту, через ИИ). В Stream его нет
     static var hasCat: Bool { !isReaderApp }
+    /// Помощник по книге: читатель подключает свой ИИ (Claude, DeepSeek или другой) своим ключом. Пока только в Stream
+    static var hasAssistant: Bool { isReaderApp }
     /// «Мой уровень» английского в Настройках. В Stream его нет (решение пользователя 2026-12-13)
     static var hasLevelInSettings: Bool { !isReaderApp }
     /// Уровень книги (A1–C2) на её странице и окно «Уровень книги». В Stream его нет (решение пользователя 2026-12-29)

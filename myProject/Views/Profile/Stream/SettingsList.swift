@@ -4,6 +4,8 @@ import SwiftUI
 /// Экраны, которые открываются из списка настроек
 enum SettingsScreen: Hashable, Identifiable {
     case look, voice, backup, storage
+    /// Подключение ИИ; открыли с вкладки «Помощник» — сразу выбранный там сервис
+    case assistant(AssistantService?)
     #if DEBUG
     case developer
     #endif
@@ -17,6 +19,7 @@ enum SettingsScreen: Hashable, Identifiable {
         case .voice: VoiceSettingsView()
         case .backup: BackupView()
         case .storage: StorageView()
+        case .assistant(let service): AssistantConnectionView(service: service)
         #if DEBUG
         case .developer: DeveloperView().toolbar(.hidden, for: .tabBar)
         #endif
@@ -76,6 +79,9 @@ struct SettingsList: View {
         SettingsGroup(title: String(localized: "Настройки"), hasIcons: true) {
             SettingsLink(label: SettingsLabel(title: String(localized: "Оформление"), icon: "paintpalette", value: lookText)) { open(.look) }
             SettingsLink(label: SettingsLabel(title: String(localized: "Озвучка"), icon: "speaker.wave.2", value: voiceText)) { open(.voice) }
+            if AppScope.hasAssistant {
+                SettingsLink(label: SettingsLabel(title: String(localized: "Помощник"), icon: "sparkles", value: AssistantCenter.shared.summary)) { open(.assistant(nil)) }
+            }
             reminder
             SettingsMenu(title: String(localized: "При запуске"), icon: "house", value: launchScreen.shortTitle,
                          selection: $launchScreen, options: LaunchScreen.allCases) { Text($0.shortTitle) }

@@ -11,8 +11,8 @@
 ./scripts/ui-check/compare.sh build/ui-check/classic build/ui-check/glass
 ```
 
-- `run.sh <classic|sketch|glass> [папка]` ставит Stream на симулятор начисто (SIM_NAME, по умолчанию iPhone 17),
-  добавляет «Pride and Prejudice» (скачивается один раз в `build/ui-check/book`), открывает 27 экранов в светлой и тёмной
+- `run.sh <classic|sketch|glass> [папка]` ставит Stream на симулятор начисто (SIM_NAME, по умолчанию iPhone 18 Pro),
+  добавляет «Pride and Prejudice» (скачивается один раз в `build/ui-check/book`), открывает 29 экранов в светлой и тёмной
   теме и сохраняет `build/ui-check/<оформление>/{light,dark}/NN-экран.png` и `.controls.txt` — управление с подписями.
   Ошибки шагов (кнопка не нашлась) — в `problems-<темы>.txt`, выход 1.
 - `THEMES=dark ./scripts/ui-check/run.sh glass` — только одна тема. У каждого симулятора своя рабочая папка, поэтому проходы на разных

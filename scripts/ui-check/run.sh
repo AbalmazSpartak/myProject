@@ -8,7 +8,7 @@
 #
 # Перед запуском собери Stream для симулятора (CLAUDE.md, с -derivedDataPath build/DerivedData). Приложение ставится
 # начисто, книга — «Pride and Prejudice» с Project Gutenberg (скачивается один раз в build/ui-check/book).
-# Симулятор — SIM_NAME (по умолчанию iPhone 17, новейшая iOS).
+# Симулятор — SIM_NAME (по умолчанию iPhone 18 Pro, новейшая iOS).
 set -u
 DESIGN=${1:-classic}
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
@@ -22,13 +22,13 @@ BOOK=$ROOT/build/ui-check/book/pride-and-prejudice.epub
 FAILS=$OUT/problems-${(j:-:)THEMES}.txt
 
 [ -d "$APP" ] || { echo "Нет сборки для симулятора: $APP"; exit 1; }
-UDID=$(xcrun simctl list devices available -j | SIM_NAME="${SIM_NAME:-iPhone 17}" python3 -c '
+UDID=$(xcrun simctl list devices available -j | SIM_NAME="${SIM_NAME:-iPhone 18 Pro}" python3 -c '
 import json, os, sys
 name = os.environ["SIM_NAME"]
 devices = json.load(sys.stdin)["devices"]
 found = [(rt, d["udid"]) for rt, ds in devices.items() if "iOS" in rt for d in ds if d["name"] == name]
 print(sorted(found)[-1][1] if found else "")')
-[ -n "$UDID" ] || { echo "Нет симулятора «${SIM_NAME:-iPhone 17}»"; exit 1; }
+[ -n "$UDID" ] || { echo "Нет симулятора «${SIM_NAME:-iPhone 18 Pro}»"; exit 1; }
 
 # У каждого симулятора своя рабочая папка: проходы на разных симуляторах не мешают друг другу
 WORK=$ROOT/build/ui-check/work/$UDID
@@ -111,6 +111,8 @@ pass() {
        "tap Сменить" "wait 1.5" "screen $T/25-voices" "tap Закрыть" "wait 1.2" "tap Назад" "wait 1.2" \
        "tap Резервная копия" "wait 1.5" "screen $T/26-backup" "tap Назад" "wait 1.2" \
        "tap Место на iPhone" "wait 2" "screen $T/27-storage" "tap Назад" "wait 1.2" \
+       "tap Помощник, не подключён" "wait 1.5" "screen $T/28-assistant-connection" "tap Назад" "wait 1.2" \
+       "tap Помощник" "wait 1.2" "screen $T/29-assistant" "tap Общее" "wait 1" \
        "tap Библиотека" "wait 1.5"
 }
 
@@ -130,7 +132,7 @@ xcrun simctl shutdown $UDID
 
 count=0
 for theme in $THEMES; do count=$((count + $(ls $OUT/$theme/*.controls.txt 2>/dev/null | wc -l))); done
-want=$((27 * ${#THEMES}))
+want=$((29 * ${#THEMES}))
 echo "Экранов снято: $count из $want"
 if [ -s $FAILS ]; then echo "Шаги с ошибками ($FAILS):"; cat $FAILS; exit 1; fi
 [ "$count" = "$want" ] || exit 1

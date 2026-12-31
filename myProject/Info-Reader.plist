@@ -49,7 +49,7 @@
 		<true/>
 	</dict>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Доступ к локальной сети нужен, чтобы открыть домашнюю библиотеку (например, Calibre) по её адресу в вашей сети.</string>
+	<string>Доступ к локальной сети нужен, чтобы открыть домашнюю библиотеку (например, Calibre) или спросить модель ИИ на вашем компьютере по адресу в вашей сети.</string>
 	<key>UIFileSharingEnabled</key>
 	<true/>
 	<key>LSSupportsOpeningDocumentsInPlace</key>

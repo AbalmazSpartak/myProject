@@ -225,6 +225,54 @@
         }
       }
     },
+    "%@, конец" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, end"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, конец"
+          }
+        }
+      }
+    },
+    "%@, начало" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, beginning"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, начало"
+          }
+        }
+      }
+    },
+    "%@, середина" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, middle"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, середина"
+          }
+        }
+      }
+    },
     "%lld %@, без нормы" : {
       "localizations" : {
         "en" : {
@@ -897,6 +945,38 @@
         }
       }
     },
+    "ChatGPT, OpenRouter, домашний компьютер" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ChatGPT, OpenRouter, your own computer"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ChatGPT, OpenRouter, домашний компьютер"
+          }
+        }
+      }
+    },
+    "Claude делает компания Anthropic. Как она хранит присланное, сказано в её правилах." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude is made by Anthropic. Its policies explain how it stores what you send."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude делает компания Anthropic. Как она хранит присланное, сказано в её правилах."
+          }
+        }
+      }
+    },
     "EB Garamond и Source Sans 3" : {
       "localizations" : {
         "en" : {
@@ -1341,6 +1421,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Spectral и Golos Text"
+          }
+        }
+      }
+    },
+    "iPhone не смог сохранить ключ. Попробуйте ещё раз." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhone couldn’t save the key. Try again."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhone не смог сохранить ключ. Попробуйте ещё раз."
           }
         }
       }
@@ -2609,6 +2705,22 @@
         }
       }
     },
+    "Адрес" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Address"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Адрес"
+          }
+        }
+      }
+    },
     "Адрес или номер книги" : {
       "localizations" : {
         "en" : {
@@ -2669,6 +2781,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Адрес сайта или поиск"
+          }
+        }
+      }
+    },
+    "Адрес сервиса" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Service address"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Адрес сервиса"
           }
         }
       }
@@ -3825,6 +3953,38 @@
         }
       }
     },
+    "В разделе API keys нажмите Create key и скопируйте ключ: он показывается один раз." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Under API keys, tap Create key and copy the key: it’s shown only once."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В разделе API keys нажмите Create key и скопируйте ключ: он показывается один раз."
+          }
+        }
+      }
+    },
+    "В разделе API keys создайте ключ и скопируйте его." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Under API keys, create a key and copy it."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В разделе API keys создайте ключ и скопируйте его."
+          }
+        }
+      }
+    },
     "В разделе «Словари» отметьте уровни, части речи и темы. Слово попадает в тренировки, если отмечены и его уровень, и часть речи, и тема: например, A1 и только «Глаголы» — это глаголы уровня A1." : {
       "localizations" : {
         "en" : {
@@ -4673,6 +4833,38 @@
         }
       }
     },
+    "Войдите на platform.claude.com и пополните счёт в разделе Billing." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in at platform.claude.com and add credit under Billing."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Войдите на platform.claude.com и пополните счёт в разделе Billing."
+          }
+        }
+      }
+    },
+    "Войдите на platform.deepseek.com и пополните счёт в разделе Top up." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in at platform.deepseek.com and add credit under Top up."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Войдите на platform.deepseek.com и пополните счёт в разделе Top up."
+          }
+        }
+      }
+    },
     "Войти" : {
       "localizations" : {
         "en" : {
@@ -4701,6 +4893,70 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Волнистая линия"
+          }
+        }
+      }
+    },
+    "Вопрос получился слишком большим. Спросите о части поменьше." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The question came out too large. Ask about a smaller part."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вопрос получился слишком большим. Спросите о части поменьше."
+          }
+        }
+      }
+    },
+    "Вопросы и отрывки книги уходят в Anthropic, компанию, которая делает Claude." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questions and book passages go to Anthropic, the company that makes Claude."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вопросы и отрывки книги уходят в Anthropic, компанию, которая делает Claude."
+          }
+        }
+      }
+    },
+    "Вопросы и отрывки книги уходят в DeepSeek, его серверы в Китае." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questions and book passages go to DeepSeek, whose servers are in China."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вопросы и отрывки книги уходят в DeepSeek, его серверы в Китае."
+          }
+        }
+      }
+    },
+    "Вопросы и отрывки книги уходят на %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questions and book passages go to %@."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вопросы и отрывки книги уходят на %@."
           }
         }
       }
@@ -5057,6 +5313,22 @@
         }
       }
     },
+    "Вспоминает героев…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recalling the characters…"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вспоминает героев…"
+          }
+        }
+      }
+    },
     "Вставить" : {
       "localizations" : {
         "en" : {
@@ -5073,6 +5345,22 @@
         }
       }
     },
+    "Вставьте его в Stream." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paste it into Stream."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вставьте его в Stream."
+          }
+        }
+      }
+    },
     "Вставьте или наберите текст. Абзацы — через пустую строку, главы — строками «Глава 1», «Chapter 2»…" : {
       "localizations" : {
         "en" : {
@@ -5085,6 +5373,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Вставьте или наберите текст. Абзацы — через пустую строку, главы — строками «Глава 1», «Chapter 2»…"
+          }
+        }
+      }
+    },
+    "Вставьте ключ" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paste the key"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вставьте ключ"
           }
         }
       }
@@ -5261,6 +5565,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Вы остановились здесь"
+          }
+        }
+      }
+    },
+    "Вы остановились здесь: %@. Но книгу открывали и дальше: %@. Чтобы не выдать лишнего, помощник спрашивает." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You stopped here: %@. But the book has been opened further on: %@. The assistant asks so it doesn’t give anything away."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вы остановились здесь: %@. Но книгу открывали и дальше: %@. Чтобы не выдать лишнего, помощник спрашивает."
           }
         }
       }
@@ -6029,6 +6349,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Где искать"
+          }
+        }
+      }
+    },
+    "Где остановился" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Where I stopped"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Где остановился"
           }
         }
       }
@@ -6849,6 +7185,38 @@
         }
       }
     },
+    "Готовит закладку…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preparing a bookmark…"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Готовит закладку…"
+          }
+        }
+      }
+    },
+    "Готовит заметку…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preparing a note…"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Готовит заметку…"
+          }
+        }
+      }
+    },
     "Готовить голос заранее" : {
       "localizations" : {
         "en" : {
@@ -7393,6 +7761,22 @@
         }
       }
     },
+    "Для ответа нужно много текста. Это обойдётся примерно в %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The answer needs a lot of text. It will cost about %@."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Для ответа нужно много текста. Это обойдётся примерно в %@."
+          }
+        }
+      }
+    },
     "Для писем и записок" : {
       "localizations" : {
         "en" : {
@@ -7501,6 +7885,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Дмитрий"
+          }
+        }
+      }
+    },
+    "До какого места рассказывать?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How far can I tell?"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "До какого места рассказывать?"
           }
         }
       }
@@ -7665,6 +8065,22 @@
         }
       }
     },
+    "Добавить заметку?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add a note?"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Добавить заметку?"
+          }
+        }
+      }
+    },
     "Добавить каталог" : {
       "localizations" : {
         "en" : {
@@ -7789,6 +8205,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Добавленные"
+          }
+        }
+      }
+    },
+    "Добавьте книгу с текстом в «Библиотеке», и здесь можно будет спросить о ней. Комиксы и сканы из картинок помощник не читает." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add a book with text in Library, and you can ask about it here. The assistant can’t read comics or image-only scans."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Добавьте книгу с текстом в «Библиотеке», и здесь можно будет спросить о ней. Комиксы и сканы из картинок помощник не читает."
           }
         }
       }
@@ -8001,6 +8433,38 @@
         }
       }
     },
+    "Другой" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Other"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Другой"
+          }
+        }
+      }
+    },
+    "Другой сервис" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Another service"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Другой сервис"
+          }
+        }
+      }
+    },
     "Другой чтец (%lld записи)" : {
       "localizations" : {
         "en" : {
@@ -8029,6 +8493,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Другой чтец · записей: %lld"
+          }
+        }
+      }
+    },
+    "Думает…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thinking…"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Думает…"
           }
         }
       }
@@ -8849,6 +9329,38 @@
         }
       }
     },
+    "Закладка не поставлена" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bookmark not added"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Закладка не поставлена"
+          }
+        }
+      }
+    },
+    "Закладка поставлена" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bookmark added"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Закладка поставлена"
+          }
+        }
+      }
+    },
     "Закладка — «…» → «Добавить закладку». Заметка — выделите фразу долгим нажатием. Рисовать на странице — карандаш в шапке." : {
       "localizations" : {
         "en" : {
@@ -9073,6 +9585,22 @@
         }
       }
     },
+    "Заметка добавлена" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Note added"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Заметка добавлена"
+          }
+        }
+      }
+    },
     "Заметка к закладке" : {
       "localizations" : {
         "en" : {
@@ -9085,6 +9613,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Заметка к закладке"
+          }
+        }
+      }
+    },
+    "Заметка не добавлена" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Note not added"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Заметка не добавлена"
           }
         }
       }
@@ -9793,6 +10337,54 @@
         }
       }
     },
+    "ИИ отказался отвечать на этот вопрос. Попробуйте спросить иначе." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The AI declined to answer this question. Try asking it differently."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ИИ отказался отвечать на этот вопрос. Попробуйте спросить иначе."
+          }
+        }
+      }
+    },
+    "ИИ прислал пустой ответ." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The AI sent an empty answer."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ИИ прислал пустой ответ."
+          }
+        }
+      }
+    },
+    "ИИ слишком долго искал ответ. Попробуйте спросить точнее." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The AI searched for too long. Try a more specific question."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ИИ слишком долго искал ответ. Попробуйте спросить точнее."
+          }
+        }
+      }
+    },
     "ИИ-подсказка" : {
       "localizations" : {
         "en" : {
@@ -10385,6 +10977,22 @@
         }
       }
     },
+    "Ищет в книге…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Searching the book…"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ищет в книге…"
+          }
+        }
+      }
+    },
     "Ищу живую озвучку в LibriVox…" : {
       "localizations" : {
         "en" : {
@@ -10701,6 +11309,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Как приложение произносит слова: в карточках, тренировках и при нажатии на слово."
+          }
+        }
+      }
+    },
+    "Как сервис хранит присланное, сказано в его правилах." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The service’s policies explain how it stores what you send."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Как сервис хранит присланное, сказано в его правилах."
           }
         }
       }
@@ -11057,6 +11681,118 @@
         }
       }
     },
+    "Ключ" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Key"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ключ"
+          }
+        }
+      }
+    },
+    "Ключ для помощника" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A key for the assistant"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ключ для помощника"
+          }
+        }
+      }
+    },
+    "Ключ и отрывки книги уйдут только на этот адрес." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The key and book passages go only to this address."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ключ и отрывки книги уйдут только на этот адрес."
+          }
+        }
+      }
+    },
+    "Ключ лежит только на этом iPhone и не попадает в резервную копию." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The key stays only on this iPhone and isn’t included in backups."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ключ лежит только на этом iPhone и не попадает в резервную копию."
+          }
+        }
+      }
+    },
+    "Ключ останется только на этом iPhone." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The key stays only on this iPhone."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ключ останется только на этом iPhone."
+          }
+        }
+      }
+    },
+    "Ключ удалится с iPhone. Разговоры о книгах останутся." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The key will be removed from this iPhone. Your chats about books will stay."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ключ удалится с iPhone. Разговоры о книгах останутся."
+          }
+        }
+      }
+    },
+    "Ключ — длинная строка вроде пароля. По ней сервис узнаёт вас и списывает деньги за вопросы с вашего счёта." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A key is a long string, like a password. The service uses it to recognize you and charge your account for questions."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ключ — длинная строка вроде пароля. По ней сервис узнаёт вас и списывает деньги за вопросы с вашего счёта."
+          }
+        }
+      }
+    },
     "Книг пока нет. Добавьте первую в «Подписках»." : {
       "localizations" : {
         "en" : {
@@ -11309,6 +12045,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Книга, которую вы слушали последней: нажмите, чтобы продолжить озвучку."
+          }
+        }
+      }
+    },
+    "Книга: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Book: %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Книга: %@"
           }
         }
       }
@@ -12049,6 +12801,22 @@
         }
       }
     },
+    "Кто есть кто" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Who’s who"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Кто есть кто"
+          }
+        }
+      }
+    },
     "Кто читает — кнопка справа вверху: нейроголоса и «Живой голос», если у книги есть запись LibriVox. ▶️ в списке — послушать голос, не меняя его." : {
       "localizations" : {
         "en" : {
@@ -12769,6 +13537,70 @@
         }
       }
     },
+    "Модели на своём компьютере ключ не нужен." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A model on your own computer doesn’t need a key."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Модели на своём компьютере ключ не нужен."
+          }
+        }
+      }
+    },
+    "Модель" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Model"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Модель"
+          }
+        }
+      }
+    },
+    "Модель должна уметь пользоваться инструментами (tools), иначе она не сможет заглянуть в книгу." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The model must support tools, or it won’t be able to look inside the book."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Модель должна уметь пользоваться инструментами (tools), иначе она не сможет заглянуть в книгу."
+          }
+        }
+      }
+    },
+    "Модель на своём компьютере, например в Ollama или LM Studio: ключ не нужен, адрес вида 192.168.1.5:11434/v1. Компьютер и iPhone должны быть в одной сети Wi-Fi." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A model on your own computer, for example in Ollama or LM Studio: no key needed, the address looks like 192.168.1.5:11434/v1. The computer and iPhone must be on the same Wi-Fi network."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Модель на своём компьютере, например в Ollama или LM Studio: ключ не нужен, адрес вида 192.168.1.5:11434/v1. Компьютер и iPhone должны быть в одной сети Wi-Fi."
+          }
+        }
+      }
+    },
     "Можно оставить пустым" : {
       "localizations" : {
         "en" : {
@@ -13117,6 +13949,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "На странице не нашлась ссылка «Следующая глава» — в книге одна эта страница."
+          }
+        }
+      }
+    },
+    "На счету сервиса закончились деньги. Пополните его на сайте сервиса." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your account with the service is out of credit. Add more on the service’s website."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На счету сервиса закончились деньги. Пополните его на сайте сервиса."
           }
         }
       }
@@ -13873,6 +14721,38 @@
         }
       }
     },
+    "Начать новый" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start new"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Начать новый"
+          }
+        }
+      }
+    },
+    "Начать новый разговор?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start a new chat?"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Начать новый разговор?"
+          }
+        }
+      }
+    },
     "Начать с того места, где вы сейчас читаете" : {
       "localizations" : {
         "en" : {
@@ -13997,6 +14877,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Не знаю"
+          }
+        }
+      }
+    },
+    "Не надо" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No, thanks"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не надо"
           }
         }
       }
@@ -14769,6 +15665,22 @@
         }
       }
     },
+    "Нет связи с сервисом. Проверьте интернет." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can’t reach the service. Check your internet connection."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нет связи с сервисом. Проверьте интернет."
+          }
+        }
+      }
+    },
     "Нет слов" : {
       "localizations" : {
         "en" : {
@@ -14829,6 +15741,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Нижнее поле (пт)"
+          }
+        }
+      }
+    },
+    "Никому не показывайте ключ. На сайте сервиса можно поставить предел трат, а ключ в любой момент удалить." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Don’t show the key to anyone. On the service’s website you can set a spending limit and delete the key at any time."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Никому не показывайте ключ. На сайте сервиса можно поставить предел трат, а ключ в любой момент удалить."
           }
         }
       }
@@ -15085,6 +16013,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Новый пароль · не короче %lld символов"
+          }
+        }
+      }
+    },
+    "Новый разговор" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New chat"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Новый разговор"
           }
         }
       }
@@ -15489,6 +16433,22 @@
         }
       }
     },
+    "Объясни страницу" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Explain this page"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Объясни страницу"
+          }
+        }
+      }
+    },
     "Объём" : {
       "localizations" : {
         "en" : {
@@ -15793,6 +16753,22 @@
         }
       }
     },
+    "Он переведёт отрывок, объяснит фразу и напомнит, кто есть кто в книге. Платите вы своему сервису напрямую." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It can translate a passage, explain a phrase and remind you who’s who in the book. You pay your service directly."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Он переведёт отрывок, объяснит фразу и напомнит, кто есть кто в книге. Платите вы своему сервису напрямую."
+          }
+        }
+      }
+    },
     "Онлайн" : {
       "localizations" : {
         "en" : {
@@ -16001,6 +16977,22 @@
         }
       }
     },
+    "Оставить прежний" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep the current one"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Оставить прежний"
+          }
+        }
+      }
+    },
     "Осталось %@" : {
       "localizations" : {
         "en" : {
@@ -16097,6 +17089,22 @@
         }
       }
     },
+    "Остановить ответ" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop the answer"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Остановить ответ"
+          }
+        }
+      }
+    },
     "От удалённых книг" : {
       "localizations" : {
         "en" : {
@@ -16109,6 +17117,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "От удалённых книг"
+          }
+        }
+      }
+    },
+    "Ответа нет: вопрос остановлен." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No answer: the question was stopped."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ответа нет: вопрос остановлен."
           }
         }
       }
@@ -16157,6 +17181,102 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ответы по дням"
+          }
+        }
+      }
+    },
+    "Отключить" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disconnect"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отключить"
+          }
+        }
+      }
+    },
+    "Отключить %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disconnect %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отключить %@"
+          }
+        }
+      }
+    },
+    "Отключить %@?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disconnect %@?"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отключить %@?"
+          }
+        }
+      }
+    },
+    "Отключить помощника" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disconnect the assistant"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отключить помощника"
+          }
+        }
+      }
+    },
+    "Отключить этот сервис" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disconnect this service"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отключить этот сервис"
+          }
+        }
+      }
+    },
+    "Отключить этот сервис?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disconnect this service?"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отключить этот сервис?"
           }
         }
       }
@@ -16449,6 +17569,22 @@
         }
       }
     },
+    "Открыть в книге: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open in the book: %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открыть в книге: %@"
+          }
+        }
+      }
+    },
     "Открыть все" : {
       "localizations" : {
         "en" : {
@@ -16561,6 +17697,22 @@
         }
       }
     },
+    "Открыть сайт" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open website"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открыть сайт"
+          }
+        }
+      }
+    },
     "Открыть эту книгу" : {
       "localizations" : {
         "en" : {
@@ -16653,6 +17805,70 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Отменить загрузку"
+          }
+        }
+      }
+    },
+    "Отправить вопрос" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send question"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отправить вопрос"
+          }
+        }
+      }
+    },
+    "Отправлять отрывки книг в Claude?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send book passages to Claude?"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отправлять отрывки книг в Claude?"
+          }
+        }
+      }
+    },
+    "Отправлять отрывки книг в DeepSeek?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send book passages to DeepSeek?"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отправлять отрывки книг в DeepSeek?"
+          }
+        }
+      }
+    },
+    "Отправлять отрывки книг на %@?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send book passages to %@?"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отправлять отрывки книг на %@?"
           }
         }
       }
@@ -17005,6 +18221,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Первая глава"
+          }
+        }
+      }
+    },
+    "Переведи страницу" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Translate this page"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Переведи страницу"
           }
         }
       }
@@ -17473,6 +18705,22 @@
         }
       }
     },
+    "Перескажи главу" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retell the chapter"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перескажи главу"
+          }
+        }
+      }
+    },
     "Перетащите строку за ≡: что выше — то главнее, нижние решают, когда у верхних одинаково. Стрелка меняет направление." : {
       "localizations" : {
         "en" : {
@@ -17825,6 +19073,22 @@
         }
       }
     },
+    "По этому адресу сервиса нет. Проверьте адрес." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There’s no service at this address. Check the address."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "По этому адресу сервиса нет. Проверьте адрес."
+          }
+        }
+      }
+    },
     "По языку выбираются голос для чтения вслух и перевод слов. «Авто» — язык определяется по тексту книги." : {
       "localizations" : {
         "en" : {
@@ -18061,6 +19325,70 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Подзаголовок"
+          }
+        }
+      }
+    },
+    "Подключите свой ИИ" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect your own AI"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подключите свой ИИ"
+          }
+        }
+      }
+    },
+    "Подключить" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подключить"
+          }
+        }
+      }
+    },
+    "Подойдёт сервис, который понимает формат OpenAI: сам OpenAI, OpenRouter и многие другие. Нужны его адрес и ключ." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Any service that understands the OpenAI format works: OpenAI itself, OpenRouter and many others. You need its address and a key."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подойдёт сервис, который понимает формат OpenAI: сам OpenAI, OpenRouter и многие другие. Нужны его адрес и ключ."
+          }
+        }
+      }
+    },
+    "Подписка Claude Pro или ChatGPT Plus ключа не даёт: у ключей отдельный счёт, его пополняют на сайте." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A Claude Pro or ChatGPT Plus subscription doesn’t include a key: keys have a separate account that you top up on the website."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подписка Claude Pro или ChatGPT Plus ключа не даёт: у ключей отдельный счёт, его пополняют на сайте."
           }
         }
       }
@@ -18449,6 +19777,22 @@
         }
       }
     },
+    "Пока отвечает %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For now, %@ answers."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пока отвечает %@."
+          }
+        }
+      }
+    },
     "Пока пусто" : {
       "localizations" : {
         "en" : {
@@ -18817,6 +20161,38 @@
         }
       }
     },
+    "Помощник" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Assistant"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Помощник"
+          }
+        }
+      }
+    },
+    "Помощнику нужна книга" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The assistant needs a book"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Помощнику нужна книга"
+          }
+        }
+      }
+    },
     "Понятно" : {
       "localizations" : {
         "en" : {
@@ -19053,6 +20429,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Последняя открытая книга: нажмите, чтобы продолжить с того же места."
+          }
+        }
+      }
+    },
+    "Поставить закладку?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add a bookmark?"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Поставить закладку?"
           }
         }
       }
@@ -19457,6 +20849,38 @@
         }
       }
     },
+    "Проверяю ключ…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Checking the key…"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Проверяю ключ…"
+          }
+        }
+      }
+    },
+    "Проверяю…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Checking…"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Проверяю…"
+          }
+        }
+      }
+    },
     "Прогресс главы" : {
       "localizations" : {
         "en" : {
@@ -19725,6 +21149,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Продолжить чтение · 42%"
+          }
+        }
+      }
+    },
+    "Продолжить?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continue?"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Продолжить?"
           }
         }
       }
@@ -20065,6 +21505,22 @@
         }
       }
     },
+    "Прочитано дальше" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I’ve read further"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Прочитано дальше"
+          }
+        }
+      }
+    },
     "Прочитано: 12%" : {
       "localizations" : {
         "en" : {
@@ -20113,6 +21569,22 @@
         }
       }
     },
+    "Прошлый разговор об этой книге удалится." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The previous chat about this book will be deleted."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Прошлый разговор об этой книге удалится."
+          }
+        }
+      }
+    },
     "Пусто — блок не показывается" : {
       "localizations" : {
         "en" : {
@@ -20157,6 +21629,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Пять цветов — маркер: нажмите на цвет, и текст закрашен. Справа — вид маркера: заливка, подчёркивание или волнистая линия. У закрашенного текста там кнопка «Убрать»."
+          }
+        }
+      }
+    },
+    "Работает" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Working"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Работает"
           }
         }
       }
@@ -20461,6 +21949,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Распознаю текст: страница %lld из %lld"
+          }
+        }
+      }
+    },
+    "Рассказывать наперёд" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow spoilers"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Рассказывать наперёд"
           }
         }
       }
@@ -21377,6 +22881,22 @@
         }
       }
     },
+    "Связь прервалась посреди ответа." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The connection dropped in the middle of the answer."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Связь прервалась посреди ответа."
+          }
+        }
+      }
+    },
     "Сглаживание линий" : {
       "localizations" : {
         "en" : {
@@ -21581,6 +23101,150 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Серая"
+          }
+        }
+      }
+    },
+    "Серверы DeepSeek в Китае, присланное он может использовать для обучения. Это описано в его правилах." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DeepSeek’s servers are in China, and it may use what you send for training. Its policies describe this."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Серверы DeepSeek в Китае, присланное он может использовать для обучения. Это описано в его правилах."
+          }
+        }
+      }
+    },
+    "Сервис не знает такой модели или адреса. Проверьте их в настройках помощника." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The service doesn’t know this model or address. Check them in the assistant’s settings."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сервис не знает такой модели или адреса. Проверьте их в настройках помощника."
+          }
+        }
+      }
+    },
+    "Сервис не принял ключ. Проверьте его в настройках помощника." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The service didn’t accept the key. Check it in the assistant’s settings."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сервис не принял ключ. Проверьте его в настройках помощника."
+          }
+        }
+      }
+    },
+    "Сервис не принял ключ. Скопируйте его целиком и вставьте заново." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The service didn’t accept the key. Copy the whole key and paste it again."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сервис не принял ключ. Скопируйте его целиком и вставьте заново."
+          }
+        }
+      }
+    },
+    "Сервис не пускает с этим ключом. Посмотрите на сайте сервиса, что ключу разрешено." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The service doesn’t allow this key. Check what the key is permitted to do on the service’s website."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сервис не пускает с этим ключом. Посмотрите на сайте сервиса, что ключу разрешено."
+          }
+        }
+      }
+    },
+    "Сервис ответил ошибкой %lld." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The service returned error %lld."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сервис ответил ошибкой %lld."
+          }
+        }
+      }
+    },
+    "Сервис ответил ошибкой %lld: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The service returned error %lld: %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сервис ответил ошибкой %lld: %@"
+          }
+        }
+      }
+    },
+    "Сервис ответил ошибкой: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The service returned an error: %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сервис ответил ошибкой: %@"
+          }
+        }
+      }
+    },
+    "Сервис сейчас перегружен. Попробуйте через минуту." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The service is overloaded right now. Try again in a minute."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сервис сейчас перегружен. Попробуйте через минуту."
           }
         }
       }
@@ -22461,6 +24125,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Скопировано"
+          }
+        }
+      }
+    },
+    "Скопировать" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скопировать"
           }
         }
       }
@@ -23793,6 +25473,22 @@
         }
       }
     },
+    "Сменить адрес или ключ" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change address or key"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сменить адрес или ключ"
+          }
+        }
+      }
+    },
     "Сменить голос" : {
       "localizations" : {
         "en" : {
@@ -23825,6 +25521,22 @@
         }
       }
     },
+    "Сменить ключ" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change key"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сменить ключ"
+          }
+        }
+      }
+    },
     "Сменить чтеца?" : {
       "localizations" : {
         "en" : {
@@ -23837,6 +25549,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Сменить чтеца?"
+          }
+        }
+      }
+    },
+    "Смотрит ваши пометки…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Looking at your notes…"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Смотрит ваши пометки…"
+          }
+        }
+      }
+    },
+    "Смотрит содержание…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Looking at the contents…"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Смотрит содержание…"
           }
         }
       }
@@ -24369,6 +26113,22 @@
         }
       }
     },
+    "Спрашивать перед дорогим" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ask before costly answers"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Спрашивать перед дорогим"
+          }
+        }
+      }
+    },
     "Спрашивать при запуске" : {
       "localizations" : {
         "en" : {
@@ -24381,6 +26141,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Спрашивать при запуске"
+          }
+        }
+      }
+    },
+    "Спросите о герое, фразе или главе. Помощник смотрит в текст книги и не рассказывает, что будет дальше." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ask about a character, a phrase or a chapter. The assistant looks in the text of the book and doesn’t tell you what happens next."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Спросите о герое, фразе или главе. Помощник смотрит в текст книги и не рассказывает, что будет дальше."
+          }
+        }
+      }
+    },
+    "Спросите о герое, фразе или главе. Помощник смотрит в текст книги." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ask about a character, a phrase or a chapter. The assistant looks in the text of the book."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Спросите о герое, фразе или главе. Помощник смотрит в текст книги."
+          }
+        }
+      }
+    },
+    "Спросите о книге" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ask about the book"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Спросите о книге"
           }
         }
       }
@@ -24621,6 +26429,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Стереть имя"
+          }
+        }
+      }
+    },
+    "Стереть ключ" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear the key"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Стереть ключ"
           }
         }
       }
@@ -25821,6 +27645,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "У разговорной формы (knowed, a-going, de) — плашка с обычной формой и урок «Разговорный английский в старых книгах»."
+          }
+        }
+      }
+    },
+    "У сервиса неполадки. Попробуйте позже." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The service is having problems. Try again later."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "У сервиса неполадки. Попробуйте позже."
+          }
+        }
+      }
+    },
+    "У сервиса нет ни одной модели." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The service has no models."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "У сервиса нет ни одной модели."
           }
         }
       }
@@ -27377,6 +29233,22 @@
         }
       }
     },
+    "Читает книгу…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reading the book…"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Читает книгу…"
+          }
+        }
+      }
+    },
     "Читается не по правилам — заливкой отмечено, где именно" : {
       "localizations" : {
         "en" : {
@@ -27665,6 +29537,22 @@
         }
       }
     },
+    "Что ему можно" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What it may do"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Что ему можно"
+          }
+        }
+      }
+    },
     "Что здесь" : {
       "localizations" : {
         "en" : {
@@ -27729,6 +29617,22 @@
         }
       }
     },
+    "Что такое ключ и где его взять" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What a key is and where to get one"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Что такое ключ и где его взять"
+          }
+        }
+      }
+    },
     "Чтобы видеть живой текст, разрешите «Распознавание речи» в настройках iPhone." : {
       "localizations" : {
         "en" : {
@@ -27741,6 +29645,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Чтобы видеть живой текст, разрешите «Распознавание речи» в настройках iPhone."
+          }
+        }
+      }
+    },
+    "Чтобы отвечать, помощник отправляет сервису ваши вопросы, название книги и её отрывки, а если спросите о заметках, то и их." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To answer, the assistant sends the service your questions, the book’s title and passages from it, and your notes if you ask about them."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чтобы отвечать, помощник отправляет сервису ваши вопросы, название книги и её отрывки, а если спросите о заметках, то и их."
           }
         }
       }
@@ -28449,6 +30369,38 @@
         }
       }
     },
+    "быстрая, вопрос меньше цента" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "fast, less than a cent per question"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "быстрая, вопрос меньше цента"
+          }
+        }
+      }
+    },
+    "быстрее, вопрос около 3 центов" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "faster, about 3 cents per question"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "быстрее, вопрос около 3 центов"
+          }
+        }
+      }
+    },
     "в Настройках" : {
       "localizations" : {
         "en" : {
@@ -28945,6 +30897,22 @@
         }
       }
     },
+    "если задача дороже 10 центов" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "if a task costs more than 10 cents"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "если задача дороже 10 центов"
+          }
+        }
+      }
+    },
     "ещё %@" : {
       "localizations" : {
         "en" : {
@@ -29117,6 +31085,102 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "запись не удалась"
+          }
+        }
+      }
+    },
+    "знает всю книгу" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "knows the whole book"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "знает всю книгу"
+          }
+        }
+      }
+    },
+    "знает книгу до вашего места" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "knows the book up to your place"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "знает книгу до вашего места"
+          }
+        }
+      }
+    },
+    "знаю всю книгу" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I know the whole book"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "знаю всю книгу"
+          }
+        }
+      }
+    },
+    "знаю книгу до вашего места, %lld%%" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I know the book up to your place, %lld%%"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "знаю книгу до вашего места, %lld%%"
+          }
+        }
+      }
+    },
+    "знаю книгу до главы %lld, %lld%%" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I know the book up to chapter %lld, %lld%%"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "знаю книгу до главы %lld, %lld%%"
+          }
+        }
+      }
+    },
+    "знаю только первую страницу" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I know only the first page"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "знаю только первую страницу"
           }
         }
       }
@@ -29393,6 +31457,38 @@
         }
       }
     },
+    "модели Flash и Pro, серверы в Китае" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flash and Pro models, servers in China"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "модели Flash и Pro, серверы в Китае"
+          }
+        }
+      }
+    },
+    "модели Opus, Sonnet и Haiku" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opus, Sonnet and Haiku models"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "модели Opus, Sonnet и Haiku"
+          }
+        }
+      }
+    },
     "моноширинный" : {
       "localizations" : {
         "en" : {
@@ -29457,6 +31553,22 @@
         }
       }
     },
+    "на счету %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "balance %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "на счету %@"
+          }
+        }
+      }
+    },
     "на этом iPhone он не успевал читать без пауз" : {
       "localizations" : {
         "en" : {
@@ -29485,6 +31597,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "название"
+          }
+        }
+      }
+    },
+    "например, api.openai.com/v1" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "for example, api.openai.com/v1"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "например, api.openai.com/v1"
           }
         }
       }
@@ -29597,6 +31725,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "не начаты"
+          }
+        }
+      }
+    },
+    "не подключён" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "not connected"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "не подключён"
           }
         }
       }
@@ -30013,6 +32157,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "развёрнут"
+          }
+        }
+      }
+    },
+    "самая быстрая, вопрос меньше цента" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "the fastest, less than a cent per question"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "самая быстрая, вопрос меньше цента"
+          }
+        }
+      }
+    },
+    "самая умная, вопрос около 5 центов" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "the smartest, about 5 cents per question"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "самая умная, вопрос около 5 центов"
           }
         }
       }
@@ -30461,6 +32637,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "темы"
+          }
+        }
+      }
+    },
+    "точнее, вопрос 1–2 цента" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "more accurate, 1–2 cents per question"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "точнее, вопрос 1–2 цента"
           }
         }
       }

@@ -187,6 +187,7 @@ struct BooksView: View {
                     BookFontStore.delete(book: bookToDelete.id)
                     ComicStore.delete(book: bookToDelete.id)
                     BookFigureStore.delete(book: bookToDelete.id)
+                    AssistantCenter.shared.forget(book: bookToDelete.id)
                     modelContext.delete(bookToDelete)
                 }
                 modelContext.saveReporting()

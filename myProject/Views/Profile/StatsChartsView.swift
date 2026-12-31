@@ -5,12 +5,17 @@ import Charts
 enum ProfileSection: String, CaseIterable, Identifiable {
     case account = "Аккаунт"
     case stats = "Статистика"
+    /// Разговор с ИИ о книге
+    case assistant = "Помощник"
     var id: String { rawValue }
+    /// Вкладки этого приложения
+    static var shown: [ProfileSection] { allCases.filter { $0 != .assistant || AppScope.hasAssistant } }
     /// Подпись вкладки; rawValue хранится в настройках и не меняется. В Stream аккаунта нет — «Общее»
     var title: String {
         switch self {
         case .account: AppScope.hasAccount ? String(localized: "Аккаунт") : String(localized: "Общее")
         case .stats: String(localized: "Статистика")
+        case .assistant: String(localized: "Помощник")
         }
     }
 }
@@ -20,7 +25,7 @@ struct ProfileSectionTabs: View {
 
     var body: some View {
         if AppDesign.isSketch {
-            SketchTabs(items: ProfileSection.allCases, title: \.title, selection: $selection)
+            SketchTabs(items: ProfileSection.shown, title: \.title, selection: $selection)
                 .padding(.horizontal, 20)
         } else {
             classic
@@ -29,7 +34,7 @@ struct ProfileSectionTabs: View {
 
     private var classic: some View {
         HStack(spacing: 24) {
-            ForEach(ProfileSection.allCases) { section in
+            ForEach(ProfileSection.shown) { section in
                 Button {
                     guard selection != section else { return }
                     Haptics.tap()

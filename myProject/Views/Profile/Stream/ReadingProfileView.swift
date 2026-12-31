@@ -1,7 +1,7 @@
 import SwiftData
 import SwiftUI
 
-/// Вкладка «Профиль» в Stream: кто читает, «Общее» (книга, которую читают, и все настройки) и «Статистика»
+/// Вкладка «Профиль» в Stream: кто читает, «Общее» (книга, которую читают, и все настройки), «Статистика» и «Помощник»
 struct ReadingProfileView: View {
     @Environment(\.modelContext) private var modelContext
     @Query private var profiles: [UserProfile]
@@ -12,6 +12,12 @@ struct ReadingProfileView: View {
     @State private var isEditing = false
     @State private var openedBook: Book?
     @State private var readerBook: Book?
+    @State private var assistant = AssistantCenter.shared
+    /// Книга, которую выбрали для разговора; nil — та, что читают сейчас
+    @State private var chosenBook: UUID?
+    @State private var openedPlace: AssistantPlace?
+    /// Пишут вопрос помощнику: клавиатура занимает полэкрана, шапка уступает место разговору
+    @State private var isTyping = false
 
     private var profile: UserProfile { profiles.first ?? UserProfile.ensureSingle(in: modelContext) }
 
@@ -20,7 +26,61 @@ struct ReadingProfileView: View {
         books.filter { $0.lastOpenedAt != nil }.max { ($0.lastOpenedAt ?? .distantPast) < ($1.lastOpenedAt ?? .distantPast) }
     }
 
+    /// О каких книгах можно спросить помощника: с текстом, недавние первыми
+    private var talkBooks: [Book] {
+        books.filter { !$0.isComic && !$0.isTextPending }
+            .sorted { ($0.lastOpenedAt ?? .distantPast, $0.addedAt) > ($1.lastOpenedAt ?? .distantPast, $1.addedAt) }
+    }
+
     var body: some View {
+        Group {
+            if section == .assistant, assistant.service != nil, let book = talkBooks.first(where: { $0.id == chosenBook }) ?? talkBooks.first {
+                chat(book)
+            } else {
+                page
+            }
+        }
+        .background(Color.brandBackground.ignoresSafeArea())
+        .toolbar(.hidden, for: .navigationBar)
+        .onAppear(perform: returnToSettings)
+        // Открыли другую книгу — разговор снова о ней
+        .onChange(of: currentBook?.id) { chosenBook = nil }
+        .navigationDestination(item: $screen) { $0.destination }
+        .navigationDestination(item: $openedBook) { book in
+            BookDetailView(book: book).toolbar(.hidden, for: .tabBar)
+        }
+        .navigationDestination(item: $readerBook) { book in
+            Group {
+                if book.isComic { ComicReaderView(book: book) } else { BookReaderView(book: book) }
+            }
+            .toolbar(.hidden, for: .navigationBar)
+            .toolbar(.hidden, for: .tabBar)
+        }
+        .navigationDestination(item: $openedPlace) { place in
+            BookReaderView(book: place.book, opensAt: BookPlace(paragraph: place.paragraph, range: assistant.range(of: place.paragraph, in: place.book), isGlance: true))
+                .toolbar(.hidden, for: .navigationBar)
+                .toolbar(.hidden, for: .tabBar)
+        }
+        .sheet(isPresented: $isEditing) {
+            ProfileEditSheet(profile: profile).appThemedColorScheme()
+        }
+    }
+
+    /// Разговор прокручивается сам, а шапка и поле вопроса стоят на месте
+    private func chat(_ book: Book) -> some View {
+        VStack(spacing: 0) {
+            if !isTyping { header.padding(.horizontal, SettingsStyle.inset) }
+            ProfileTabs(selection: $section).padding(.top, isTyping ? 0 : 10)
+            AssistantChat(book: book, books: Array(talkBooks.prefix(20)), isTyping: $isTyping, onChoose: { chosenBook = $0.id },
+                          onOpen: { openedPlace = AssistantPlace(book: book, paragraph: $0.paragraph) }, onSettings: { screen = .assistant(nil) })
+                .id(book.id)
+        }
+        .padding(.top, 4)
+        .frame(maxWidth: PadLayout.columnWidth)
+        .frame(maxWidth: .infinity)
+    }
+
+    private var page: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 header.padding(.horizontal, SettingsStyle.inset)
@@ -35,6 +95,8 @@ struct ReadingProfileView: View {
                         SettingsList(open: { screen = $0 })
                     case .stats:
                         ReadingStatsView(books: books, onOpen: { openedBook = $0 })
+                    case .assistant:
+                        if assistant.service == nil { AssistantStart { screen = .assistant($0) } } else { AssistantNoBook() }
                     }
                 }
                 .padding(.horizontal, SettingsStyle.inset)
@@ -43,23 +105,6 @@ struct ReadingProfileView: View {
             .padding(.bottom, 24)
             .frame(maxWidth: PadLayout.columnWidth)
             .frame(maxWidth: .infinity)
-        }
-        .background(Color.brandBackground.ignoresSafeArea())
-        .toolbar(.hidden, for: .navigationBar)
-        .onAppear(perform: returnToSettings)
-        .navigationDestination(item: $screen) { $0.destination }
-        .navigationDestination(item: $openedBook) { book in
-            BookDetailView(book: book).toolbar(.hidden, for: .tabBar)
-        }
-        .navigationDestination(item: $readerBook) { book in
-            Group {
-                if book.isComic { ComicReaderView(book: book) } else { BookReaderView(book: book) }
-            }
-            .toolbar(.hidden, for: .navigationBar)
-            .toolbar(.hidden, for: .tabBar)
-        }
-        .sheet(isPresented: $isEditing) {
-            ProfileEditSheet(profile: profile).appThemedColorScheme()
         }
     }
 
@@ -117,6 +162,13 @@ struct ReadingProfileView: View {
     }
 }
 
+/// Место из ответа помощника: заглянуть в книгу и вернуться к разговору
+struct AssistantPlace: Hashable, Identifiable {
+    let book: Book
+    let paragraph: Int
+    var id: Int { paragraph }
+}
+
 extension UserProfile {
     /// Имя в базе, пока своего не написали: оно от приложения с обучением и читателю не подходит
     static let unnamed = "Студент"
@@ -153,37 +205,47 @@ struct ProfileAvatar: View {
     }
 }
 
-/// «Общее | Статистика»
+/// «Общее | Статистика | Помощник»
 struct ProfileTabs: View {
     @Binding var selection: ProfileSection
 
     var body: some View {
         if AppDesign.isSketch {
-            SketchTabs(items: ProfileSection.allCases, title: \.title, selection: $selection)
+            SketchTabs(items: ProfileSection.shown, title: \.title, selection: $selection)
                 .padding(.horizontal, SettingsStyle.inset)
         } else {
-            HStack(spacing: 26) {
-                ForEach(ProfileSection.allCases) { section in
-                    let isOn = selection == section
-                    Button {
-                        guard !isOn else { return }
-                        Haptics.tap()
-                        selection = section
-                    } label: {
-                        Text(section.title)
-                            .scaledFont(size: 16, weight: isOn ? .semibold : .regular)
-                            .foregroundStyle(isOn ? Color.brandDark : Color.brandMuted)
-                            .frame(minHeight: 44)
-                            .overlay(alignment: .bottom) { if isOn { Rectangle().fill(Color.brandTint).frame(height: 2) } }
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(isOn ? .isSelected : [])
-                }
-                Spacer(minLength: 0)
+            // Крупный текст: сначала вкладки ближе друг к другу, потом мельче — слова не ломаются
+            ViewThatFits(in: .horizontal) {
+                tabs(spacing: 26)
+                tabs(spacing: 14)
+                tabs(spacing: 14).minimumScaleFactor(0.6)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 22)
             .background(alignment: .bottom) { Rectangle().fill(Color.brandBorder).frame(height: 1) }
+        }
+    }
+
+    private func tabs(spacing: CGFloat) -> some View {
+        HStack(spacing: spacing) {
+            ForEach(ProfileSection.shown) { section in
+                let isOn = selection == section
+                Button {
+                    guard !isOn else { return }
+                    Haptics.tap()
+                    selection = section
+                } label: {
+                    Text(section.title)
+                        .scaledFont(size: 16, weight: isOn ? .semibold : .regular)
+                        .lineLimit(1)
+                        .foregroundStyle(isOn ? Color.brandDark : Color.brandMuted)
+                        .frame(minHeight: 44)
+                        .overlay(alignment: .bottom) { if isOn { Rectangle().fill(Color.brandTint).frame(height: 2) } }
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(isOn ? .isSelected : [])
+            }
         }
     }
 }

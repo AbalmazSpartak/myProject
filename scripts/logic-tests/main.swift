@@ -2898,6 +2898,428 @@ do {
     expectEqual(BookSpeed.nearest(to: 0), 1, "скорость: нуля не бывает")
 }
 
+// MARK: - Помощник (ИИ): адреса, запросы, ответы, книга, разговор
+
+do {
+    // Адрес «Другого» сервиса, как его пишут от руки
+    func address(_ text: String) -> String? { AssistantSettings.address(text)?.absoluteString }
+    expectEqual(address("192.168.1.5:11434/v1/"), "http://192.168.1.5:11434/v1", "помощник: домашний адрес — http, без лишней черты")
+    expectEqual(address(" api.openai.com/v1 "), "https://api.openai.com/v1", "помощник: адрес в интернете — https")
+    expectEqual(address("https://openrouter.ai/api/v1/chat/completions"), "https://openrouter.ai/api/v1", "помощник: адрес целиком, вместе с командой")
+    expectEqual(address("http://example.com/v1"), nil, "помощник: без шифрования в интернет ключ не уходит")
+    expectEqual(address("http://10.0.0.1.example.com/v1"), nil, "помощник: домашний номер внутри чужого имени — не домашний адрес")
+    expectEqual(address("mac.local:1234/v1"), "http://mac.local:1234/v1", "помощник: компьютер по имени")
+    expectEqual(address("ftp://10.0.0.1"), nil, "помощник: другой протокол не подходит")
+    expectEqual(address(""), nil, "помощник: пустой адрес")
+    expect(!AssistantSettings.isLocal("172.32.0.1") && AssistantSettings.isLocal("172.16.0.1"), "помощник: границы домашних адресов")
+    expectEqual(AssistantKeys.masked("sk-abcdefghijkl3f9a"), "sk-••••••••3f9a", "помощник: ключ узнаётся по концу")
+    expect(!AssistantKeys.masked("short").contains("short"), "помощник: короткий ключ не показываем")
+
+    // JSON возвращается сервису тем же, что пришёл
+    let raw = #"{"a":[1,2.5,null,true,"x/y"],"b":{"c":"é\u2028"}}"#
+    expectEqual(JSONValue(parsing: raw).flatMap { JSONValue(parsing: $0.data) }, JSONValue(parsing: raw), "помощник: JSON туда и обратно")
+    expectEqual(JSONValue(parsing: #"{"n":32000}"#)?.text, #"{"n":32000}"#, "помощник: целые числа без дробной части")
+    expectEqual(JSONValue(parsing: #"{"n":"12"}"#)?["n"]?.int, 12, "помощник: число строкой")
+
+    // Поток по байтам: U+2028 внутри строки, \r\n, комментарии и последняя строка без перевода
+    func events(_ text: String) -> [String] {
+        var lines = AssistantLines(), result: [String] = []
+        for byte in Data(text.utf8) { if let data = lines.feed(byte) { result.append(String(decoding: data, as: UTF8.self)) } }
+        if let data = lines.end() { result.append(String(decoding: data, as: UTF8.self)) }
+        return result
+    }
+    expectEqual(events("event: a\r\ndata: {\"x\":\"1\u{2028}2\"}\r\n\r\n: keep-alive\ndata:[DONE]"), ["{\"x\":\"1\u{2028}2\"}", "[DONE]"], "помощник: строки потока")
+
+    // Ответ Claude и DeepSeek: мысль с подписью, текст, вызов инструмента обрывками
+    func assemble(_ format: AssistantFormat, _ parts: [String]) throws -> (shown: String, reply: AssistantReply) {
+        var assembler = format.assembler, shown = ""
+        for part in parts { shown += try assembler.feed(Data(part.utf8)) }
+        return (shown, try assembler.finish())
+    }
+    let anthropic = [
+        #"{"type":"message_start","message":{"usage":{"input_tokens":10,"cache_creation_input_tokens":5,"cache_read_input_tokens":100,"output_tokens":1}}}"#,
+        #"{"type":"content_block_start","index":0,"content_block":{"type":"thinking","thinking":"","signature":""}}"#,
+        #"{"type":"content_block_delta","index":0,"delta":{"type":"signature_delta","signature":"abc"}}"#,
+        #"{"type":"content_block_stop","index":0}"#, #"{"type":"ping"}"#,
+        #"{"type":"content_block_start","index":1,"content_block":{"type":"text","text":""}}"#,
+        #"{"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"При"}}"#,
+        #"{"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"вет"}}"#,
+        #"{"type":"content_block_start","index":2,"content_block":{"type":"tool_use","id":"t1","name":"search_book","input":{}}}"#,
+        #"{"type":"content_block_delta","index":2,"delta":{"type":"input_json_delta","partial_json":"{\"query\":"}}"#,
+        #"{"type":"content_block_delta","index":2,"delta":{"type":"input_json_delta","partial_json":"\"Бингли\"}"}}"#,
+        #"{"type":"content_block_start","index":3,"content_block":{"type":"tool_use","id":"t2","name":"find_names","input":{}}}"#,
+        #"{"type":"message_delta","delta":{"stop_reason":"tool_use"},"usage":{"output_tokens":42}}"#, #"{"type":"message_stop"}"#,
+    ]
+    if let (shown, reply) = try? assemble(.anthropic, anthropic) {
+        expectEqual(shown, "Привет", "помощник: текст по кускам")
+        expectEqual(reply.stop, .tools, "помощник: просит инструменты")
+        expectEqual(reply.calls, [AssistantCall(id: "t1", name: "search_book", input: ["query": "Бингли"]), AssistantCall(id: "t2", name: "find_names", input: [:])], "помощник: вызовы собраны")
+        expectEqual(reply.usage, AssistantUsage(input: 15, cached: 100, output: 42), "помощник: счёт токенов — последний")
+        expectEqual(reply.message["content"]?[0], ["type": "thinking", "thinking": "", "signature": "abc"], "помощник: пустая мысль с подписью возвращается как была")
+        expectEqual(reply.message["content"]?[2]?["input"]?["query"]?.string, "Бингли", "помощник: вход инструмента — в сообщении")
+    } else { expect(false, "помощник: ответ Claude не собрался") }
+    expect((try? assemble(.anthropic, Array(anthropic.dropLast(2)))) == nil, "помощник: оборванный поток — ошибка, а не ответ")
+    expectEqual(try? assemble(.anthropic, [#"{"type":"message_delta","delta":{"stop_reason":"refusal"}}"#]).reply.stop, .refused, "помощник: отказ")
+    let broken = try? assemble(.anthropic, [#"{"type":"content_block_start","index":0,"content_block":{"type":"tool_use","id":"t","name":"search_book","input":{}}}"#,
+                                            #"{"type":"content_block_delta","index":0,"delta":{"type":"input_json_delta","partial_json":"{\"qu"}}"#,
+                                            #"{"type":"message_delta","delta":{"stop_reason":"tool_use"}}"#])
+    expect(broken?.reply.calls.first?.input == nil && broken?.reply.message["content"]?[0]?["input"] == [:], "помощник: испорченный вход — не выполняем")
+    // Запасная модель продолжила ответ: мысли и вызовы до отметки обратно не посылаем
+    let fallback = try? assemble(.anthropic, [
+        #"{"type":"content_block_start","index":0,"content_block":{"type":"thinking","thinking":"","signature":"s"}}"#,
+        #"{"type":"content_block_start","index":1,"content_block":{"type":"text","text":"Начало"}}"#,
+        #"{"type":"content_block_start","index":2,"content_block":{"type":"tool_use","id":"old","name":"find_names","input":{}}}"#,
+        #"{"type":"content_block_start","index":3,"content_block":{"type":"fallback","from":{"model":"a"},"to":{"model":"b"}}}"#,
+        #"{"type":"content_block_start","index":4,"content_block":{"type":"text","text":"Конец"}}"#,
+        #"{"type":"message_delta","delta":{"stop_reason":"end_turn"}}"#])
+    expectEqual(fallback?.reply.message["content"]?.array?.compactMap { $0["type"]?.string }, ["text", "fallback", "text"], "помощник: запасная модель — что вернуть")
+    expectEqual(fallback?.reply.calls, [], "помощник: вызовы первой модели не выполняем")
+    do {
+        _ = try assemble(.anthropic, [#"{"type":"error","error":{"type":"overloaded_error","message":"Overloaded"}}"#])
+        expect(false, "помощник: перегрузка посреди потока")
+    } catch { expectEqual(error as? AssistantError, .busy, "помощник: перегрузка посреди потока") }
+
+    // Формат OpenAI: вызовы обрывками, у чужих серверов — все с номером 0; мысли возвращаются под тем же именем
+    if let (shown, reply) = try? assemble(.openAI, [
+        #"{"choices":[{"delta":{"role":"assistant","reasoning_content":"хм"}}]}"#,
+        #"{"choices":[{"delta":{"content":"Да"}}]}"#,
+        #"{"choices":[{"delta":{"tool_calls":[{"index":0,"id":"a","function":{"name":"search_book","arguments":"{\"query\""}}]}}]}"#,
+        #"{"choices":[{"delta":{"tool_calls":[{"index":0,"function":{"arguments":":\"x\"}"}}]}}]}"#,
+        #"{"choices":[{"delta":{"tool_calls":[{"index":0,"id":"b","function":{"name":"find_names","arguments":""}}]},"finish_reason":"stop"}]}"#,
+        #"{"choices":[],"usage":{"prompt_tokens":100,"completion_tokens":7,"prompt_tokens_details":{"cached_tokens":60}}}"#, "[DONE]"]) {
+        expectEqual(shown, "Да", "помощник: OpenAI — текст")
+        expectEqual(reply.calls, [AssistantCall(id: "a", name: "search_book", input: ["query": "x"]), AssistantCall(id: "b", name: "find_names", input: [:])], "помощник: OpenAI — вызовы")
+        expectEqual(reply.stop, .tools, "помощник: OpenAI — «stop» с вызовами — всё равно вызовы")
+        expectEqual(reply.usage, AssistantUsage(input: 40, cached: 60, output: 7), "помощник: OpenAI — токены")
+        expectEqual(reply.message["reasoning_content"]?.string, "хм", "помощник: OpenAI — мысли обратно")
+        expectEqual(reply.message["tool_calls"]?[1]?["function"]?["arguments"]?.string, "{}", "помощник: OpenAI — пустой вход")
+    } else { expect(false, "помощник: ответ OpenAI не собрался") }
+
+    // Запросы
+    let base = URL(string: "https://api.example.com")!
+    func body(_ service: AssistantService, _ model: AssistantModel) -> (URLRequest, JSONValue) {
+        let request = AssistantWire.request(AssistantConnection(service: service, base: base, model: model, key: "K"), system: "S", tools: AssistantBook.tools,
+                                            messages: [AssistantWire.question("Q")])
+        return (request, request.httpBody.flatMap(JSONValue.init(parsing:)) ?? .null)
+    }
+    let (claude, claudeBody) = body(.claude, AssistantModel.claude[0])
+    expectEqual(claude.url?.path(), "/v1/messages", "помощник: адрес Claude")
+    expectEqual(claude.value(forHTTPHeaderField: "x-api-key"), "K", "помощник: ключ Claude")
+    expectEqual(claude.value(forHTTPHeaderField: "anthropic-beta"), "server-side-fallback-2026-07-01", "помощник: запасная модель у Opus")
+    expectEqual(claudeBody["fallbacks"]?.string, "default", "помощник: запасная модель у Opus")
+    expect(claudeBody["temperature"] == nil && claudeBody["thinking"] == nil && claudeBody["tool_choice"] == nil, "помощник: того, что Claude не принимает, нет")
+    let (haiku, haikuBody) = body(.claude, AssistantModel.claude[2])
+    expect(haikuBody["fallbacks"] == nil && haiku.value(forHTTPHeaderField: "anthropic-beta") == nil, "помощник: у Haiku запасной модели нет")
+    let (deepSeek, deepSeekBody) = body(.deepSeek, AssistantModel.deepSeek[0])
+    expectEqual(deepSeek.url?.path(), "/anthropic/v1/messages", "помощник: адрес DeepSeek")
+    expectEqual(deepSeek.value(forHTTPHeaderField: "authorization"), "Bearer K", "помощник: ключ DeepSeek")
+    expect(deepSeekBody["cache_control"] == nil && deepSeekBody["tools"]?[0]?["type"] == nil, "помощник: DeepSeek не принимает лишнего")
+    let (_, otherBody) = body(.other, AssistantModel(id: "m", title: "m", price: nil))
+    expectEqual(otherBody["messages"]?[0]?["role"]?.string, "system", "помощник: OpenAI — указания первым сообщением")
+    expectEqual(otherBody["tools"]?[0]?["function"]?["name"]?.string, "search_book", "помощник: OpenAI — инструменты")
+    expectEqual(claudeBody.data, claudeBody.data, "помощник: один и тот же запрос — одни и те же байты")
+
+    // Ошибки и счёт
+    expectEqual(AssistantError(status: 401, body: Data()), .badKey, "помощник: 401")
+    expectEqual(AssistantError(status: 429, body: Data(#"{"error":{"code":"insufficient_quota"}}"#.utf8)), .noMoney, "помощник: у OpenAI кончились деньги")
+    expectEqual(AssistantError(status: 529, body: Data()), .serverDown, "помощник: перегрузка Claude")
+    expectEqual(AssistantError(status: 400, body: Data(#"{"error":{"message":"bad"}}"#.utf8)), .other(400, "bad"), "помощник: прочие — словами сервиса")
+    let balance = AssistantWire.balance(Data(#"{"is_available":true,"balance_infos":[{"currency":"CNY","total_balance":"0.00"},{"currency":"USD","total_balance":"4.82"}]}"#.utf8))
+    expect(balance?.amount == 4.82 && balance?.currency == "USD", "помощник: счёт DeepSeek")
+    expectEqual(AssistantWire.modelNames(Data(#"{"data":[{"id":"a"},{"id":"b"}]}"#.utf8)), ["a", "b"], "помощник: список моделей")
+    expect(AssistantWire.modelNames(Data("<html>".utf8)) == nil, "помощник: чужая страница — не список моделей")
+}
+
+// Книга для помощника: место чтения закрывает всё, что дальше
+let helperSections = [
+    AssistantBook.Section(title: "Титул", paragraphs: ["Гордость"]),
+    AssistantBook.Section(title: "Глава 1", paragraphs: ["Мистер Бингли снял Незерфилд.", "“It’s a truth,” said Bingley\u{AD}.", BookFigure.marker(3)]),
+    AssistantBook.Section(title: "Глава 2", paragraphs: (1...40).map { "Абзац \($0). " + String(repeating: "слово ", count: 30) + ($0 == 30 ? "Тайна Бингли." : "") }),
+    AssistantBook.Section(title: "Развязка", paragraphs: ["Бингли женился."]),
+]
+func helperBook(position: Int = 5, reached: Int = 0, spoilers: Bool = false, portion: Int = 16_000) -> AssistantBook {
+    AssistantBook(title: "Книга", author: "Автор", language: "ru", sections: helperSections, position: position, reached: reached, allowsSpoilers: spoilers,
+                  marks: [.init(paragraph: 1, quote: "снял", note: "аренда"), .init(paragraph: 2)], portion: portion,
+                  names: { [("Бингли", [1, 2, 33, 44]), ("Тайна", [33])] })
+}
+do {
+    func run(_ book: AssistantBook, _ name: String, _ input: JSONValue = [:]) -> AssistantBook.Outcome { book.run(AssistantCall(id: "1", name: name, input: input)) }
+    let book = helperBook()
+    expectEqual(book.starts, [0, 1, 4, 44], "помощник: начала глав")
+    expect(book.limit > 5 && book.limit < 20, "помощник: видна страница после места, но не вся глава")
+    expectEqual(helperBook(position: 2).limit, 3, "помощник: страница не заходит в следующую главу")
+    expectEqual(helperBook(position: 0, reached: 30).limit >= 30, true, "помощник: вернулись к началу — прочитанное открыто")
+    expectEqual(helperBook(spoilers: true).limit, 44, "помощник: разрешили наперёд — вся книга")
+    expectEqual(book.paragraph(section: 2, index: 1), 1, "помощник: место из ответа")
+    expectEqual(book.paragraph(section: 4, index: 1), nil, "помощник: место, до которого не дочитали, не открываем")
+    expectEqual(book.paragraph(section: 9, index: 1), nil, "помощник: главы нет")
+    expectEqual(AssistantBook(title: "", author: "", language: "en", sections: [], position: 0, reached: 0, allowsSpoilers: false).facts.count, 1, "помощник: пустая книга не роняет")
+
+    // О героях и событиях — строго до места, где остановились; остаток страницы виден, только если читать её саму
+    expectEqual(book.stopped, 5, "помощник: место, где остановились")
+    expect(run(book, "search_book", ["query": "Абзац"]).text.contains("[3:2]") && !run(book, "search_book", ["query": "Абзац"]).text.contains("[3:3]"), "помощник: поиск не заходит на непрочитанную часть страницы")
+    expect(run(book, "read_passage", ["section": 3]).text.contains("[3:3]"), "помощник: открытую страницу прочитать можно")
+    expect(book.facts.first { $0.key == "limit" }?.text.contains("stopped at [3:2]") == true, "помощник: ИИ знает, где остановились")
+    expect(!run(helperBook(position: 32), "find_names").text.contains("Тайна") && run(helperBook(position: 33), "find_names").text.contains("Тайна"), "помощник: имя — только с того места, где встретилось")
+
+    // Странные числа от ИИ приложение не роняют
+    expect(run(book, "read_passage", ["section": 3, "to_paragraph": .number(1e18)]).text.contains("[3:1]"), "помощник: огромный номер абзаца")
+    expect(run(book, "read_passage", ["section": .number(-9.2e18)]).isError && run(book, "read_passage", ["section": 3, "to_paragraph": .number(-5)]).text.contains("[3:1]"),
+           "помощник: отрицательные номера")
+
+    let found = run(book, "search_book", ["query": "Бингли"]).text
+    expect(found.contains("[2:1]") && !found.contains("[4:1]") && !found.contains("Тайна"), "помощник: поиск только в прочитанном")
+    expect(run(helperBook(spoilers: true), "search_book", ["query": "бинглей женился"]).text.contains("[4:1]"), "помощник: поиск по началу слов")
+    expect(run(book, "search_book", ["query": "\"it's a truth\""]).text.contains("[2:2]"), "помощник: фраза с другими кавычками")
+    expect(run(book, "search_book", ["query": "Дарси"]).text.hasPrefix("Nothing found"), "помощник: не нашлось")
+    let many = run(helperBook(spoilers: true), "search_book", ["query": "абзац"]).text
+    expect(many.contains("first 8") && many.contains("[3:1]") && many.contains("[3:40]") && !many.contains("[3:20]"), "помощник: много найденного — начало и конец")
+
+    expect(run(book, "read_passage", ["section": 2]).text.contains("[2:3] [picture]\n(End of section 2.)"), "помощник: глава целиком, картинка — словом")
+    expect(run(book, "read_passage", ["section": 3]).text.contains("The reader has read up to here"), "помощник: глава до места чтения")
+    expect(run(book, "read_passage", ["section": 4]).isError, "помощник: закрытая глава")
+    expect(run(book, "read_passage", ["section": 2, "from_paragraph": 7]).isError, "помощник: такого абзаца нет")
+    let portion = run(helperBook(spoilers: true, portion: 500), "read_passage", ["section": 3, "for_translation": true])
+    expect(portion.text.contains("from paragraph 3") && portion.translatedBytes > 500, "помощник: глава порциями")
+    expectEqual(run(book, "read_passage", ["section": 2, "from_paragraph": "1", "to_paragraph": 1]).text.contains("[2:2]"), false, "помощник: только нужные абзацы")
+
+    let contents = run(book, "table_of_contents").text
+    expect(contents.contains("3. Глава 2") && !contents.contains("Развязка") && contents.contains("1 more sections"), "помощник: названия будущих глав закрыты")
+    let names = run(book, "find_names").text
+    expect(names.contains("Бингли — 2 times") && !names.contains("Тайна"), "помощник: имена только прочитанные")
+    expect(run(book, "list_marks").text.contains("Note: аренда"), "помощник: заметки читателя")
+    expect(run(book, "delete_book").isError && book.run(AssistantCall(id: "1", name: "search_book", input: nil)).isError, "помощник: чужой инструмент и испорченный вход")
+
+    let note = run(book, "add_note", ["section": 2, "paragraph": 1, "quote": "a truth", "note": ""])
+    expectEqual(note.proposal?.paragraph, 2, "помощник: цитата нашлась в соседнем абзаце")
+    let exact = run(book, "add_note", ["section": 2, "paragraph": 1, "quote": "\"It's a truth,\" said bingley.", "note": " правда "]).proposal
+    expectEqual(exact?.quote, "“It’s a truth,” said Bingley\u{AD}.", "помощник: цитата — как в книге")
+    expectEqual(exact?.location, 0, "помощник: место цитаты")
+    expectEqual(exact?.length, 30, "помощник: длина цитаты вместе с невидимым переносом")
+    expectEqual(exact?.text, "правда", "помощник: текст заметки без пробелов")
+    expect(run(book, "add_note", ["section": 2, "paragraph": 1, "quote": "нет такого", "note": ""]).isError, "помощник: выдуманная цитата")
+    expectEqual(run(book, "add_bookmark", ["section": 2, "paragraph": 2, "note": "важно"]).proposal?.kind, .bookmark, "помощник: закладка")
+    expect(run(book, "add_bookmark", ["section": 4, "paragraph": 1, "note": ""]).proposal == nil, "помощник: закладка в закрытом месте")
+
+    let facts = Dictionary(uniqueKeysWithValues: book.facts.map { ($0.key, $0.text) })
+    expect(facts["place"]?.contains("[3:2]") == true && facts["page"]?.contains("[3:2] Абзац 2") == true, "помощник: знает место и страницу")
+    expect(!book.facts.contains { $0.text.contains("Развязка") || $0.text.contains("Тайна") }, "помощник: в сведениях нет того, что впереди")
+
+    // Места в ответе
+    let raw = "Он снял дом [[2:1]]. Потом [[2:1, 3:4]] уехал [3:2-5].\n\n- пункт [[3:1]][[3:9]]"
+    expectEqual(AssistantAnswer.text(raw), "Он снял дом. Потом уехал.\n\n- пункт", "помощник: места убраны из текста")
+    expectEqual(AssistantAnswer.places(raw).map { "\($0.section):\($0.index)" }, ["2:1", "3:4", "3:2", "3:1", "3:9"], "помощник: места по порядку без повторов")
+    expectEqual(AssistantAnswer.text("Он снял дом [[2:", isWriting: true), "Он снял дом", "помощник: недописанное место не мелькает")
+    expectEqual(AssistantAnswer.text("Том [1] и [см. ниже]"), "Том [1] и [см. ниже]", "помощник: обычные скобки остаются")
+}
+
+// Разговор: сервис заменяют заготовленные ответы. Каждый следующий запрос обязан начинаться прошлыми сообщениями
+do {
+    @MainActor final class Script {
+        var replies: [() throws -> AssistantReply] = []
+        var requests: [JSONValue] = []
+        var isAppendOnly = true
+
+        func next(_ request: URLRequest) throws -> AssistantReply {
+            let body = request.httpBody.flatMap(JSONValue.init(parsing:)) ?? .null
+            let messages = body["messages"]?.array ?? []
+            // После неудачи разговор короче прошлого, но начало у них общее
+            if let last = requests.last?["messages"]?.array, messages.first == last.first, !zip(messages, last).allSatisfy(==) { isAppendOnly = false }
+            requests.append(body)
+            return try replies.removeFirst()()
+        }
+    }
+    func say(_ text: String, stop: AssistantStop = .done, tokens: Int = 100) -> () throws -> AssistantReply {
+        { AssistantReply(message: ["role": "assistant", "content": [["type": "text", "text": .string(text)]]], text: text, calls: [], stop: stop, usage: .init(input: tokens, cached: 0, output: 10)) }
+    }
+    func use(_ name: String, _ input: JSONValue, text: String = "") -> () throws -> AssistantReply {
+        { AssistantReply(message: ["role": "assistant", "content": [["type": "tool_use", "id": "t", "name": .string(name), "input": input]]], text: text,
+                         calls: [AssistantCall(id: "t", name: name, input: input)], stop: .tools, usage: .init(input: 100, cached: 0, output: 10)) }
+    }
+    let script = Script()
+    let file = FileManager.default.temporaryDirectory.appending(path: "assistant-\(UUID()).json")
+    let transport: AssistantTalk.Transport = { request, _, onText in
+        let reply = try await script.next(request)
+        await onText(reply.text)
+        return reply
+    }
+    var model = AssistantModel.deepSeek[0], asksCost = true, position = 5, spoilers = false, stamp = "1"
+    func setup() -> AssistantTalk.Setup {
+        .init(connection: AssistantConnection(service: .claude, base: URL(string: "https://x.example")!, model: model, key: "K", stamp: stamp),
+              book: helperBook(position: position, spoilers: spoilers), placeTitle: { "Место \($0)" }, language: "Russian", asksCost: asksCost)
+    }
+    func wait(_ talk: AssistantTalk, until done: ((AssistantTalk) -> Bool)? = nil) async {
+        for _ in 0..<400 where !(done?(talk) ?? !talk.isBusy) { try? await Task.sleep(for: .milliseconds(5)) }
+    }
+    func content(_ request: Int, _ message: Int) -> String { script.requests[request]["messages"]?[message]?["content"]?.string ?? "" }
+
+    let talk = AssistantTalk(file: file, transport: transport)
+    script.replies = [use("search_book", ["query": "Бингли"]), say("Он снял дом [[2:1]]. А ещё [[4:1]].")]
+    talk.ask("  Кто такой Бингли? ") { setup() }
+    expect(talk.isBusy, "помощник: думает")
+    await wait(talk)
+    expectEqual(talk.messages.map(\.text), ["Кто такой Бингли?", "Он снял дом. А ещё."], "помощник: вопрос и ответ")
+    expectEqual(talk.messages.last?.places, [.init(paragraph: 1, title: "Место 1")], "помощник: закрытое место кнопкой не стало")
+    expect(content(0, 0).contains("<app_state>") && content(0, 0).hasSuffix("Кто такой Бингли?"), "помощник: сведения перед вопросом")
+    expect(script.requests[1]["messages"]?[2]?["content"]?[0]?["content"]?.string?.contains("[2:1]") == true, "помощник: найденное ушло обратно")
+
+    // Второй вопрос: место то же — сведений нет; карточка решена — ИИ узнаёт
+    script.replies = [use("add_note", ["section": 2, "paragraph": 1, "quote": "снял Незерфилд", "note": "дом"], text: "Сохраню."), say("Добавьте кнопкой.")]
+    talk.ask("Запиши") { setup() }
+    await wait(talk)
+    expectEqual(content(2, 4), "Запиши", "помощник: то же самое второй раз не отправляем")
+    expectEqual(talk.messages.last?.text, "Сохраню.\n\nДобавьте кнопкой.", "помощник: слова до и после инструмента")
+    let proposal = talk.messages.last?.proposals.first
+    expectEqual(proposal?.state, .waiting, "помощник: заметка ждёт решения")
+    if let proposal { talk.settle(proposal, as: .added) }
+    expectEqual(talk.messages.last?.proposals.first?.state, .added, "помощник: заметка добавлена")
+    position = 8
+    script.replies = [say("Хорошо.")]
+    talk.ask("Дальше") { setup() }
+    await wait(talk)
+    expect(content(4, 8).contains("“снял Незерфилд” is saved") && content(4, 8).contains("[3:5]") && !content(4, 8).contains("Book:"), "помощник: только изменившееся")
+
+    // Ошибка: разговор возвращается назад, повтор задаёт тот же вопрос
+    script.replies = [use("find_names", [:]), { throw AssistantError.serverDown }]
+    talk.ask("Кто есть кто") { setup() }
+    await wait(talk)
+    expectEqual(talk.status, .failed(.serverDown), "помощник: ошибка видна")
+    expect(talk.isUnanswered && talk.draft.isEmpty, "помощник: вопрос без ответа")
+    script.replies = [say("Вот они.")]
+    talk.retry { setup() }
+    await wait(talk)
+    expectEqual(script.requests[7]["messages"]?.array?.count, 11, "помощник: повтор без следов неудачи")
+    expectEqual(talk.messages.suffix(2).map(\.text), ["Кто есть кто", "Вот они."], "помощник: повтор не задваивает вопрос")
+    expect(script.isAppendOnly, "помощник: отправленное только дополняется")
+
+    // Остановили посреди ответа: написанное остаётся и уходит пересказом
+    let gate = AsyncStream<Void>.makeStream()
+    let slow = AssistantTalk(transport: { request, format, onText in
+        if await script.requests.count == 8 {
+            await onText("Начал отве")
+            _ = try await script.next(request)
+            for await _ in gate.stream { break }
+            try Task.checkCancellation()
+        }
+        return try await transport(request, format, onText)
+    })
+    script.replies = [say("не увидим"), say("Второй")]
+    slow.ask("Первый вопрос") { setup() }
+    await wait(slow) { $0.draft == "Начал отве" }
+    expectEqual(slow.status, .writing, "помощник: пишет")
+    slow.stop()
+    expectEqual(slow.messages.map(\.text), ["Первый вопрос", "Начал отве"], "помощник: остановили — написанное осталось")
+    slow.ask("Второй вопрос") { setup() }
+    gate.continuation.finish()
+    await wait(slow)
+    expect(content(9, 0).contains("Reader: Первый вопрос") && content(9, 0).contains("You: Начал отве") && content(9, 0).contains("Book:"), "помощник: прерванное — пересказом")
+    expectEqual(slow.messages.last?.text, "Второй", "помощник: ответ на второй вопрос, а не на первый")
+
+    // Другая модель: разговор начинается заново, с пересказом
+    model = AssistantModel.claude[1]
+    script.replies = [say("Я новый.")]
+    talk.ask("Привет") { setup() }
+    await wait(talk)
+    let fresh = script.requests.last
+    expectEqual(fresh?["messages"]?.array?.count, 1, "помощник: другой модели чужие мысли не посылаем")
+    expect(fresh?["messages"]?[0]?["content"]?.string?.contains("You: Вот они.") == true, "помощник: другая модель знает, о чём говорили")
+
+    // Дорогая задача: спросить, отказались — вопрос остался
+    model = AssistantModel(id: "gold", title: "gold", price: .init(input: 1000, cached: 1000, output: 1000))
+    script.replies = [say("Дорого.")]
+    talk.ask("Переведи книгу") { setup() }
+    await wait(talk) { if case .asking = $0.status { true } else { false } }
+    if case .asking(let cost) = talk.status { expect(cost > AssistantSettings.costLimit, "помощник: назвал цену") } else { expect(false, "помощник: спросил про деньги") }
+    talk.decide(false)
+    await wait(talk)
+    expect(talk.isUnanswered && script.replies.count == 1, "помощник: отказались — ничего не отправлено")
+    talk.retry { setup() }
+    await wait(talk) { if case .asking = $0.status { true } else { false } }
+    talk.decide(true)
+    await wait(talk)
+    expectEqual(talk.messages.last?.text, "Дорого.", "помощник: согласились — ответил")
+    asksCost = false
+    script.replies = [say("Без вопросов.", stop: .length)]
+    talk.ask("Ещё") { setup() }
+    await wait(talk)
+    expectEqual(talk.messages.last?.text, "Без вопросов.…", "помощник: выключили вопрос о цене; обрезанный ответ виден")
+    let before = script.requests.last?["messages"]?.array?.count ?? 0
+    script.replies = [say("Да.")]
+    talk.ask("И?") { setup() }
+    await wait(talk)
+    expectEqual(script.requests.last?["messages"]?.array?.count, before, "помощник: обрезанный ответ обратно не посылаем")
+
+    // Книгу открывали дальше места чтения: спрашиваем один раз, до следующего такого случая
+    let place = AssistantTalk(transport: transport)
+    var furthest = 40, answers: [Bool] = []
+    func placed() async throws -> AssistantTalk.Setup {
+        answers.append(try await place.hasRead(upTo: furthest, near: "Глава 4", far: "Глава 30"))
+        return setup()
+    }
+    script.replies = [say("Раз."), say("Два."), say("Три.")]
+    place.ask("Кто он?") { try await placed() }
+    await wait(place) { $0.status == .placing(near: "Глава 4", far: "Глава 30") }
+    expectEqual(place.status, .placing(near: "Глава 4", far: "Глава 30"), "помощник: спросил, до какого места рассказывать")
+    expectEqual(script.replies.count, 3, "помощник: до ответа ничего не отправлено")
+    place.decide(false)
+    await wait(place)
+    place.ask("А она?") { try await placed() }
+    await wait(place)
+    expectEqual(answers, [false, false], "помощник: второй раз о том же не спрашивает")
+    furthest = 60
+    place.ask("А они?") { try await placed() }
+    await wait(place) { if case .placing = $0.status { true } else { false } }
+    place.stop()
+    try? await Task.sleep(for: .milliseconds(20))
+    expect(place.isUnanswered && place.knownAnswer(upTo: 60) == nil && script.replies.count == 1, "помощник: остановили вместо ответа — ничего не решено и не отправлено")
+    script.replies = []
+
+    // Разрешили рассказывать наперёд и передумали: прочитанное ИИ дальше места чтения с собой не несём. Новый ключ — тоже заново
+    let strict = AssistantTalk(transport: transport)
+    func sent(_ text: String) async -> Int {
+        script.replies = [say("Ответ.")]
+        strict.ask(text) { setup() }
+        await wait(strict)
+        return script.requests.last?["messages"]?.array?.count ?? 0
+    }
+    var counts = [await sent("Раз")]
+    spoilers = true
+    counts.append(await sent("Два"))
+    spoilers = false
+    counts.append(await sent("Три"))
+    counts.append(await sent("Четыре"))
+    stamp = "2"
+    counts.append(await sent("Пять"))
+    expectEqual(counts, [1, 3, 1, 3, 1], "помощник: запретили наперёд или сменили ключ — отправленное начинается заново")
+    stamp = "1"
+
+    // Бесконечный поиск, отказ, пустой ответ
+    script.replies = Array(repeating: use("find_names", [:]), count: AssistantTalk.stepLimit)
+    talk.ask("Кругами") { setup() }
+    await wait(talk)
+    expectEqual(talk.status, .failed(.tooManySteps), "помощник: не ходит кругами вечно")
+    script.replies = [say("", stop: .refused)]
+    talk.retry { setup() }
+    await wait(talk)
+    expectEqual(talk.status, .failed(.refused), "помощник: отказ словами")
+    script.replies = [say("")]
+    talk.retry { setup() }
+    await wait(talk)
+    expectEqual(talk.status, .failed(.noText), "помощник: пустой ответ — ошибка")
+
+    // Диск: закрыли приложение — разговор на месте и продолжается; ключа в файле нет
+    let again = AssistantTalk(file: file, transport: transport)
+    expectEqual(again.messages, talk.messages, "помощник: разговор сохранился")
+    expect(again.isUnanswered && again.status == .idle, "помощник: после запуска вопрос можно повторить")
+    script.replies = [say("Помню.")]
+    again.retry { setup() }
+    await wait(again)
+    expect((script.requests.last?["messages"]?.array?.count ?? 0) > 1, "помощник: разговор продолжается с того же места")
+    expect((try? String(contentsOf: file, encoding: .utf8))?.contains("\"K\"") == false, "помощник: ключа в файле разговора нет")
+    again.reset()
+    expect(again.messages.isEmpty && !FileManager.default.fileExists(atPath: file.path()), "помощник: новый разговор стирает прошлый")
+}
+
 // MARK: - Итог
 
 if failures.isEmpty {

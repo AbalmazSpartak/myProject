@@ -220,7 +220,7 @@ enum Backup {
         AppDesign.storageKey, AppPalette.accentKey, AppPalette.buttonKey, AppPalette.backgroundKey, AppPalette.blackKey,
         StylePalette.classicKey, StylePalette.sketchKey, DevFontSet.classicKey, DevFontSet.sketchKey,
     ]
-    /// Что ещё выбирают в читалке, плеере и каталогах. Пароли каталогов в копию не попадают: они в связке ключей
+    /// Что ещё выбирают в читалке, плеере и каталогах. Пароли каталогов и ключи ИИ в копию не попадают: они в связке ключей
     private static let readingKeys = [
         GlassDensity.storageKey, ReaderSettings.layoutKey, ReaderSettings.pageTurnKey, ReaderSettings.parallelKey, ReaderSettings.phonicsKey,
         ReaderSettings.phonicsRulesKey, ReaderSettings.wordStatusKey, "reader_theme_basic", AppMode.tapTranslationKey,
@@ -228,7 +228,7 @@ enum Backup {
         "liveaudio_speed", "audio_library_sort", "audio_catalog_sort", OPDSCatalogStore.key,
         NeuralVoice.voiceKey, NeuralVoice.booksKey, NeuralVoice.englishBooksVoiceKey, NeuralVoice.multiVoiceKey, NeuralVoice.dialogueVoiceKey,
         KokoroML.preloadKey, ProfileAvatarArt.storageKey,
-    ]
+    ] + AssistantSettings.allKeys
     /// Общие с виджетом: оценки по дням, серия дней
     private static let sharedKeys = ["daily_study_ratings", "daily_study_totals", "streak_days", "streak_best", StudyScope.storageKey]
 
@@ -408,6 +408,7 @@ enum Backup {
                 if !restored.contains(book.id) {
                     BookFontStore.delete(book: book.id)
                     BookFigureStore.delete(book: book.id)
+                    AssistantCenter.shared.forget(book: book.id)
                 }
                 context.delete(book)
             }

@@ -194,6 +194,10 @@ struct SketchTabs<Item: Hashable & Identifiable>: View {
                 Button { withAnimation { selection = item } } label: {
                     Text(item[keyPath: title])
                         .scaledFont(size: 16, weight: .semibold)
+                        // Крупный текст: слово мельче, но целиком, а не по буквам на двух строках
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                        .padding(.horizontal, 4)
                         .foregroundStyle(isOn ? NewStyle.onYellow : Color.brandDark)
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .background(RoughRoundedRect(radius: 22, seed: 4).fill(isOn ? NewStyle.yellow : Color.cardBackground))

@@ -24,13 +24,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Local network access is needed to open your home library (such as Calibre) at its address on your network."
+            "value" : "Local network access is needed to open your home library (such as Calibre) or to ask an AI model on your computer at its address on your network."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Доступ к локальной сети нужен, чтобы открыть домашнюю библиотеку (например, Calibre) по её адресу в вашей сети."
+            "value" : "Доступ к локальной сети нужен, чтобы открыть домашнюю библиотеку (например, Calibre) или спросить модель ИИ на вашем компьютере по адресу в вашей сети."
           }
         }
       }
